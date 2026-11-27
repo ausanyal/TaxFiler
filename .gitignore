@@ -1,41 +1,44 @@
-# Python bytecode & virtual environments
+# Python bytecode & caches (safe anywhere)
 __pycache__/
 *.py[cod]
 *$py.class
 *.so
-.Python
-.venv/
-venv/
-env/
-ENV/
-build/
-develop-eggs/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
 *.egg-info/
 .installed.cfg
 *.egg
+
+# Root-anchored Python virtual environments & packaging outputs
+# (Anchored with leading '/' so subdirectories like frontend/src/lib/ are NEVER ignored!)
+/.Python
+/.venv/
+/venv/
+/env/
+/ENV/
+/build/
+/develop-eggs/
+/eggs/
+/.eggs/
+/lib/
+/lib64/
+/parts/
+/sdist/
+/var/
+/wheels/
 
 # Testing & static analysis caches
 .pytest_cache/
 .coverage
 .coverage.*
-htmlcov/
+/htmlcov/
 .mypy_cache/
 .ruff_cache/
 .hypothesis/
 
 # Frontend dependencies & build outputs
 node_modules/
-frontend/node_modules/
-frontend/dist/
-frontend/dist-ssr/
+/frontend/node_modules/
+/frontend/dist/
+/frontend/dist-ssr/
 *.tsbuildinfo
 
 # Environment variables & credentials
@@ -52,8 +55,8 @@ credentials*.json
 .AppleDouble
 .LSOverride
 Thumbs.db
-.idea/
-.vscode/
+/.idea/
+/.vscode/
 *.swp
 *.swo
 *~
@@ -64,5 +67,5 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
-.tmp/
-tmp/
+/.tmp/
+/tmp/

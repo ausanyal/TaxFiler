@@ -53,7 +53,7 @@ sync-github:
 		git merge --allow-unrelated-histories --no-edit origin/main || true; \
 	fi
 	git add .
-	git diff --cached --quiet || git commit -m "feat: initial release of TaxFiler multi-country tax engine, auditor, optimizer & Cloud Run SPA"
+	git diff --cached --quiet || git commit -m "fix: anchor root .gitignore patterns, harden cloudbuild.yaml & resolve TS strict types"
 	git push -u origin main
 
 deploy:

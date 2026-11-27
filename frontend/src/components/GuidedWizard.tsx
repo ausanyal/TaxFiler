@@ -25,7 +25,9 @@ import {
 import type {
   CalculateResponse,
   DocumentParseResponse,
+  ExtractedField,
   NavTab,
+  SlabItem,
   TaxPayload,
 } from '../types/tax';
 import { exportItrJsonApi, parseDocumentApi } from '../lib/api';
@@ -581,7 +583,7 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                    {parsedDoc.extracted_fields.map((f) => (
+                    {parsedDoc.extracted_fields.map((f: ExtractedField) => (
                       <div
                         key={f.field_key}
                         className="rounded-xl border border-stone-200/80 dark:border-slate-800 bg-white dark:bg-slate-900 p-3"
@@ -593,7 +595,7 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
                           </span>
                         </div>
                         <div className="text-base font-mono font-bold text-slate-900 dark:text-white mt-1 tabular-nums">
-                          {typeof f.value === 'number' ? formatMoney(f.value, country) : f.value}
+                          {typeof f.value === 'number' ? formatMoney(f.value, country) : String(f.value ?? '')}
                         </div>
                         {f.source_snippet && (
                           <div className="text-[11px] text-stone-400 dark:text-slate-500 mt-0.5 truncate">
@@ -825,9 +827,9 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
                               }
                               className="w-full rounded-xl border border-stone-200 dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-950 px-3 py-2.5 text-sm font-mono"
                             >
-                              {Object.entries(CII_TABLE).map(([fy, cii]) => (
+                              {Object.keys(CII_TABLE).map((fy: string) => (
                                 <option key={fy} value={fy}>
-                                  FY {fy} (CII: {cii})
+                                  FY {fy} (CII: {String(CII_TABLE[fy])})
                                 </option>
                               ))}
                             </select>
@@ -1298,7 +1300,7 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
                   </div>
                   <div className="text-sm font-bold text-slate-900 dark:text-white">{calculation.itr_form.title}</div>
                   <ul className="space-y-1 text-xs text-stone-600 dark:text-slate-300">
-                    {calculation.itr_form.reasons.map((r, idx) => (
+                    {calculation.itr_form.reasons.map((r: string, idx: number) => (
                       <li key={idx} className="flex items-start gap-1.5">
                         <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
                         <span>{r}</span>
@@ -1510,7 +1512,7 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
                 {country === 'US' ? 'Federal Bracket Breakdown' : 'Winning Regime Slab Breakdown'}
               </div>
               <div className="space-y-1.5">
-                {bestResult.slab_breakdown.map((s, i) => (
+                {bestResult.slab_breakdown.map((s: SlabItem, i: number) => (
                   <div key={i} className="flex items-center justify-between text-xs">
                     <span className="text-stone-500 dark:text-slate-400 truncate pr-2">
                       {s.range} ({s.rate_pct}%)

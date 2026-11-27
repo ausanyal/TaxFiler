@@ -1,5 +1,6 @@
 # Google Cloud Build configuration for TaxFiler
 # Target Project: taxfiler-516011 | Region: asia-south1 | Service: taxfiler
+# Native Trigger: rmgpgab-taxfiler-asia-south1-ausanyal-TaxFiler--mazed
 
 substitutions:
   _REGION: asia-south1
@@ -17,6 +18,7 @@ steps:
     args:
       - '-c'
       - |
+        set -euo pipefail
         gcloud artifacts repositories describe "${_AR_REPO}" \
           --location="${_REGION}" \
           --project="${PROJECT_ID}" >/dev/null 2>&1 || \
@@ -33,6 +35,7 @@ steps:
     args:
       - '-c'
       - |
+        set -euo pipefail
         RAW_SHA="${COMMIT_SHA}"
         TAG="$${RAW_SHA:-build-${BUILD_ID}}"
         IMAGE_BASE="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}"
@@ -47,6 +50,7 @@ steps:
     args:
       - '-c'
       - |
+        set -euo pipefail
         RAW_SHA="${COMMIT_SHA}"
         TAG="$${RAW_SHA:-build-${BUILD_ID}}"
         IMAGE="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:$${TAG}"

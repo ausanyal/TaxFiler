@@ -3,29 +3,29 @@
 .gitignore
 .github
 
-# Python caches & local virtualenvs
+# Python caches & root virtualenvs
 __pycache__/
 *.py[cod]
 *$py.class
-.venv/
-venv/
-env/
-ENV/
+/.venv/
+/venv/
+/env/
+/ENV/
 *.egg-info/
 .pytest_cache/
 .coverage
-htmlcov/
+/htmlcov/
 .mypy_cache/
 .ruff_cache/
 
 # Frontend local artifacts (rebuilt cleanly in Docker Stage 1)
 node_modules/
-frontend/node_modules/
-frontend/dist/
+/frontend/node_modules/
+/frontend/dist/
 *.tsbuildinfo
 
-# Test suites & local documentation (not required in runtime image)
-tests/
+# Test suites (not required in runtime image)
+/tests/
 
 # Secrets & local environment files
 .env
@@ -38,8 +38,8 @@ credentials*.json
 # OS, IDE & logs
 .DS_Store
 Thumbs.db
-.idea/
-.vscode/
+/.idea/
+/.vscode/
 *.log
-.tmp/
-tmp/
+/.tmp/
+/tmp/
