@@ -1,0 +1,458 @@
+{
+  "country": "IN",
+  "schema_version": "1.0.0",
+  "portal_name": "Income Tax Department e-Filing Portal (India)",
+  "portal_url": "https://eportal.incometax.gov.in",
+  "last_updated": "2026-11-27",
+  "prerequisites": [
+    {
+      "id": "pan_aadhaar_link",
+      "title": "Active PAN Linked with Aadhaar",
+      "description": "Your 10-character PAN (e.g., ABCDE1234F) is your User ID on the portal. Ensure your Aadhaar is linked to PAN and linked to an active mobile number for OTPs."
+    },
+    {
+      "id": "bank_prevalidation",
+      "title": "Pre-Validated Bank Account for Refunds",
+      "description": "Under Profile -> My Bank Account on eportal.incometax.gov.in, ensure at least one savings account shows 'Validated and EVC Enabled' with 'Nominate for Refund' toggled ON."
+    }
+  ],
+  "password_cheat_sheet": [
+    {
+      "document": "AIS & TIS PDF",
+      "password_format": "lowercase PAN + DOB (DDMMYYYY)",
+      "example": "abcde1234f15081995",
+      "notes": "All letters MUST be lowercase with zero spaces or hyphens. Note: AIS JSON files have NO password!"
+    },
+    {
+      "document": "Form 26AS PDF (TRACES)",
+      "password_format": "DOB (DDMMYYYY)",
+      "example": "15081995",
+      "notes": "Just 8 digits of your Date of Birth as printed on your PAN card."
+    },
+    {
+      "document": "Section 143(1) Intimation Order PDF",
+      "password_format": "lowercase PAN + DOB (DDMMYYYY)",
+      "example": "abcde1234f15081995",
+      "notes": "Sent by CPC Bengaluru (`intimations@cpc.incometax.gov.in`). Lowercase PAN immediately followed by DDMMYYYY."
+    },
+    {
+      "document": "ITR-V Acknowledgement PDF",
+      "password_format": "lowercase PAN + DOB (DDMMYYYY)",
+      "example": "abcde1234f15081995",
+      "notes": "Once e-Verified, download 'ITR-V / Acknowledgement' receipt to keep for visa or loan applications."
+    },
+    {
+      "document": "CAMS / KFintech Consolidated MF Capital Gains Statement",
+      "password_format": "User-chosen password (often PAN in uppercase or 12345678)",
+      "example": "ABCDE1234F",
+      "notes": "You set this password yourself on camsonline.com or mycams when requesting the mailback statement."
+    }
+  ],
+  "guides": [
+    {
+      "id": "ais_tis",
+      "category": "download",
+      "title": "Download AIS & TIS (JSON & PDF)",
+      "short_title": "AIS & TIS Statement",
+      "document_type": "ais",
+      "difficulty": "Beginner",
+      "estimated_minutes": 3,
+      "what_it_is": "The Annual Information Statement (AIS) and Taxpayer Information Summary (TIS) are the Income Tax Department's master ledger of EVERY rupee reported against your PAN—salary, bank savings & FD interest, dividends, mutual fund/stock sales, foreign remittances, and property purchases.",
+      "eli5": "Think of AIS as what the Tax Department already knows about your money before you even type a single number. If a bank paid you ₹12,000 in FD interest and you forget to mention it, AIS is how the tax computer catches the mismatch!",
+      "why_taxfiler_needs_it": "Uploading the AIS JSON lets TaxFiler auto-fill your interest, dividends, stock trades, and TDS with zero typing—and during a Past Return Audit, catches forgotten income before you get a tax notice.",
+      "recommended_format": "AIS JSON (for 1-click TaxFiler import) + TIS/AIS PDF (for human reading)",
+      "pdf_password_rule": "lowercase PAN + Date of Birth in DDMMYYYY (e.g., abcde1234f15081995). AIS JSON is unencrypted.",
+      "portal_navigation_path": "Login -> Services (or AIS top button) -> Proceed -> AIS Tab -> Select Financial Year -> Download -> AIS Utility JSON",
+      "direct_url": "https://eportal.incometax.gov.in",
+      "steps": [
+        {
+          "step_number": 1,
+          "action": "Log in to the Income Tax e-Filing Portal",
+          "ui_location": "https://eportal.incometax.gov.in -> Top-right 'Login' button",
+          "detail": "Enter your 10-character PAN as your User ID, click Continue, tick the secure access confirmation checkbox, and enter your password.",
+          "pro_tip": "Forgot your password? Click 'Forgot Password' -> 'OTP on mobile number registered with Aadhaar' to reset it in 60 seconds.",
+          "step": 1,
+          "portal_path": "https://eportal.incometax.gov.in -> Top-right 'Login' button",
+          "tip": "Forgot your password? Click 'Forgot Password' -> 'OTP on mobile number registered with Aadhaar' to reset it in 60 seconds."
+        },
+        {
+          "step_number": 2,
+          "action": "Open the Annual Information Statement (AIS) Portal",
+          "ui_location": "Top Blue Navigation Bar -> 'AIS' (or 'Services' -> 'Annual Information Statement (AIS)')",
+          "detail": "A popup will ask if you want to be redirected to the Compliance Portal. Click 'Proceed' (make sure browser pop-ups aren't blocked).",
+          "pro_tip": "If nothing opens, look at the right side of your browser address bar and allow pop-ups from incometax.gov.in.",
+          "step": 2,
+          "portal_path": "Top Blue Navigation Bar -> 'AIS' (or 'Services' -> 'Annual Information Statement (AIS)')",
+          "tip": "If nothing opens, look at the right side of your browser address bar and allow pop-ups from incometax.gov.in."
+        },
+        {
+          "step_number": 3,
+          "action": "Select the AIS Tab and Choose Financial Year",
+          "ui_location": "Top tabs -> 'AIS' -> Top-left 'F.Y.' dropdown",
+          "detail": "Switch from 'Instructions' to the 'AIS' tab. In the Financial Year dropdown, pick the year you earned the income (e.g., 'F.Y. 2025-26' when filing for Assessment Year 2026-27, or 'F.Y. 2024-25' if auditing last year's return).",
+          "pro_tip": "Remember: Financial Year (FY) is always 1 year behind Assessment Year (AY). FY 2025-26 = AY 2026-27!",
+          "step": 3,
+          "portal_path": "Top tabs -> 'AIS' -> Top-left 'F.Y.' dropdown",
+          "tip": "Remember: Financial Year (FY) is always 1 year behind Assessment Year (AY). FY 2025-26 = AY 2026-27!"
+        },
+        {
+          "step_number": 4,
+          "action": "Download the AIS JSON (and optional TIS PDF)",
+          "ui_location": "Blue 'Annual Information Statement (AIS)' card -> 'Download' button",
+          "detail": "Click the 'Download' icon inside the AIS card. Choose the 3rd option: 'Annual Information Statement (AIS) - JSON (For AIS Utility)' and click 'Download'. Also download the PDF from the TIS card if you want a summary sheet.",
+          "pro_tip": "Drop that downloaded `.json` file straight into TaxFiler—you don't even need a password to open the JSON!",
+          "step": 4,
+          "portal_path": "Blue 'Annual Information Statement (AIS)' card -> 'Download' button",
+          "tip": "Drop that downloaded `.json` file straight into TaxFiler—you don't even need a password to open the JSON!"
+        }
+      ],
+      "common_gotchas": [
+        "Confusing FY and AY: AIS uses Financial Year (FY), whereas ITR forms use Assessment Year (AY). For AY 2026-27 filing, pick FY 2025-26 in AIS.",
+        "Duplicate stock sale entries: Sometimes both your depository (CDSL/NSDL) and your broker/RTA report the same sale. Always check TIS 'Derived Value' vs 'Reported Value'.",
+        "Joint Bank FD Interest: If you are the primary holder on a joint FD with a parent/spouse, 100% of the interest appears in your AIS."
+      ],
+      "why_needed": "Uploading the AIS JSON lets TaxFiler auto-fill your interest, dividends, stock trades, and TDS with zero typing—and during a Past Return Audit, catches forgotten income before you get a tax notice.",
+      "file_formats": [
+        "JSON",
+        "PDF"
+      ],
+      "password_hint": "lowercase PAN + Date of Birth in DDMMYYYY (e.g., abcde1234f15081995). AIS JSON is unencrypted."
+    },
+    {
+      "id": "form_26as",
+      "category": "download",
+      "title": "Download Form 26AS Tax Credit Statement (TRACES)",
+      "short_title": "Form 26AS (TDS Passbook)",
+      "document_type": "form26as",
+      "difficulty": "Beginner",
+      "estimated_minutes": 3,
+      "what_it_is": "Form 26AS is your official government tax passbook maintained by TRACES. It proves every rupee of TDS (Tax Deducted at Source), TCS (Tax Collected at Source), Advance Tax, and Self-Assessment Tax actually deposited with the government under your PAN.",
+      "eli5": "If AIS shows your income, Form 26AS is your official receipt book for taxes already paid on your behalf (by your employer, bank, or freelance clients). If TDS shows up here, the government owes you credit for it!",
+      "why_taxfiler_needs_it": "TaxFiler cross-checks Form 26AS against your Form 16 and AIS to ensure no employer or client deducted 10% TDS from your paycheck/invoice without depositing it to the government.",
+      "recommended_format": "Text or PDF (Export as PDF from HTML view)",
+      "pdf_password_rule": "Date of Birth in DDMMYYYY format (e.g., 15081995).",
+      "portal_navigation_path": "Login -> e-File -> Income Tax Returns -> View Form 26AS -> Confirm -> TRACES -> View Tax Credit (Form 26AS) -> Select AY -> View as HTML -> Export as PDF",
+      "direct_url": "https://eportal.incometax.gov.in",
+      "steps": [
+        {
+          "step_number": 1,
+          "action": "Navigate to View Form 26AS",
+          "ui_location": "Top Menu -> 'e-File' -> 'Income Tax Returns' -> 'View Form 26AS'",
+          "detail": "Log in to eportal.incometax.gov.in, hover over 'e-File', hover over 'Income Tax Returns', and click 'View Form 26AS'. Click 'Confirm' on the TRACES disclaimer.",
+          "pro_tip": "Unlike AIS (which uses Financial Year), Form 26AS uses **Assessment Year (AY)**!",
+          "step": 1,
+          "portal_path": "Top Menu -> 'e-File' -> 'Income Tax Returns' -> 'View Form 26AS'",
+          "tip": "Unlike AIS (which uses Financial Year), Form 26AS uses **Assessment Year (AY)**!"
+        },
+        {
+          "step_number": 2,
+          "action": "Accept TRACES Consent and Open Form 26AS",
+          "ui_location": "TRACES Portal -> Checkbox + 'Proceed' -> 'View Tax Credit (Form 26AS/Annual Tax Statement)'",
+          "detail": "Tick 'I agree to the usage and acceptance of Form 16 / 16A generated from TRACES', click 'Proceed', and click the blue link at the bottom: 'View Tax Credit (Form 26AS / Annual Tax Statement)'.",
+          "pro_tip": "Don't worry about the dated 2000s design of the TRACES site—it is the official government TDS clearinghouse.",
+          "step": 2,
+          "portal_path": "TRACES Portal -> Checkbox + 'Proceed' -> 'View Tax Credit (Form 26AS/Annual Tax Statement)'",
+          "tip": "Don't worry about the dated 2000s design of the TRACES site—it is the official government TDS clearinghouse."
+        },
+        {
+          "step_number": 3,
+          "action": "Select Assessment Year, View as HTML, and Export as PDF",
+          "ui_location": "'Assessment Year' dropdown + 'View As' dropdown",
+          "detail": "Select your **Assessment Year** (e.g., '2026-27' for FY 2025-26, or '2025-26' for FY 2024-25). Set 'View As' to **'HTML'**, click **'View / Download'**, and then click **'Export as PDF'** (or download as Text).",
+          "pro_tip": "Secret trick: You can ONLY click 'Export as PDF' AFTER selecting 'HTML' and clicking 'View / Download' first!",
+          "step": 3,
+          "portal_path": "'Assessment Year' dropdown + 'View As' dropdown",
+          "tip": "Secret trick: You can ONLY click 'Export as PDF' AFTER selecting 'HTML' and clicking 'View / Download' first!"
+        }
+      ],
+      "common_gotchas": [
+        "Picking the wrong year: Form 26AS asks for Assessment Year (AY), NOT Financial Year. For April 2025–March 2026 income, choose Assessment Year 2026-27.",
+        "Q4 TDS lag: Employers and banks have until May 31 to file Q4 TDS returns. Wait until mid-June if March salary TDS looks missing.",
+        "'Export as PDF' button greyed out: Always choose 'View As: HTML' -> 'View / Download' first, and the 'Export as PDF' button will immediately light up."
+      ],
+      "why_needed": "TaxFiler cross-checks Form 26AS against your Form 16 and AIS to ensure no employer or client deducted 10% TDS from your paycheck/invoice without depositing it to the government.",
+      "file_formats": [
+        "PDF",
+        "HTML",
+        "TXT"
+      ],
+      "password_hint": "Date of Birth in DDMMYYYY format (e.g., 15081995)."
+    },
+    {
+      "id": "past_filed_itr",
+      "category": "download",
+      "title": "Download Past Filed ITR JSON & ITR-V Receipt",
+      "short_title": "Past Filed ITR JSON",
+      "document_type": "itr_json",
+      "difficulty": "Beginner",
+      "estimated_minutes": 2,
+      "what_it_is": "Every Income Tax Return you (or your CA / ClearTax) ever submitted is permanently stored on the e-Filing portal as both a machine-readable `.json` file (every schedule, deduction, and regime choice) and a human-readable PDF form/receipt.",
+      "eli5": "Want TaxFiler to audit your past CA's work and check if you overpaid taxes or missed a refund? Grabbing this JSON file gives TaxFiler X-ray vision into every single box filed in your past return.",
+      "why_taxfiler_needs_it": "TaxFiler's Past Return Auditor compares your Past Filed ITR JSON against that year's AIS and Form 16 to detect wrong regime selection, missed deductions (like 80CCD(2) or 80D), math bugs, or omitted FD interest.",
+      "recommended_format": "Download JSON (exact filed return data) + Download Form PDF",
+      "pdf_password_rule": "No password on Downloaded ITR JSON or Filed ITR Form PDF! ITR-V Receipt uses lowercase PAN + DDMMYYYY if encrypted.",
+      "portal_navigation_path": "Login -> e-File -> Income Tax Returns -> View Filed Returns -> Locate AY -> Download JSON",
+      "direct_url": "https://eportal.incometax.gov.in",
+      "steps": [
+        {
+          "step_number": 1,
+          "action": "Go to View Filed Returns",
+          "ui_location": "Top Menu -> 'e-File' -> 'Income Tax Returns' -> 'View Filed Returns'",
+          "detail": "Log in to eportal.incometax.gov.in and open 'View Filed Returns' from the e-File menu. You will see a clean timeline card for every Assessment Year you have ever filed.",
+          "pro_tip": "Check the status badge on your latest card: it should say 'Processed with no demand', 'Refund Issued', or 'Successfully e-Verified'.",
+          "step": 1,
+          "portal_path": "Top Menu -> 'e-File' -> 'Income Tax Returns' -> 'View Filed Returns'",
+          "tip": "Check the status badge on your latest card: it should say 'Processed with no demand', 'Refund Issued', or 'Successfully e-Verified'."
+        },
+        {
+          "step_number": 2,
+          "action": "Click 'Download JSON' on the Assessment Year Card",
+          "ui_location": "Right side of the AY card (e.g., AY 2025-26 or AY 2024-25)",
+          "detail": "On the Assessment Year card you want TaxFiler to audit (or carry forward data from), click **'Download JSON'**. You can also click 'Download Form' for the full multi-page PDF and 'Download Receipt' for the 1-page ITR-V.",
+          "pro_tip": "If you have both an 'Original' and 'Revised' return in the same year, expand 'View More' and download the latest one.",
+          "step": 2,
+          "portal_path": "Right side of the AY card (e.g., AY 2025-26 or AY 2024-25)",
+          "tip": "If you have both an 'Original' and 'Revised' return in the same year, expand 'View More' and download the latest one."
+        },
+        {
+          "step_number": 3,
+          "action": "Upload to TaxFiler's 'Audit Past Taxes' Tab",
+          "ui_location": "TaxFiler -> Audit Past Taxes -> Drop Past ITR JSON",
+          "detail": "Drag and drop your downloaded `.json` alongside that same year's AIS JSON and Form 16 into TaxFiler to get your 0–100 Filing Health Score and recoverable refund report.",
+          "pro_tip": "Even if you didn't save last year's files from your CA, the government portal ALWAYS has your exact ITR JSON ready to download!",
+          "step": 3,
+          "portal_path": "TaxFiler -> Audit Past Taxes -> Drop Past ITR JSON",
+          "tip": "Even if you didn't save last year's files from your CA, the government portal ALWAYS has your exact ITR JSON ready to download!"
+        }
+      ],
+      "common_gotchas": [
+        "Return shows 'Pending for e-Verification': If you forgot to e-Verify within 30 days of filing, an ITR becomes invalid! Always verify the status timeline says 'e-Verified'.",
+        "Carry-forward capital losses: Download the prior year's ITR JSON so TaxFiler knows your exact brought-forward STCL/LTCL amounts in Schedule CFL."
+      ],
+      "why_needed": "TaxFiler's Past Return Auditor compares your Past Filed ITR JSON against that year's AIS and Form 16 to detect wrong regime selection, missed deductions (like 80CCD(2) or 80D), math bugs, or omitted FD interest.",
+      "file_formats": [
+        "JSON",
+        "PDF"
+      ],
+      "password_hint": "No password on Downloaded ITR JSON or Filed ITR Form PDF! ITR-V Receipt uses lowercase PAN + DDMMYYYY if encrypted."
+    },
+    {
+      "id": "intimation_143_1",
+      "category": "download",
+      "title": "Download Section 143(1) Intimation Order",
+      "short_title": "143(1) Intimation Order",
+      "document_type": "intimation_143_1",
+      "difficulty": "Beginner",
+      "estimated_minutes": 3,
+      "what_it_is": "A Section 143(1) Intimation Order is the official 2-column report card generated by the Income Tax Department's CPC computer after processing your return: Column A shows 'As Provided by Taxpayer in Return' and Column B shows 'As Computed u/s 143(1)'.",
+      "eli5": "Don't panic when an email says 'Intimation u/s 143(1)'! 90% of the time it's just your receipt confirming your return passed or your refund was sent. Color code: Green/Blue header = No tax due or Refund! Red/Yellow Demand = CPC adjusted a number and asks for tax.",
+      "why_taxfiler_needs_it": "Upload your 143(1) Intimation to TaxFiler's Notice Decoder or Past Auditor to instantly understand why CPC changed your refund or raised a tax demand—and whether to file a Sec 154 Rectification.",
+      "recommended_format": "PDF (or copy-paste text from the email attachment)",
+      "pdf_password_rule": "lowercase PAN + Date of Birth in DDMMYYYY (e.g., abcde1234f15081995).",
+      "portal_navigation_path": "Login -> e-File -> Income Tax Returns -> View Filed Returns -> View Details -> Download Intimation Order (or email search: intimations@cpc.incometax.gov.in)",
+      "direct_url": "https://eportal.incometax.gov.in",
+      "steps": [
+        {
+          "step_number": 1,
+          "action": "Fastest Method: Search Your Email Inbox First",
+          "ui_location": "Gmail / Email search bar",
+          "detail": "Search your email for `from:intimations@cpc.incometax.gov.in` or `143(1)`. Download the attached PDF and unlock it using your lowercase PAN + DDMMYYYY.",
+          "pro_tip": "Can't find the email or CPC hasn't emailed a fresh copy? Follow Step 2 & 3 on the portal.",
+          "step": 1,
+          "portal_path": "Gmail / Email search bar",
+          "tip": "Can't find the email or CPC hasn't emailed a fresh copy? Follow Step 2 & 3 on the portal."
+        },
+        {
+          "step_number": 2,
+          "action": "Portal Method: Open View Filed Returns -> View Details",
+          "ui_location": "eportal.incometax.gov.in -> 'e-File' -> 'Income Tax Returns' -> 'View Filed Returns'",
+          "detail": "Locate the Assessment Year that shows 'Processed'. Click 'View Details' to expand the processing timeline, and click **'Download Intimation Order'**.",
+          "pro_tip": "If the download button isn't directly visible on an older year, go to 'Services' -> 'Service Request' -> 'New Request' -> 'Intimation u/s 143(1)/154' to request a fresh resend to your email within 15 minutes!",
+          "step": 2,
+          "portal_path": "eportal.incometax.gov.in -> 'e-File' -> 'Income Tax Returns' -> 'View Filed Returns'",
+          "tip": "If the download button isn't directly visible on an older year, go to 'Services' -> 'Service Request' -> 'New Request' -> 'Intimation u/s 143(1)/154' to request a fresh resend to your email within 15 minutes!"
+        },
+        {
+          "step_number": 3,
+          "action": "Check Pending Demands (If Applicable)",
+          "ui_location": "Top Menu -> 'Pending Actions' -> 'Response to Outstanding Demand'",
+          "detail": "If your 143(1) raised a tax demand, you will also find the downloadable notice PDF and 'Pay Now / Disagree with Demand' options right inside 'Response to Outstanding Demand'.",
+          "pro_tip": "Never click 'Disagree with Demand' blindly—drop the 143(1) into TaxFiler's Notice Decoder first to verify whether CPC missed a TDS challan or caught real omitted income.",
+          "step": 3,
+          "portal_path": "Top Menu -> 'Pending Actions' -> 'Response to Outstanding Demand'",
+          "tip": "Never click 'Disagree with Demand' blindly—drop the 143(1) into TaxFiler's Notice Decoder first to verify whether CPC missed a TDS challan or caught real omitted income."
+        }
+      ],
+      "common_gotchas": [
+        "Password error when opening PDF: Make sure Caps Lock is OFF! `ABCDE1234F15081995` will fail; `abcde1234f15081995` opens immediately.",
+        "Refund interest u/s 244A: If CPC refunded MORE than you claimed, the extra amount is taxable 'Interest on Income Tax Refund u/s 244A'—remember to declare that small interest amount in next year's return!"
+      ],
+      "why_needed": "Upload your 143(1) Intimation to TaxFiler's Notice Decoder or Past Auditor to instantly understand why CPC changed your refund or raised a tax demand—and whether to file a Sec 154 Rectification.",
+      "file_formats": [
+        "PDF",
+        "TXT"
+      ],
+      "password_hint": "lowercase PAN + Date of Birth in DDMMYYYY (e.g., abcde1234f15081995)."
+    },
+    {
+      "id": "form_16_and_broker_cg",
+      "category": "download",
+      "title": "Get Form 16 (Salary) & Broker Capital Gains / RSU Statements",
+      "short_title": "Form 16 & Broker Statements",
+      "document_type": "form16",
+      "difficulty": "Beginner",
+      "estimated_minutes": 4,
+      "what_it_is": "Form 16 (Part A + Part B) comes from your employer's HR/payroll portal (NOT from incometax.gov.in!). Tax P&L / Capital Gains statements come from your stock broker (Zerodha, Groww, Upstox) or RTA (CAMS/KFintech) and US RSU custodian (E*TRADE, Fidelity, Schwab).",
+      "eli5": "The tax portal knows your total salary, but ONLY Form 16 Part B breaks down your exact Basic Pay, HRA exemption, Standard Deduction, and Employer NPS—and ONLY your broker statement has exact buy dates before/after July 23, 2024!",
+      "why_taxfiler_needs_it": "Uploading Form 16 and Broker Tax P&L lets TaxFiler calculate exact HRA exemption, New Regime 80CCD(2) savings, pre/post July 23, 2024 STCG/LTCG splits, and ₹1.25L LTCG harvesting.",
+      "recommended_format": "Form 16 PDF (Part A + Part B combined) + Broker Tax P&L CSV/Excel/PDF",
+      "pdf_password_rule": "Form 16 usually has NO password (or UPPERCASE PAN + DDMMYYYY depending on payroll vendor like Darwinbox/Workday/GreytHR/Keka).",
+      "portal_navigation_path": "Employer Payroll Portal -> Tax / Form 16 | Broker Console -> Reports -> Tax P&L",
+      "direct_url": "https://camsonline.com",
+      "steps": [
+        {
+          "step_number": 1,
+          "action": "Download BOTH Form 16 Part A and Part B from Employer HR Portal",
+          "ui_location": "Workday / Darwinbox / Keka / GreytHR / Zoho Payroll -> 'Tax' or 'Form 16'",
+          "detail": "Employers issue Form 16 by **June 15** every year. Make sure you download **Part A** (TRACES quarterly TDS summary) AND **Part B** (detailed salary breakup, exemptions u/s 10, and deductions). Changed jobs mid-year? Download Form 16 from BOTH employers!",
+          "pro_tip": "Left a company and lost portal access? Email HR/Payroll asking for Form 16 Part A & B—they are legally required under Section 203 to issue it if TDS was deducted.",
+          "step": 1,
+          "portal_path": "Workday / Darwinbox / Keka / GreytHR / Zoho Payroll -> 'Tax' or 'Form 16'",
+          "tip": "Left a company and lost portal access? Email HR/Payroll asking for Form 16 Part A & B—they are legally required under Section 203 to issue it if TDS was deducted."
+        },
+        {
+          "step_number": 2,
+          "action": "Download Indian Stock & Mutual Fund Capital Gains Statement",
+          "ui_location": "Zerodha Console -> Reports -> Tax P&L | Groww -> Reports -> Capital Gains - Tax Filing",
+          "detail": "Select the exact Financial Year (e.g., FY 2025-26) and download the **Tax P&L / ITR Capital Gains Report** (it automatically splits trades before and after July 23, 2024 where applicable, and separates Equity 111A/112A, Debt 50AA, Intraday, and F&O).",
+          "pro_tip": "Invest across multiple mutual fund apps (Kuvera, Coin, IndMoney, Paytm)? Go to **camsonline.com -> Investors -> Statements -> Capital Gain/Loss Statement** to get ONE unified statement across all AMCs!",
+          "step": 2,
+          "portal_path": "Zerodha Console -> Reports -> Tax P&L | Groww -> Reports -> Capital Gains - Tax Filing",
+          "tip": "Invest across multiple mutual fund apps (Kuvera, Coin, IndMoney, Paytm)? Go to **camsonline.com -> Investors -> Statements -> Capital Gain/Loss Statement** to get ONE unified statement across all AMCs!"
+        },
+        {
+          "step_number": 3,
+          "action": "Tech Employees with US RSUs / ESPPs (E*TRADE, Morgan Stanley, Fidelity, Schwab)",
+          "ui_location": "Custodian Portal -> 'Tax Information' / 'Stock Plan Confirmations' & 'Year-End Statement'",
+          "detail": "Download (1) **Vesting Confirmations** (usually already included in Form 16 Part B under Section 17(2) Perquisites), (2) **1099-DIV / Dividend Withholding Summary** (showing 25% US tax withheld for Form 67 credit), and (3) **Calendar Year (Jan 1 – Dec 31) Closing Statement** for Schedule FA.",
+          "pro_tip": "Critical rule: Income is taxed for April 1 – March 31, bit **Schedule FA (Foreign Assets)** in ITR-2/ITR-3 MUST report peak & closing balances for the **Calendar Year (Jan 1 – Dec 31)**!",
+          "step": 3,
+          "portal_path": "Custodian Portal -> 'Tax Information' / 'Stock Plan Confirmations' & 'Year-End Statement'",
+          "tip": "Critical rule: Income is taxed for April 1 – March 31, bit **Schedule FA (Foreign Assets)** in ITR-2/ITR-3 MUST report peak & closing balances for the **Calendar Year (Jan 1 – Dec 31)**!"
+        }
+      ],
+      "common_gotchas": [
+        "Uploading only Form 16 Part A: Part A only shows total salary paid and TDS; you MUST include Part B so exemptions and Basic Salary are visible.",
+        "Switched jobs mid-year and got a surprise tax bill: Both employers likely gave you the ₹75k Standard Deduction and ₹4L basic exemption twice! TaxFiler automatically merges both Form 16s and computes exact balance tax.",
+        "Forgetting unsold US RSUs: Even if you sold ZERO US shares during the year, holding vested shares on Dec 31 REQUIRES ITR-2 + Schedule FA disclosure (non-disclosure carries heavy Black Money Act penalties above ₹20L)."
+      ],
+      "why_needed": "Uploading Form 16 and Broker Tax P&L lets TaxFiler calculate exact HRA exemption, New Regime 80CCD(2) savings, pre/post July 23, 2024 STCG/LTCG splits, and ₹1.25L LTCG harvesting.",
+      "file_formats": [
+        "PDF",
+        "CSV",
+        "XLSX"
+      ],
+      "password_hint": "Form 16 usually has NO password (or UPPERCASE PAN + DDMMYYYY depending on payroll vendor like Darwinbox/Workday/GreytHR/Keka)."
+    },
+    {
+      "id": "upload_itr_json_and_everify",
+      "category": "upload",
+      "title": "Upload TaxFiler's ITR JSON & e-Verify via Aadhaar OTP",
+      "short_title": "Upload JSON & e-Verify",
+      "document_type": "itr_upload",
+      "difficulty": "Beginner",
+      "estimated_minutes": 4,
+      "what_it_is": "Once TaxFiler calculates your lowest legal tax and exports your portal-ready `.json` file, submitting it on `eportal.incometax.gov.in` takes less than 4 minutes—completely free, with zero middleman fees or data-selling.",
+      "eli5": "TaxFiler prepares the entire exam paper with 100% verified answers in a `.json` file. All you do on the government website is upload that file, double-check the summary screen, and enter a 6-digit Aadhaar OTP to sign it!",
+      "why_taxfiler_needs_it": "Completes your legal filing directly on the Government of India's official portal and triggers instant CPC refund processing.",
+      "recommended_format": "TaxFiler Generated ITR JSON (`ITR1_*.json`, `ITR2_*.json`, or `ITR4_*.json`)",
+      "pdf_password_rule": "Not applicable during upload. Keep your Aadhaar-linked phone nearby for a 6-digit OTP.",
+      "portal_navigation_path": "Login -> e-File -> Income Tax Returns -> File Income Tax Return -> Select AY + Mode: Offline -> Attach JSON -> Proceed to Verification -> Aadhaar OTP -> Submit",
+      "direct_url": "https://eportal.incometax.gov.in",
+      "steps": [
+        {
+          "step_number": 1,
+          "action": "Download Your Validated ITR JSON from TaxFiler",
+          "ui_location": "TaxFiler -> Step 5 (Final Filing Pack) -> 'Download Portal-Ready ITR JSON'",
+          "detail": "Verify your PAN, Bank Account IFSC, Regime choice, and Refund/Tax Due on TaxFiler's summary screen, then save the `.json` file to your computer.",
+          "pro_tip": "If TaxFiler shows Balance Tax Payable > ₹0, pay Self-Assessment Tax (Minor Head 300) first under 'e-Pay Tax' on the portal, note the BSR Code + Challan Serial Number, add it in TaxFiler's Taxes Paid section, and re-export the JSON so your net payable is ₹0!",
+          "step": 1,
+          "portal_path": "TaxFiler -> Step 5 (Final Filing Pack) -> 'Download Portal-Ready ITR JSON'",
+          "tip": "If TaxFiler shows Balance Tax Payable > ₹0, pay Self-Assessment Tax (Minor Head 300) first under 'e-Pay Tax' on the portal, note the BSR Code + Challan Serial Number, add it in TaxFiler's Taxes Paid section, and re-export the JSON so your net payable is ₹0!"
+        },
+        {
+          "step_number": 2,
+          "action": "Start Filing in 'Offline' Mode on the Portal",
+          "ui_location": "eportal.incometax.gov.in -> 'e-File' -> 'Income Tax Returns' -> 'File Income Tax Return'",
+          "detail": "Select your **Assessment Year** (e.g., `2026-27 (Current A.Y.)`), select Filing Type (`Original Return u/s 139(1)` or `Revised Return u/s 139(5)`), select 'Are you audited u/s 44AB? -> No', select your **ITR Type** (`ITR-1`, `ITR-2`, or `ITR-4` as shown in TaxFiler), and critically select **Submission Mode: 'Offline'** -> Continue.",
+          "pro_tip": "Why choose 'Offline'? In Income Tax Portal terminology, 'Online' means typing every box manually on their website, whereas 'Offline' means uploading a ready-made `.json` file!",
+          "step": 2,
+          "portal_path": "eportal.incometax.gov.in -> 'e-File' -> 'Income Tax Returns' -> 'File Income Tax Return'",
+          "tip": "Why choose 'Offline'? In Income Tax Portal terminology, 'Online' means typing every box manually on their website, whereas 'Offline' means uploading a ready-made `.json` file!"
+        },
+        {
+          "step_number": 3,
+          "action": "Attach JSON File and Pass Instant Portal Validation",
+          "ui_location": "'Attach File' dropzone -> 'Proceed to Verification'",
+          "detail": "Click **'Attach File'** and select the `.json` file downloaded from TaxFiler. The portal runs an instant schema & check-sum scan in 2 seconds and shows a green **'Validation Successful'** banner. Click **'Proceed to Verification'**.",
+          "pro_tip": "If you own Foreign Assets (US RSUs) and have US tax withheld, remember to file **Form 67** on the portal ('e-File -> Income Tax Forms -> File Income Tax Forms -> Form 67') BEFORE submitting ITR-2!",
+          "step": 3,
+          "portal_path": "'Attach File' dropzone -> 'Proceed to Verification'",
+          "tip": "If you own Foreign Assets (US RSUs) and have US tax withheld, remember to file **Form 67** on the portal ('e-File -> Income Tax Forms -> File Income Tax Forms -> Form 67') BEFORE submitting ITR-2!"
+        },
+        {
+          "step_number": 4,
+          "action": "e-Verify Instantly via Aadhaar OTP (DO NOT SKIP!)",
+          "ui_location": "'e-Verify Now' -> 'I would like to verify using OTP on mobile number registered with Aadhaar'",
+          "detail": "Select **'e-Verify Now'** -> choose **'OTP on mobile number registered with Aadhaar'** -> agree to validate Aadhaar -> enter the 6-digit SMS OTP -> click **'Submit'**.",
+          "pro_tip": "CRITICAL RULE: Under CBDT rules, you MUST e-Verify within **30 days** of filing, otherwise your return is treated as NEVER FILED! Doing Aadhaar OTP right now finishes everything in 15 seconds.",
+          "step": 4,
+          "portal_path": "'e-Verify Now' -> 'I would like to verify using OTP on mobile number registered with Aadhaar'",
+          "tip": "CRITICAL RULE: Under CBDT rules, you MUST e-Verify within **30 days** of filing, otherwise your return is treated as NEVER FILED! Doing Aadhaar OTP right now finishes everything in 15 seconds."
+        },
+        {
+          "step_number": 5,
+          "action": "Download Your ITR-V Acknowledgement Receipt",
+          "ui_location": "Success Screen -> 'Download Receipt'",
+          "detail": "You'll see a green 'You have successfully filed and verified your return!' banner with a 15-digit **Acknowledgement Number**. Download the 1-page receipt—because you e-Verified online, **you do NOT need to print or post anything to CPC Bengaluru!**",
+          "pro_tip": "Simple ITR-1/ITR-4 refunds typically hit your pre-validated bank account within 7 to 21 days.",
+          "step": 5,
+          "portal_path": "Success Screen -> 'Download Receipt'",
+          "tip": "Simple ITR-1/ITR-4 refunds typically hit your pre-validated bank account within 7 to 21 days."
+        }
+      ],
+      "common_gotchas": [
+        "Forgetting to e-Verify within 30 days: Filing without e-Verifying invalidates your return after 30 days and can trigger a ₹5,000 late fee u/s 234F.",
+        "Posting paper ITR-V unnecessarily: If your ITR-V says 'DO NOT SEND THIS ACKNOWLEDGEMENT TO CPC BENGALURU' at the bottom, you are 100% done!",
+        "Aadhaar mobile number outdated: No Aadhaar SMS? Choose 'Generate EVC through Net Banking' or 'Pre-validated Bank Account EVC' on the same verification screen."
+      ],
+      "why_needed": "Completes your legal filing directly on the Government of India's official portal and triggers instant CPC refund processing.",
+      "file_formats": [
+        "JSON"
+      ],
+      "password_hint": "Not applicable during upload. Keep your Aadhaar-linked phone nearby for a 6-digit OTP."
+    }
+  ],
+  "e_verification_methods": [
+    {
+      "method": "Aadhaar OTP (Recommended)",
+      "speed": "Instant (15 seconds)",
+      "who_can_use": "Anyone whose Aadhaar is linked to an active Indian mobile number"
+    },
+    {
+      "method": "Net Banking Login",
+      "speed": "1 minute",
+      "who_can_use": "NRIs or users without Aadhaar SMS access who hold HDFC, ICICI, SBI, Axis, Kotak, or major Indian bank netbanking"
+    },
+    {
+      "method": "Pre-Validated Bank Account / Demat EVC",
+      "speed": "30 seconds",
+      "who_can_use": "Users with EVC-enabled bank account or CDSL/NSDL demat account on their profile"
+    },
+    {
+      "method": "Signed Paper ITR-V by Speed Post to CPC Bengaluru",
+      "speed": "7–14 days (Must reach CPC within 30 days of filing!)",
+      "who_can_use": "Fallback option for NRIs without Aadhaar or supported Indian Net Banking (Address: CPC, Post Bag No. 1, Electronic City Post Office, Bengaluru - 560500)"
+    }
+  ]
+}

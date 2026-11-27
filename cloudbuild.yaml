@@ -1,0 +1,67 @@
+# Google Cloud Build configuration for TaxFiler
+# Target Project: taxfiler-516011 | Region: asia-south1 | Service: taxfiler
+
+substitutions:
+  _REGION: asia-south1
+  _SERVICE_NAME: taxfiler
+  _AR_REPO: cloud-run-source-deploy
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+
+steps:
+  # 1. Ensure Artifact Registry repository exists in asia-south1
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    id: 'ensure-artifact-registry'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        gcloud artifacts repositories describe "${_AR_REPO}" \
+          --location="${_REGION}" \
+          --project="${PROJECT_ID}" >/dev/null 2>&1 || \
+        gcloud artifacts repositories create "${_AR_REPO}" \
+          --repository-format=docker \
+          --location="${_REGION}" \
+          --description="Cloud Run container images for TaxFiler" \
+          --project="${PROJECT_ID}"
+
+  # 2. Build & push multi-stage Docker image (tagged with commit SHA or build ID + latest)
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-and-push-image'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        RAW_SHA="${COMMIT_SHA}"
+        TAG="$${RAW_SHA:-build-${BUILD_ID}}"
+        IMAGE_BASE="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}"
+        docker build -t "$${IMAGE_BASE}:$${TAG}" -t "$${IMAGE_BASE}:latest" .
+        docker push "$${IMAGE_BASE}:$${TAG}"
+        docker push "$${IMAGE_BASE}:latest"
+
+  # 3. Deploy new revision to Google Cloud Run (preserving existing env vars such as GEMINI_API_KEY)
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk:slim'
+    id: 'deploy-cloud-run'
+    entrypoint: 'bash'
+    args:
+      - '-c'
+      - |
+        RAW_SHA="${COMMIT_SHA}"
+        TAG="$${RAW_SHA:-build-${BUILD_ID}}"
+        IMAGE="${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:$${TAG}"
+        gcloud run deploy "${_SERVICE_NAME}" \
+          --image="$${IMAGE}" \
+          --region="${_REGION}" \
+          --project="${PROJECT_ID}" \
+          --platform=managed \
+          --port=8080 \
+          --memory=512Mi \
+          --cpu=1 \
+          --min-instances=0 \
+          --max-instances=10 \
+          --allow-unauthenticated \
+          --update-env-vars="TAXFILER_ENV=production"
+
+images:
+  - '${_REGION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPO}/${_SERVICE_NAME}:latest'

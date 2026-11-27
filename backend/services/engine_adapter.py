@@ -1,0 +1,804 @@
+"""Bidirectional adapter between TaxFiler REST API payloads and `tax_engine`."""
+
+from __future__ import annotations
+
+import copy
+from typing import Any, Dict, List
+
+from backend.services.document_scanner import parse_indian_number, parse_tax_document
+
+
+def _f(val: Any, default: float = 0.0) -> float:
+    if val is None or isinstance(val, bool):
+        return default
+    return parse_indian_number(val)
+
+
+def to_engine_calc_payload(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """Translate canonical REST TaxPayload (or flat keys) into `tax_engine` exact schema."""
+    data = copy.deepcopy(raw or {})
+    country = str(data.get("country") or "IN").strip().upper()
+    data["country"] = country
+
+    prof = dict(data.get("taxpayer_profile") or {})
+    sal = dict(data.get("salary") or {}) if isinstance(data.get("salary"), dict) else {"gross_salary": _f(data.get("salary"))}
+    hp = dict(data.get("house_property") or {})
+    bp = dict(data.get("business_profession") or {})
+    cg = dict(data.get("capital_gains") or {})
+    oi = dict(data.get("other_income") or {})
+    osrc = dict(data.get("other_sources") or {})
+    ded = dict(data.get("deductions") or {})
+    tp = dict(data.get("taxes_paid") or {})
+    flags = dict(data.get("flags") or {})
+
+    if country == "US":
+        ty_raw = str(data.get("tax_year") or data.get("assessment_year") or "2026")
+        ty = int(ty_raw[:4]) if ty_raw[:4].isdigit() else 2026
+        if ty not in (2025, 2026):
+            ty = 2026
+        return {
+            **data,
+            "country": "US",
+            "tax_year": ty,
+            "filing_status": data.get("filing_status") or prof.get("filing_status") or "single",
+            "w2_wages": _f(data.get("w2_wages"), _f(sal.get("gross_salary"))),
+            "nec_1099_income": _f(data.get("nec_1099_income"), _f(bp.get("sec_44ada_gross_receipts"))),
+            "interest_dividends": _f(
+                data.get("interest_dividends"),
+                _f(oi.get("savings_interest")) + _f(oi.get("fd_interest")) + _f(oi.get("dividends")),
+            ),
+            "short_term_cg": _f(
+                data.get("short_term_cg"),
+                _f(cg.get("us_short_term_gains")) + _f(cg.get("stcg_111a_post_jul23")),
+            ),
+            "long_term_cg": _f(
+                data.get("long_term_cg"),
+                _f(cg.get("us_long_term_gains")) + _f(cg.get("ltcg_112a_post_jul23")),
+            ),
+            "itemized_deductions": _f(data.get("itemized_deductions"), _f(ded.get("us_itemized_deductions"))),
+            "k401_contribution": _f(data.get("k401_contribution"), _f(ded.get("sec_80c"))),
+            "federal_withheld": _f(
+                data.get("federal_withheld"),
+                _f(tp.get("tds_salary")) + _f(tp.get("tds_other")) + _f(tp.get("advance_tax")),
+            ),
+        }
+
+    # India (IN) normalization
+    age = int(_f(prof.get("age", data.get("age", 30)), 30))
+    age_cat = str(prof.get("age_category", "")).lower()
+    if "super" in age_cat or "80" in age_cat:
+        age = max(age, 80)
+    elif "below" not in age_cat and ("senior" in age_cat or "60" in age_cat):
+        age = max(age, 60)
+    prof["age"] = age
+    if data.get("chosen_regime") and not prof.get("preferred_regime"):
+        prof["preferred_regime"] = str(data["chosen_regime"]).lower()
+
+    # Salary mapping
+    if _f(sal.get("basic_salary")) == 0 and _f(sal.get("basic_plus_da")) > 0:
+        sal["basic_salary"] = _f(sal["basic_plus_da"])
+    if _f(sal.get("other_exempt_allowances_old")) == 0 and _f(sal.get("other_exempt_allowances")) > 0:
+        sal["other_exempt_allowances_old"] = _f(sal["other_exempt_allowances"])
+    emp_nps = max(_f(sal.get("employer_nps_80ccd2")), _f(ded.get("sec_80ccd_2")))
+    sal["employer_nps_80ccd2"] = emp_nps
+    ded["sec_80ccd_2"] = emp_nps
+
+    # House Property mapping
+    hp_type = str(hp.get("type") or hp.get("property_type") or "self_occupied").lower()
+    rent_rec = max(_f(hp.get("annual_rent_received")), _f(hp.get("gross_rent_received")))
+    loan_int = _f(hp.get("home_loan_interest"))
+    if hp_type == "let_out" or rent_rec > 0:
+        hp["annual_rent_received"] = rent_rec
+        if _f(hp.get("let_out_interest")) == 0 and loan_int > 0:
+            hp["let_out_interest"] = loan_int
+    else:
+        if _f(hp.get("self_occupied_interest")) == 0 and loan_int > 0:
+            hp["self_occupied_interest"] = loan_int
+
+    # Business / Profession 44ADA & 44AD mapping
+    gross_44ada = _f(bp.get("sec_44ada_gross_receipts"))
+    pct_44ada = _f(bp.get("sec_44ada_declared_profit_pct"), 50.0)
+    if gross_44ada > 0 and bp.get("sec_44ada_declared_profit") is None and pct_44ada > 50.0:
+        bp["sec_44ada_declared_profit"] = round(gross_44ada * (pct_44ada / 100.0), 2)
+    if _f(bp.get("regular_business_profit")) == 0 and _f(bp.get("regular_business_net_profit")) != 0:
+        bp["regular_business_profit"] = _f(bp.get("regular_business_net_profit"))
+
+    # Capital Gains mapping
+    if _f(cg.get("stcg_111a_pre_23_jul_2024")) == 0 and _f(cg.get("stcg_111a_pre_jul23")) != 0:
+        cg["stcg_111a_pre_23_jul_2024"] = _f(cg["stcg_111a_pre_jul23"])
+    if _f(cg.get("stcg_111a_post_23_jul_2024")) == 0 and _f(cg.get("stcg_111a_post_jul23")) != 0:
+        cg["stcg_111a_post_23_jul_2024"] = _f(cg["stcg_111a_post_jul23"])
+    if _f(cg.get("ltcg_112a_pre_23_jul_2024")) == 0 and _f(cg.get("ltcg_112a_pre_jul23")) != 0:
+        cg["ltcg_112a_pre_23_jul_2024"] = _f(cg["ltcg_112a_pre_jul23"])
+    if _f(cg.get("ltcg_112a_post_23_jul_2024")) == 0 and _f(cg.get("ltcg_112a_post_jul23")) != 0:
+        cg["ltcg_112a_post_23_jul_2024"] = _f(cg["ltcg_112a_post_jul23"])
+    if _f(cg.get("debt_mf_50aa")) == 0 and _f(cg.get("debt_mf_gains")) != 0:
+        cg["debt_mf_50aa"] = _f(cg["debt_mf_gains"])
+
+    if _f(cg.get("property_sale_consideration")) > 0 and not isinstance(cg.get("real_estate_ltcg"), dict):
+        p_fy = str(cg.get("property_purchase_fy") or "2018-19")
+        cg["real_estate_ltcg"] = {
+            "sale_price": _f(cg.get("property_sale_consideration")),
+            "purchase_cost": _f(cg.get("property_purchase_cost")),
+            "purchase_fy": p_fy,
+            "sale_fy": str(cg.get("property_sale_fy") or "2025-26"),
+            "acquired_before_23_jul_2024": p_fy < "2024-25",
+            "sold_on_or_after_23_jul_2024": bool(cg.get("property_sale_post_jul23", True)),
+        }
+
+    # Other Sources + Foreign Income mapping
+    merged_os = {**oi, **osrc}
+    foreign_inr = _f(oi.get("foreign_income_inr")) or (_f(oi.get("foreign_income_usd")) * 85.0)
+    other_misc = _f(merged_os.get("other_income")) + _f(oi.get("other_taxable_income"))
+    merged_os["other_income"] = other_misc
+    if foreign_inr > 0:
+        flags["has_foreign_assets"] = True
+        flags["foreign_income"] = foreign_inr
+
+    # Deductions mapping
+    if "parents_senior" not in ded and "parents_senior_citizen" in ded:
+        ded["parents_senior"] = bool(ded["parents_senior_citizen"])
+    tta_ttb = _f(ded.get("sec_80tta_ttb"))
+    if tta_ttb > 0:
+        if age >= 60 and ded.get("sec_80ttb") is None:
+            ded["sec_80ttb"] = tta_ttb
+        elif age < 60 and ded.get("sec_80tta") is None:
+            ded["sec_80tta"] = tta_ttb
+    if _f(ded.get("other_deductions")) == 0 and _f(ded.get("other_chapter_via")) > 0:
+        ded["other_deductions"] = _f(ded["other_chapter_via"])
+
+    # Taxes Paid mapping
+    if _f(tp.get("advance_tax_paid")) == 0 and _f(tp.get("advance_tax")) > 0:
+        tp["advance_tax_paid"] = _f(tp["advance_tax"])
+    if _f(tp.get("self_assessment_tax_paid")) == 0 and _f(tp.get("self_assessment_tax")) > 0:
+        tp["self_assessment_tax_paid"] = _f(tp["self_assessment_tax"])
+    if _f(tp.get("foreign_tax_credit_67")) == 0 and _f(oi.get("foreign_tax_paid_inr")) > 0:
+        tp["foreign_tax_credit_67"] = _f(oi["foreign_tax_paid_inr"])
+    if data.get("filing_date") and not tp.get("filing_date"):
+        tp["filing_date"] = data["filing_date"]
+    if data.get("due_date") and not tp.get("due_date"):
+        tp["due_date"] = data["due_date"]
+
+    data["taxpayer_profile"] = prof
+    data["salary"] = sal
+    data["house_property"] = hp
+    data["business_profession"] = bp
+    data["capital_gains"] = cg
+    data["other_sources"] = merged_os
+    data["deductions"] = ded
+    data["taxes_paid"] = tp
+    data["flags"] = flags
+    return data
+
+
+def _normalize_regime_dict(reg: Dict[str, Any], default_name: str = "new") -> Dict[str, Any]:
+    if not isinstance(reg, dict):
+        return {"regime": default_name, "total_tax_liability": 0.0}
+    out = dict(reg)
+    sal_bd = out.get("salary_breakdown") or {}
+    ded_bd = out.get("deductions_breakdown") or out.get("deduction_breakdown") or {}
+    int_fees = dict(out.get("interest_and_fees") or {})
+    int_total = _f(
+        int_fees.get("total", int_fees.get("total_interest_and_fees")),
+        _f(int_fees.get("sec_234a")) + _f(int_fees.get("sec_234b")) + _f(int_fees.get("sec_234c")) + _f(int_fees.get("sec_234f")),
+    )
+    int_fees["total"] = int_total
+    int_fees.setdefault("sec_234a", 0.0)
+    int_fees.setdefault("sec_234b", 0.0)
+    int_fees.setdefault("sec_234c", 0.0)
+    int_fees.setdefault("sec_234f", 0.0)
+
+    std_ded = _f(out.get("standard_deduction"), _f(sal_bd.get("standard_deduction")))
+    exemptions = _f(
+        out.get("exemptions_total"),
+        _f(sal_bd.get("hra_exemption")) + _f(sal_bd.get("other_exempt_allowances")) + _f(sal_bd.get("professional_tax")),
+    )
+    chap_via = _f(
+        out.get("chapter_via_deductions"),
+        _f(ded_bd.get("total_deductions", ded_bd.get("total_allowed", out.get("total_deductions")))),
+    )
+
+    slabs_norm: List[Dict[str, Any]] = []
+    for sb in out.get("slab_breakdown") or []:
+        if isinstance(sb, dict):
+            slabs_norm.append({
+                **sb,
+                "range": sb.get("range") or sb.get("slab") or sb.get("label") or "",
+                "rate_pct": _f(sb.get("rate_pct", sb.get("rate"))),
+                "taxable_amount": _f(sb.get("taxable_amount", sb.get("amount"))),
+                "tax": _f(sb.get("tax", sb.get("tax_amount"))),
+            })
+
+    out.setdefault("regime", default_name)
+    out["standard_deduction"] = std_ded
+    out["exemptions_total"] = exemptions
+    out["chapter_via_deductions"] = chap_via
+    out["special_rate_income"] = _f(out.get("special_rate_income", out.get("special_rate_taxable_income")))
+    out["slab_tax"] = _f(out.get("slab_tax", out.get("tax_on_normal_income")))
+    out["special_rate_tax"] = _f(out.get("special_rate_tax", out.get("tax_on_special_income")))
+    out["rebate_87a"] = _f(out.get("rebate_87a"))
+    out["marginal_relief"] = _f(out.get("marginal_relief", out.get("marginal_relief_87a")))
+    out["surcharge"] = _f(out.get("surcharge"))
+    out["surcharge_marginal_relief"] = _f(out.get("surcharge_marginal_relief"))
+    out["cess"] = _f(out.get("cess", out.get("health_and_education_cess")))
+    out["interest_and_fees"] = int_fees
+    out["slab_breakdown"] = slabs_norm
+    out["deduction_breakdown"] = ded_bd
+    return out
+
+
+def run_calculate(raw_payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Run `tax_engine.calculate_taxes` and return unified superset response."""
+    from tax_engine import calculate_taxes
+
+    eng_in = to_engine_calc_payload(raw_payload)
+    res = dict(calculate_taxes(eng_in, country=eng_in.get("country", "IN")))
+
+    new_reg = _normalize_regime_dict(
+        res.get("new_regime") or res.get("standard_deduction_regime") or res.get("standard") or {},
+        "new" if eng_in.get("country") == "IN" else "standard",
+    )
+    old_reg = _normalize_regime_dict(
+        res.get("old_regime") or res.get("itemized_deduction_regime") or res.get("itemized") or {},
+        "old" if eng_in.get("country") == "IN" else "itemized",
+    )
+
+    itr_raw = res.get("itr_form_recommendation") or res.get("itr_form") or {}
+    if isinstance(itr_raw, str):
+        itr_obj = {"recommended": itr_raw, "title": itr_raw, "reasons": [], "disqualifiers_triggered": []}
+    else:
+        rec_form = itr_raw.get("recommended") or itr_raw.get("form") or ("Form 1040" if eng_in.get("country") == "US" else "ITR-1")
+        itr_obj = {
+            **itr_raw,
+            "recommended": rec_form,
+            "title": itr_raw.get("title") or rec_form,
+            "reasons": itr_raw.get("reasons") or [],
+            "disqualifiers_triggered": itr_raw.get("disqualifiers_triggered") or itr_raw.get("disqualified_forms") or [],
+        }
+
+    explanations_raw = res.get("line_item_explanations") or res.get("explanations") or []
+    line_explanations: List[Dict[str, Any]] = []
+    for idx, exp in enumerate(explanations_raw):
+        if isinstance(exp, str):
+            line_explanations.append({
+                "id": f"exp_{idx+1}",
+                "label": f"Tax Insight #{idx+1}",
+                "eli5": exp,
+                "amount_new": 0,
+                "amount_old": 0,
+            })
+        elif isinstance(exp, dict):
+            line_explanations.append({
+                "id": exp.get("id") or f"exp_{idx+1}",
+                "label": exp.get("label") or exp.get("title") or exp.get("item") or "Tax Rule",
+                "eli5": exp.get("eli5") or exp.get("explanation") or exp.get("text") or "",
+                "amount_new": _f(exp.get("amount_new")),
+                "amount_old": _f(exp.get("amount_old")),
+            })
+
+    if not line_explanations:
+        line_explanations = [
+            {
+                "id": "std_deduction",
+                "label": "Standard Deduction u/s 16(ia)",
+                "eli5": "Automatic flat discount on salary income with zero bills or receipts required.",
+                "amount_new": new_reg.get("standard_deduction", 0),
+                "amount_old": old_reg.get("standard_deduction", 0),
+            },
+            {
+                "id": "rebate_87a",
+                "label": "Section 87A Tax Rebate & Marginal Relief",
+                "eli5": "Wipes out normal slab tax up to ₹12L in AY 2026-27 New Regime (special-rate CG & Crypto excluded).",
+                "amount_new": new_reg.get("rebate_87a", 0) + new_reg.get("marginal_relief", 0),
+                "amount_old": old_reg.get("rebate_87a", 0),
+            },
+        ]
+
+    savings = _f(
+        res.get("net_savings", res.get("tax_savings_by_switching")),
+        abs(_f(old_reg.get("total_tax_liability")) - _f(new_reg.get("total_tax_liability"))),
+    )
+    rec_regime = str(res.get("recommended_regime") or "new").lower()
+    summary = (
+        res.get("recommendation_summary")
+        or res.get("regime_comparison_summary")
+        or f"{rec_regime.upper()} Regime is optimal, saving {res.get('currency_symbol', '₹')}{savings:,.0f}."
+    )
+
+    return {
+        **res,
+        "country": eng_in.get("country", "IN"),
+        "assessment_year": res.get("assessment_year") or eng_in.get("assessment_year", "2026-27"),
+        "recommended_regime": rec_regime,
+        "net_savings": savings,
+        "recommendation_summary": summary,
+        "itr_form": itr_obj,
+        "new_regime": new_reg,
+        "old_regime": old_reg,
+        "schedules": res.get("schedules") or {"advance_tax_schedule": res.get("advance_tax_schedule", [])},
+        "line_item_explanations": line_explanations,
+    }
+
+
+def run_optimize(raw_payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Run `tax_engine.optimize_taxes` + What-If scenario delta analysis."""
+    from tax_engine import calculate_taxes, optimize_taxes
+
+    eng_in = to_engine_calc_payload(raw_payload)
+    what_if = dict(raw_payload.get("what_if") or {})
+    if what_if:
+        port = dict(eng_in.get("portfolio") or {})
+        if _f(what_if.get("unrealized_ltcg_equity")) > 0:
+            port["unrealized_ltcg_equity"] = _f(what_if.get("unrealized_ltcg_equity"))
+        if _f(what_if.get("unrealized_stcg_loss")) > 0:
+            port["unrealized_stcl"] = _f(what_if.get("unrealized_stcg_loss"))
+        eng_in["portfolio"] = port
+
+    opt_res = dict(optimize_taxes(eng_in, country=eng_in.get("country", "IN")))
+    base_calc = run_calculate(raw_payload)
+    base_best = min(
+        _f(base_calc["new_regime"].get("total_tax_liability")),
+        _f(base_calc["old_regime"].get("total_tax_liability")),
+    )
+
+    # Exact deterministic What-If calculation when user moves sliders
+    scenario_payload = copy.deepcopy(raw_payload)
+    if what_if:
+        s_ded = dict(scenario_payload.get("deductions") or {})
+        s_sal = dict(scenario_payload.get("salary") or {})
+        s_cg = dict(scenario_payload.get("capital_gains") or {})
+        s_ded["sec_80c"] = _f(s_ded.get("sec_80c")) + _f(what_if.get("extra_80c"))
+        s_ded["sec_80d_self"] = _f(s_ded.get("sec_80d_self")) + _f(what_if.get("extra_80d"))
+        s_ded["sec_80ccd_1b"] = _f(s_ded.get("sec_80ccd_1b")) + _f(what_if.get("extra_nps_80ccd1b"))
+        if _f(what_if.get("employer_nps_80ccd2")) > 0:
+            s_ded["sec_80ccd_2"] = _f(s_ded.get("sec_80ccd_2")) + _f(what_if.get("employer_nps_80ccd2"))
+            s_sal["employer_nps_80ccd2"] = s_ded["sec_80ccd_2"]
+        if _f(what_if.get("extra_hra_rent_paid")) > 0:
+            s_sal["rent_paid"] = _f(s_sal.get("rent_paid")) + _f(what_if.get("extra_hra_rent_paid"))
+        if _f(what_if.get("unrealized_stcg_loss")) > 0:
+            s_cg["stcl_setoff_or_bf"] = _f(s_cg.get("stcl_setoff_or_bf")) + _f(what_if.get("unrealized_stcg_loss"))
+        scenario_payload["deductions"] = s_ded
+        scenario_payload["salary"] = s_sal
+        scenario_payload["capital_gains"] = s_cg
+
+    scen_calc = run_calculate(scenario_payload) if what_if else base_calc
+    scen_new = _f(scen_calc["new_regime"].get("total_tax_liability"))
+    scen_old = _f(scen_calc["old_regime"].get("total_tax_liability"))
+    scen_best = min(scen_new, scen_old)
+
+    norm_recs: List[Dict[str, Any]] = []
+    for idx, r in enumerate(opt_res.get("recommendations") or []):
+        if isinstance(r, dict):
+            norm_recs.append({
+                **r,
+                "id": r.get("id") or f"rec_{idx+1}",
+                "title": r.get("title") or r.get("name") or "Tax Saving Opportunity",
+                "section": r.get("section") or "Chapter VI-A",
+                "regime_applicable": r.get("regime_applicable") or r.get("regime") or "both",
+                "additional_investment_needed": _f(
+                    r.get("additional_investment_needed", r.get("additional_amount", r.get("investment_needed")))
+                ),
+                "annual_tax_saved": _f(r.get("annual_tax_saved", r.get("tax_saved", r.get("estimated_savings")))),
+                "priority": r.get("priority") or "high",
+                "plain_english": r.get("plain_english") or r.get("description") or r.get("explanation") or "",
+                "action_steps": r.get("action_steps") or r.get("steps") or [],
+            })
+
+    cgh = dict(opt_res.get("capital_gains_harvesting") or {})
+    realized_ltcg = (
+        _f(eng_in.get("capital_gains", {}).get("ltcg_112a_pre_23_jul_2024"))
+        + _f(eng_in.get("capital_gains", {}).get("ltcg_112a_post_23_jul_2024"))
+        + _f(eng_in.get("capital_gains", {}).get("ltcg_112a"))
+    )
+    headroom = max(0.0, 125000.0 - realized_ltcg)
+    cgh.setdefault("ltcg_exemption_limit", 125000.0)
+    cgh.setdefault("ltcg_used", min(125000.0, realized_ltcg))
+    cgh["remaining_tax_free_ltcg_headroom"] = _f(
+        cgh.get("remaining_tax_free_ltcg_headroom", cgh.get("unused_exemption_headroom")),
+        headroom,
+    )
+    cgh["tax_saved_by_harvesting_ltcg"] = _f(
+        cgh.get("tax_saved_by_harvesting_ltcg", cgh.get("potential_tax_saved")),
+        round(cgh["remaining_tax_free_ltcg_headroom"] * 0.13, 0),
+    )
+    cgh.setdefault("loss_harvesting_offset_tax_saved", 0.0)
+    cgh.setdefault(
+        "explanation",
+        f"You have ₹{cgh['remaining_tax_free_ltcg_headroom']:,.0f} of unused ₹1.25L tax-free LTCG u/s 112A this FY. Realize & re-buy long-term equity winners before March 31 to step up your cost basis at ₹0 tax!",
+    )
+
+    max_sav = _f(
+        opt_res.get("max_potential_savings", opt_res.get("potential_total_additional_savings")),
+        sum(r["annual_tax_saved"] for r in norm_recs),
+    )
+    opt_best = _f(opt_res.get("optimized_best_tax", opt_res.get("optimized_lowest_tax")), max(0.0, base_best - max_sav))
+    breakeven_obj = opt_res.get("regime_breakeven_analysis") or {}
+    breakeven_val = _f(
+        opt_res.get("breakeven_deductions_for_old_regime"),
+        _f(
+            breakeven_obj.get("breakeven_total_deductions", breakeven_obj.get("breakeven_deductions"))
+            if isinstance(breakeven_obj, dict)
+            else breakeven_obj,
+            425000.0,
+        ),
+    )
+
+    return {
+        **opt_res,
+        "baseline_best_tax": base_best,
+        "optimized_best_tax": opt_best,
+        "max_potential_savings": max_sav,
+        "breakeven_deductions_for_old_regime": breakeven_val,
+        "recommendations": norm_recs,
+        "what_if_result": {
+            "scenario_tax_new": scen_new,
+            "scenario_tax_old": scen_old,
+            "best_scenario_tax": scen_best,
+            "delta_saved": max(0.0, round(base_best - scen_best, 2)),
+        },
+        "capital_gains_harvesting": cgh,
+    }
+
+
+def run_audit(raw_payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Hydrate supporting documents if present, run `tax_engine.audit_past_return`, and normalize response."""
+    from tax_engine import audit_past_return
+
+    data = copy.deepcopy(raw_payload or {})
+    ay = str(data.get("assessment_year") or "2025-26")
+    filed = dict(data.get("filed_itr") or data.get("filed_return") or {})
+    truth = dict(data.get("actual_truth_or_ais") or data.get("actual_data") or {})
+
+    # Parse any attached supporting_documents automatically
+    for doc in data.get("supporting_documents") or []:
+        if not isinstance(doc, dict):
+            continue
+        parsed = (
+            doc
+            if "detected_doc_type" in doc and "mapped_tax_payload" in doc
+            else parse_tax_document(
+                raw_text=doc.get("raw_content") or doc.get("raw_text"),
+                raw_json=doc.get("raw_json"),
+                filename=str(doc.get("filename") or ""),
+                doc_type_hint=doc.get("doc_type"),
+            )
+        )
+        dtype = parsed.get("detected_doc_type")
+        mp = parsed.get("mapped_tax_payload") or {}
+        if dtype == "itr_json" and mp.get("filed_itr"):
+            filed = {**mp["filed_itr"], **filed}
+        elif dtype == "ais":
+            oi = mp.get("other_income") or {}
+            tp = mp.get("taxes_paid") or {}
+            truth.setdefault("ais_savings_interest", _f(oi.get("savings_interest")))
+            truth.setdefault("ais_fd_interest", _f(oi.get("fd_interest")))
+            truth.setdefault("ais_dividends", _f(oi.get("dividends")))
+            if _f(mp.get("salary", {}).get("gross_salary")) > 0:
+                truth.setdefault("form16_gross_salary", _f(mp["salary"]["gross_salary"]))
+            if (_f(tp.get("tds_salary")) + _f(tp.get("tds_other"))) > 0:
+                truth.setdefault("form26as_total_tds", _f(tp.get("tds_salary")) + _f(tp.get("tds_other")))
+        elif dtype == "form16":
+            sal = mp.get("salary") or {}
+            ded = mp.get("deductions") or {}
+            if _f(sal.get("gross_salary")) > 0:
+                truth.setdefault("form16_gross_salary", _f(sal.get("gross_salary")))
+            if _f(sal.get("basic_plus_da")) > 0:
+                truth.setdefault("basic_plus_da", _f(sal.get("basic_plus_da")))
+            if _f(ded.get("sec_80ccd_2")) > 0:
+                truth.setdefault("employer_nps_80ccd2_eligible", _f(ded.get("sec_80ccd_2")))
+
+    claimed_ded = dict(filed.get("claimed_deductions") or filed.get("deductions_claimed") or {})
+    sal_actual = _f(truth.get("form16_gross_salary"), _f(filed.get("reported_gross_salary", filed.get("gross_salary"))))
+    sav_int = _f(truth.get("ais_savings_interest"))
+    fd_int = _f(truth.get("ais_fd_interest"))
+    div_int = _f(truth.get("ais_dividends"))
+    cg_ais = _f(truth.get("ais_capital_gains")) + _f(truth.get("ais_stcg_111a")) + _f(truth.get("ais_ltcg_112a"))
+    claimed_tds_val = (
+        _f(filed.get("tds_claimed"))
+        if filed.get("tds_claimed") is not None
+        else _f(filed.get("tax_paid_claimed"))
+    )
+    tds_actual = _f(truth.get("form26as_total_tds"), claimed_tds_val)
+    sat_paid = _f(truth.get("self_assessment_tax_paid", filed.get("self_assessment_tax_paid")))
+
+    engine_audit_input: Dict[str, Any] = {
+        **data,
+        "assessment_year": ay,
+        "original_filing_date": data.get("filing_date") or filed.get("original_filing_date") or "2025-07-20",
+        "current_date": data.get("current_date") or "2026-11-27",
+        "filed_return": {
+            **filed,
+            "itr_form_filed": filed.get("itr_form") or filed.get("itr_form_filed") or "ITR-1",
+            "regime_filed": str(filed.get("regime_chosen") or filed.get("regime_filed") or "old").lower(),
+            "gross_salary": _f(filed.get("reported_gross_salary", filed.get("gross_salary"))),
+            "other_income": _f(filed.get("reported_other_income", filed.get("other_income"))),
+            "capital_gains": _f(filed.get("reported_capital_gains", filed.get("capital_gains"))),
+            "deductions_claimed": claimed_ded,
+            "tax_liability": _f(filed.get("tax_liability_filed", filed.get("tax_paid"))),
+            "tax_paid": _f(filed.get("tax_paid_claimed", filed.get("tax_paid"))),
+            "tds_claimed": claimed_tds_val,
+            "self_assessment_tax_paid": sat_paid,
+            "refund_claimed": _f(filed.get("refund_claimed")),
+            "original_filing_date": data.get("filing_date") or "2025-07-20",
+        },
+        "form16": {
+            "gross_salary": sal_actual,
+            "basic_salary": _f(truth.get("basic_plus_da"), sal_actual * 0.5),
+            "hra_received": _f(truth.get("hra_received")),
+            "rent_paid": _f(truth.get("rent_paid")),
+            "is_metro": bool(truth.get("is_metro", False)),
+            "professional_tax": _f(truth.get("professional_tax")),
+            "employer_nps_80ccd2": _f(truth.get("employer_nps_80ccd2_eligible")),
+            "tds_salary": min(tds_actual, claimed_tds_val or tds_actual),
+        },
+        "ais": {
+            "salary": sal_actual,
+            "savings_interest": sav_int,
+            "fd_interest": fd_int,
+            "dividends": div_int,
+            "stcg_111a": _f(truth.get("ais_stcg_111a"), cg_ais),
+            "ltcg_112a": _f(truth.get("ais_ltcg_112a")),
+            "sft_high_value_transactions": _f(truth.get("ais_sft_high_value_txns")),
+        },
+        "form26as": {
+            "total_tds": tds_actual,
+            "tds_total": tds_actual,
+            "tcs_total": _f(truth.get("form26as_tcs")),
+            "advance_tax": _f(truth.get("advance_tax_paid")),
+            "self_assessment_tax": sat_paid,
+        },
+        "missed_deductions": {
+            "sec_80c": max(0.0, _f(truth.get("eligible_80c")) - _f(claimed_ded.get("sec_80c"))),
+            "sec_80ccd_1b": max(0.0, _f(truth.get("eligible_80ccd_1b")) - _f(claimed_ded.get("sec_80ccd_1b"))),
+            "sec_80ccd_2": max(0.0, _f(truth.get("employer_nps_80ccd2_eligible")) - _f(claimed_ded.get("sec_80ccd_2"))),
+            "sec_80d_self": max(0.0, _f(truth.get("eligible_80d_self")) - _f(claimed_ded.get("sec_80d_self"))),
+            "sec_80d_parents": max(0.0, _f(truth.get("eligible_80d_senior_parents")) - _f(claimed_ded.get("sec_80d_parents"))),
+            "parents_senior": bool(data.get("parents_senior_citizen", True)),
+        },
+        "actual_data": {
+            "assessment_year": ay,
+            "taxpayer_profile": {"age": int(_f(data.get("age"), 32)), "residential_status": "ROR"},
+            "salary": {
+                "gross_salary": sal_actual,
+                "basic_salary": _f(truth.get("basic_plus_da"), sal_actual * 0.5),
+                "hra_received": _f(truth.get("hra_received")),
+                "rent_paid": _f(truth.get("rent_paid")),
+                "is_metro": bool(truth.get("is_metro", False)),
+                "professional_tax": _f(truth.get("professional_tax")),
+                "employer_nps_80ccd2": _f(truth.get("employer_nps_80ccd2_eligible")),
+            },
+            "other_sources": {
+                "savings_interest": sav_int,
+                "fd_interest": fd_int,
+                "dividends": div_int,
+            },
+            "deductions": {
+                "sec_80c": max(_f(truth.get("eligible_80c")), _f(claimed_ded.get("sec_80c"))),
+                "sec_80ccd_1b": max(_f(truth.get("eligible_80ccd_1b")), _f(claimed_ded.get("sec_80ccd_1b"))),
+                "sec_80ccd_2": max(_f(truth.get("employer_nps_80ccd2_eligible")), _f(claimed_ded.get("sec_80ccd_2"))),
+                "sec_80d_self": max(_f(truth.get("eligible_80d_self")), _f(claimed_ded.get("sec_80d_self"))),
+                "sec_80d_parents": max(_f(truth.get("eligible_80d_senior_parents")), _f(claimed_ded.get("sec_80d_parents"))),
+                "parents_senior": bool(data.get("parents_senior_citizen", True)),
+            },
+            "taxes_paid": {"tds_salary": tds_actual, "self_assessment_tax_paid": sat_paid},
+        },
+    }
+
+    aud_res = dict(audit_past_return(engine_audit_input, country="IN"))
+
+    score = int(round(_f(aud_res.get("health_score", aud_res.get("audit_health_score")), 70)))
+    status = "healthy" if score >= 85 else ("needs_review" if score >= 65 else "action_required")
+    risk = str(aud_res.get("notice_risk") or aud_res.get("notice_risk_level") or ("high" if fd_int > 0 else "low")).lower()
+
+    nfi = dict(aud_res.get("net_financial_impact") or aud_res.get("financial_impact") or {})
+    filed_sum = dict(aud_res.get("filed_summary") or {})
+    opt_sum = dict(aud_res.get("recomputed_optimal_summary") or {})
+
+    tax_filed = _f(nfi.get("tax_as_filed", filed_sum.get("total_tax_liability", filed.get("tax_liability_filed"))))
+    opt_tax = _f(nfi.get("correct_optimal_tax", opt_sum.get("total_tax_liability")))
+    opt_regime = str(nfi.get("optimal_regime") or opt_sum.get("recommended_regime") or opt_sum.get("regime") or "new").lower()
+    overpaid = _f(nfi.get("net_overpaid_or_refundable", nfi.get("overpaid_refund_recoverable")))
+    underpaid = _f(nfi.get("additional_tax_due", nfi.get("underpaid_tax_due")))
+    unclaimed_tds = max(0.0, tds_actual - claimed_tds_val)
+    underrep = max(0.0, (sav_int + fd_int + div_int) - _f(filed.get("reported_other_income", filed.get("other_income"))))
+
+    norm_disc: List[Dict[str, Any]] = []
+    for idx, d in enumerate(aud_res.get("discrepancies") or []):
+        if isinstance(d, dict):
+            norm_disc.append({
+                **d,
+                "id": d.get("id") or f"disc_{idx+1}",
+                "category": d.get("category") or "mismatch",
+                "severity": str(d.get("severity") or "medium").lower(),
+                "item": d.get("item") or d.get("title") or d.get("source") or d.get("category") or "Discrepancy",
+                "filed_amount": _f(d.get("filed_amount")),
+                "ais_or_26as_amount": _f(d.get("ais_or_26as_amount", d.get("actual_amount"))),
+                "difference": _f(d.get("difference")),
+                "tax_impact_inr": _f(d.get("tax_impact_inr", d.get("tax_impact"))),
+                "explanation": d.get("explanation") or d.get("plain_english") or "",
+            })
+
+    filed_other = _f(filed.get("reported_other_income", filed.get("other_income")))
+    ais_other = sav_int + fd_int + div_int
+    filed_tds = _f(filed.get("tax_paid_claimed", filed.get("tds_claimed")))
+    matrix = aud_res.get("reconciliation_matrix") or [
+        {
+            "head": "Gross Salary (Sec 17)",
+            "filed": _f(filed.get("reported_gross_salary", filed.get("gross_salary"))),
+            "form16": sal_actual,
+            "ais": sal_actual,
+            "form26as": sal_actual,
+            "status": "matched" if abs(_f(filed.get("reported_gross_salary", filed.get("gross_salary"))) - sal_actual) < 1 else "mismatch",
+        },
+        {
+            "head": "Bank Interest & Dividends (AIS / 194A)",
+            "filed": filed_other,
+            "form16": 0.0,
+            "ais": ais_other,
+            "form26as": fd_int,
+            "status": "matched" if abs(filed_other - ais_other) < 1 else "omitted_in_itr",
+        },
+        {
+            "head": "Employer NPS u/s 80CCD(2)",
+            "filed": _f(claimed_ded.get("sec_80ccd_2")),
+            "form16": _f(truth.get("employer_nps_80ccd2_eligible")),
+            "ais": _f(truth.get("employer_nps_80ccd2_eligible")),
+            "form26as": 0.0,
+            "status": "matched" if _f(claimed_ded.get("sec_80ccd_2")) >= _f(truth.get("employer_nps_80ccd2_eligible")) else "missed_deduction",
+        },
+        {
+            "head": "Total TDS / Taxes Credited",
+            "filed": filed_tds,
+            "form16": filed_tds,
+            "ais": tds_actual,
+            "form26as": tds_actual,
+            "status": "matched" if abs(filed_tds - tds_actual) < 1 else "unclaimed_tds",
+        },
+    ]
+
+    rem_raw = dict(aud_res.get("remediation") or aud_res.get("remediation_recommendation") or {})
+    rec_sec = str(rem_raw.get("recommended_section") or "139(5)")
+    remediation = {
+        **rem_raw,
+        "recommended_section": rec_sec,
+        "form_type": rem_raw.get("form_type") or rem_raw.get("filing_type_label") or f"Return u/s {rec_sec}",
+        "deadline": rem_raw.get("deadline") or "December 31 of Assessment Year (or 48 months from end of AY for ITR-U u/s 139(8A))",
+        "additional_tax_pct": _f(rem_raw.get("additional_tax_pct")),
+        "can_claim_refund": bool(rem_raw.get("can_claim_refund", "139(8A)" not in rec_sec)),
+        "steps": rem_raw.get("steps") or rem_raw.get("step_by_step_fix") or [
+            "Download AIS JSON and Form 26AS from eportal.incometax.gov.in to confirm all 194A/192 entries.",
+            f"Export corrected ITR JSON from TaxFiler under optimal ({opt_regime.upper()}) regime.",
+            f"Submit online under Section {rec_sec} referencing your original 15-digit Ack Number and e-Verify with Aadhaar OTP.",
+        ],
+    }
+
+    summary_str = (
+        aud_res.get("summary")
+        or (
+            f"Audit found {len(norm_disc)} issue(s): net ₹{overpaid:,.0f} recoverable tax/TDS savings"
+            if overpaid > 0
+            else f"Audit found {len(norm_disc)} compliance item(s) across AIS & Form 26AS."
+        )
+    )
+
+    return {
+        **aud_res,
+        "assessment_year": ay,
+        "health_score": score,
+        "audit_health_score": score,
+        "status": status,
+        "notice_risk": risk,
+        "notice_risk_level": risk,
+        "summary": summary_str,
+        "financial_impact": {
+            "tax_as_filed": tax_filed,
+            "correct_optimal_tax": opt_tax,
+            "optimal_regime": opt_regime,
+            "net_overpaid_or_refundable": overpaid,
+            "additional_tax_due": underpaid,
+            "unclaimed_tds": unclaimed_tds,
+            "underreported_income_total": underrep,
+        },
+        "discrepancies": norm_disc,
+        "reconciliation_matrix": matrix,
+        "remediation": remediation,
+    }
+
+
+def run_export_itr_json(raw_payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Run `tax_engine.export_itr_json` and return downloadable portal JSON + summary."""
+    from tax_engine import export_itr_json
+
+    eng_in = to_engine_calc_payload(raw_payload)
+    res = dict(export_itr_json(eng_in, country="IN"))
+    calc = run_calculate(raw_payload)
+    chosen = str(
+        raw_payload.get("chosen_regime")
+        or calc.get("recommended_regime")
+        or "new"
+    ).lower()
+
+    itr_form = str(res.get("itr_form") or res.get("form_type") or calc["itr_form"]["recommended"])
+    ay = str(res.get("assessment_year") or calc["assessment_year"])
+    pan = eng_in.get("taxpayer_profile", {}).get("pan") or "ABCDE1234F"
+    filename = res.get("filename") or f"TaxFiler_{itr_form.replace('-', '')}_AY{ay}_{pan}.json"
+
+    return {
+        **res,
+        "itr_form": itr_form,
+        "assessment_year": ay,
+        "chosen_regime": chosen,
+        "filename": filename,
+        "itr_json": res.get("itr_json") or {},
+        "computation_summary": res.get("summary") or calc.get(f"{chosen}_regime", calc["new_regime"]),
+        "upload_checklist": [
+            "Log in to https://eportal.incometax.gov.in with PAN / Aadhaar.",
+            f"Go to e-File -> Income Tax Returns -> File Income Tax Return -> AY {ay} -> Mode: Offline.",
+            f"Attach `{filename}` and verify pre-validated Refund Bank Account.",
+            "Complete Aadhaar OTP e-Verification within 30 days of submission!",
+        ],
+    }
+
+
+def run_residency_check(raw_payload: Dict[str, Any]) -> Dict[str, Any]:
+    """Run `tax_engine.check_residential_status` with clean input/output mapping."""
+    from tax_engine import check_residential_status
+
+    country = str(raw_payload.get("country") or "IN").upper()
+    days_curr = int(_f(raw_payload.get("days_in_india_current_fy"), 182))
+    days_4 = int(_f(raw_payload.get("days_in_india_preceding_4_fys", raw_payload.get("days_in_india_prev_4_fys")), 365))
+    days_7 = int(_f(raw_payload.get("days_in_india_preceding_7_fys", raw_payload.get("days_in_india_prev_7_fys")), 730))
+    res_2_of_10 = bool(raw_payload.get("resident_in_2_of_10_preceding_fys", True))
+
+    eng_in = {
+        **raw_payload,
+        "country": country,
+        "days_in_india_current_fy": days_curr,
+        "days_in_india_prev_4_fys": days_4,
+        "days_in_india_prev_7_fys": days_7,
+        "resident_years_in_prev_10_fys": 2 if res_2_of_10 else 0,
+        "indian_citizen_or_pio": bool(raw_payload.get("is_indian_citizen_or_pio", True)),
+        "left_india_for_employment": bool(raw_payload.get("left_india_for_employment_or_crew", False)),
+        "visiting_india": bool(raw_payload.get("visiting_india_from_abroad", False)),
+        "indian_income_exceeds_15l": bool(raw_payload.get("india_sourced_income_exceeds_15l", False)),
+        "liable_to_tax_abroad": bool(raw_payload.get("tax_liable_in_any_other_country", True)),
+    }
+
+    res = dict(check_residential_status(eng_in, country=country))
+    status = str(res.get("status") or "ROR").upper()
+    titles = {
+        "ROR": "Resident and Ordinarily Resident (ROR)",
+        "RNOR": "Resident but Not Ordinarily Resident (RNOR)",
+        "NRI": "Non-Resident (NRI)",
+    }
+    sched_fa = bool(res.get("schedule_fa_required", status == "ROR"))
+    f67 = bool(res.get("dtaa_form_67_eligible", status == "ROR"))
+    rules = res.get("rules_triggered") or []
+    rule_str = "; ".join(str(x) for x in rules) if isinstance(rules, list) else str(rules or "Section 6 physical presence test")
+
+    scope_map = {
+        "ROR": ("Taxable in India", "Taxable in India (claim DTAA credit via Form 67)"),
+        "RNOR": ("Taxable in India", "Exempt outside India (unless derived from business controlled in India)"),
+        "NRI": ("Taxable in India", "Exempt — foreign salary, foreign RSUs & overseas gains not taxable in India"),
+    }
+    ind_scope, for_scope = scope_map.get(status, scope_map["ROR"])
+
+    return {
+        **res,
+        "status": status,
+        "status_full": res.get("category_title") or titles.get(status, status),
+        "section": "Section 6",
+        "rule_triggered": rule_str,
+        "taxable_scope": {
+            "indian_income": ind_scope,
+            "foreign_income": for_scope,
+            "schedule_fa_required": sched_fa,
+            "form_67_dtaa_applicable": f67,
+        },
+        "plain_english": res.get("tax_scope_summary") or f"Based on {days_curr} days in India in the current FY, your status under Section 6 is {titles.get(status, status)}.",
+        "checklist": [
+            "Maintain passport entry/exit stamps & travel log for Section 6 verification.",
+            "Mandatory Schedule FA disclosure in ITR-2/ITR-3 for all foreign RSUs/ESPP/bank accounts (₹10L Black Money Act penalty if omitted)!" if sched_fa else "Schedule FA is NOT required for NRI / RNOR taxpayers.",
+            "File Form 67 online before ITR submission to claim US/foreign tax credit under DTAA." if f67 else "Report NRO interest & Indian capital gains in ITR-2 (ITR-1 is not allowed for NRIs).",
+        ],
+    }

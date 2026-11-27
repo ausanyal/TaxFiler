@@ -1,0 +1,66 @@
+{
+  "formType": "AIS",
+  "financialYear": "2024-25",
+  "assessmentYear": "2025-26",
+  "assesseeDetails": {
+    "pan": "BVPRV9042H",
+    "name": "ROHAN VERMA",
+    "dob": "14-06-1990",
+    "residentialStatus": "ROR"
+  },
+  "partB": {
+    "tdsTcsInformation": [
+      {
+        "infoCode": "TDS-192",
+        "description": "Salary (Section 192)",
+        "sourceName": "APEXGRID SYSTEMS PRIVATE LIMITED",
+        "sourceTAN": "BLRA66210D",
+        "amountPaidOrCredited": 2200000,
+        "taxDeducted": 335400,
+        "taxDeposited": 335400
+      },
+      {
+        "infoCode": "TDS-194A",
+        "description": "Interest other than Interest on Securities (Bank Fixed Deposit)",
+        "sourceName": "STATE BANK OF INDIA",
+        "sourceTAN": "BLRS00128C",
+        "amountPaidOrCredited": 42000,
+        "taxDeducted": 4200,
+        "taxDeposited": 4200
+      }
+    ],
+    "sftInformation": [
+      {
+        "infoCode": "SFT-016",
+        "description": "Interest from Savings Bank Account",
+        "sourceName": "STATE BANK OF INDIA & ICICI BANK",
+        "reportedAmount": 12000,
+        "derivedAmount": 12000
+      },
+      {
+        "infoCode": "SFT-005",
+        "description": "Time Deposit / Fixed Deposit Interest Accrued",
+        "sourceName": "STATE BANK OF INDIA",
+        "reportedAmount": 42000,
+        "derivedAmount": 42000
+      },
+      {
+        "infoCode": "NPS-CORP-80CCD2",
+        "description": "Employer Contribution to NPS Tier-I Account (PRAN 110094827162)",
+        "sourceName": "PROTEAN CRA / APEXGRID SYSTEMS PRIVATE LIMITED",
+        "reportedAmount": 110000,
+        "derivedAmount": 110000
+      }
+    ]
+  },
+  "tisSummary": {
+    "salary": 2200000,
+    "savingsInterest": 12000,
+    "fdInterest": 42000,
+    "dividends": 0,
+    "stcg111A": 0,
+    "ltcg112A": 0,
+    "employerNps80CCD2": 110000,
+    "totalTdsCredited": 339600
+  }
+}

@@ -1,0 +1,54 @@
+CERTIFICATE UNDER SECTION 203 OF THE INCOME-TAX ACT, 1961 FOR TAX DEDUCTED AT SOURCE ON SALARY
+FORM NO. 16 [See rule 31(1)(a)]
+================================================================================
+PART A (TRACES)
+Certificate Number: MHCS4109B                  Assessment Year: 2026-27
+Period with the Employer: From 01-Apr-2025 To 31-Mar-2026
+
+Name and Address of the Employer:              Name and Address of the Employee:
+CLOUDSCALE INDIA PRIVATE LIMITED               AARAV MEHTA
+Tower 3, BKC One, Bandra Kurla Complex,        1402, Sea Breeze Residency, Powai,
+Mumbai, Maharashtra - 400051                   Mumbai, Maharashtra - 400076
+TAN of Deductor: MUMC82910E                    PAN of Employee: AMCPM7392R
+
+SUMMARY OF SALARY CREDITED AND TDS DEPOSITED
+Quarter   Receipt Number     Amount Paid/Credited (INR)   Tax Deducted (INR)   Tax Deposited (INR)
+Q1        Q1MH51029A                   8,50,000.00             1,53,750.00             1,53,750.00
+Q2        Q2MH51480B                   8,50,000.00             1,53,750.00             1,53,750.00
+Q3        Q3MH51922C                   8,50,000.00             1,53,750.00             1,53,750.00
+Q4        Q4MH52310D                   8,50,000.00             1,53,750.00             1,53,750.00
+------------------------------------------------------------------------------------------------
+TOTAL                                 34,00,000.00             6,15,000.00             6,15,000.00
+
+================================================================================
+PART B (ANNEXURE - SALARY, RSU PERQUISITES, EXEMPTIONS & DEDUCTIONS)
+Whether opting out of taxation u/s 115BAC(1A)? : No (Default New Tax Regime)
+
+1. Gross Salary
+   (a) Salary as per section 17(1)                                    : INR 27,50,000
+       - Basic Salary + DA                          : INR 15,00,000
+       - House Rent Allowance (HRA)                 : INR  6,00,000
+       - Employer Contribution to NPS Tier-I        : INR  2,10,000
+       - Special Allowance                          : INR  4,40,000
+   (b) Value of perquisites u/s 17(2) (Form 12BA - Vested US RSUs     : INR  6,50,000
+       of CloudScale Inc. NASDAQ:CSCL; 90 shares @ FMV USD 85.00)
+   (c) Profits in lieu of salary u/s 17(3)                            : INR         0
+   (d) Total Gross Salary (a + b + c)                                 : INR 34,00,000
+
+2. Less: Allowances exempt u/s 10                                     : INR         0
+3. Less: Deductions u/s 16
+   (a) Standard Deduction u/s 16(ia)                                  : INR    75,000
+   (b) Professional Tax u/s 16(iii) [Paid INR 2,500; 0 in 115BAC]     : INR         0
+4. Income Chargeable under the Head "Salaries"                        : INR 33,25,000
+
+5. Self-Occupied House Property Interest Reported [INR 2,00,000; 0 in New Regime]: INR 0
+
+6. Deductions under Chapter VI-A:
+   (a) Section 80CCD(2) Employer NPS Contribution (14% of Basic 15L)  : INR  2,10,000
+       [Note: Reference proofs submitted for Old Regime comparison:
+        80C EPF+HL Principal = INR 1,50,000; 80CCD(1B) = INR 50,000;
+        80D Self = INR 25,000; 80D Senior Citizen Parents = INR 50,000]
+
+7. Total Taxable Salary Income (4 - 6a)                               : INR 31,15,000
+8. Total TDS Deducted & Deposited u/s 192                             : INR  6,15,000
+================================================================================

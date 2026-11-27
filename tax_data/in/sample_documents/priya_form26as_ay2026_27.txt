@@ -1,0 +1,30 @@
+FORM 26AS - ANNUAL TAX STATEMENT UNDER SECTION 203AA OF THE INCOME-TAX ACT, 1961
+Generated from TRACES (https://www.tdscpc.gov.in)
+================================================================================
+Financial Year     : 2025-26                    Assessment Year : 2026-27
+Permanent Account No (PAN) : CGPPN6104D         Status of PAN   : Active
+Name of Assessee   : PRIYA NAIR
+Address            : 12B, Marine Drive Apartments, Ernakulam, Kochi, Kerala - 682031
+================================================================================
+
+PART I - DETAILS OF TAX DEDUCTED AT SOURCE (TDS)
+--------------------------------------------------------------------------------
+Sr.  Name of Deductor                  TAN of Deductor  Section  Amount Paid/Credited  Tax Deducted  TDS Deposited
+1.   PIXELCRAFT LABS PRIVATE LIMITED   BLRP44102F       194J             9,50,000.00      95,000.00      95,000.00
+2.   KINETIC COMMERCE INDIA PVT LTD    MUMK77219B       194J             7,00,000.00      70,000.00      70,000.00
+--------------------------------------------------------------------------------
+TOTAL TDS CREDITED IN FORM 26AS (PART I)                                16,50,000.00    1,65,000.00    1,65,000.00
+
+[RECONCILIATION NOTE FOR TAXPAYER:
+ Total Gross Professional Receipts per Bank Statements = INR 23,50,000.00:
+ - PixelCraft Labs Pvt Ltd (194J reflected above)      = INR  9,50,000.00 (TDS INR 95,000)
+ - Kinetic Commerce India Pvt Ltd (194J reflected)     = INR  7,00,000.00 (TDS INR 70,000)
+ - Stripe Labs Inc. USA (Export of UX Services - 0 TDS)= INR  5,50,000.00 (TDS INR      0)
+ - FinVerse Labs Pvt Ltd (March 2026 Q4 Invoice)       = INR  1,50,000.00 (Client paid INR 1,35,000 net after
+   deducting INR 15,000 TDS u/s 194J, NOT YET reflected in Form 26AS -> Claim INR 1,65,000 verified TDS now or
+   have FinVerse Labs file 26Q correction before claiming extra INR 15,000!)]
+
+PART II - DETAILS OF TAX COLLECTED AT SOURCE (TCS) : NIL
+PART III - DETAILS OF TAX PAID (ADVANCE TAX / SELF-ASSESSMENT TAX) : NIL
+PART IV - DETAILS OF PAID REFUND : NIL
+================================================================================

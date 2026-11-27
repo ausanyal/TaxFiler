@@ -1,0 +1,105 @@
+{
+  "ITR": {
+    "ITR1": {
+      "CreationInfo": {
+        "SWVersionNo": "1.4",
+        "SWCreatedBy": "CBDT-WebPortal",
+        "JSONCreatedDate": "2025-07-20"
+      },
+      "Form_ITR1": {
+        "FormName": "ITR-1",
+        "Description": "For Individuals being a Resident (other than Not Ordinarily Resident) having Total Income upto Rs.50 lakhs",
+        "AssessmentYear": "202526",
+        "AssessmentYearDisplay": "2025-26",
+        "SchemaVer": "Ver1.0"
+      },
+      "PersonalInfo": {
+        "AssesseeName": {
+          "FirstName": "ROHAN",
+          "SurNameOrOrgName": "VERMA"
+        },
+        "PAN": "BVPRV9042H",
+        "DOB": "14-06-1990",
+        "Status": "I"
+      },
+      "FilingStatus": {
+        "ReturnFileSec": 11,
+        "ReturnType": "Original u/s 139(1)",
+        "OrigRetFiledDate": "2025-07-20",
+        "ReceiptNo": "684920174829104",
+        "NewTaxRegime": "Y",
+        "OptOutNewTaxRegime_115BAC": "N"
+      },
+      "ITR1_IncomeDeductions": {
+        "GrossSalary": 2200000,
+        "Salary": 2200000,
+        "PerquisitesValue": 0,
+        "ProfitsInSalary": 0,
+        "AllwncExemptUs10": {
+          "TotalAllwncExemptUs10": 0
+        },
+        "NetSalary": 2200000,
+        "DeductionUs16": 75000,
+        "DeductionUs16ia": 75000,
+        "ProfessionalTaxUs16iii": 0,
+        "IncomeFromSal": 2125000,
+        "TypeOfHP": null,
+        "TotalIncomeOfHP": 0,
+        "IncomeOthSrc": 12000,
+        "OthSrcNatureDesc": [
+          {
+            "OthSrcNature": "SAV",
+            "OthSrcOthAmount": 12000
+          }
+        ],
+        "GrossTotIncome": 2137000,
+        "UsrDeductUndChapVIA": {
+          "Section80C": 0,
+          "Section80CCC": 0,
+          "Section80CCD1": 0,
+          "Section80CCD1B": 0,
+          "Section80CCD2": 0,
+          "Section80D": 0,
+          "Section80TTA": 0,
+          "TotalChapVIADeductions": 0
+        },
+        "DeductUndChapVIA": {
+          "Section80CCD2": 0,
+          "TotalChapVIADeductions": 0
+        },
+        "TotalIncome": 2137000
+      },
+      "ITR1_TaxComputation": {
+        "TotalTaxPayable": 331100,
+        "Rebate87A": 0,
+        "TaxPayableOnRebate": 331100,
+        "EducationCess": 13244,
+        "GrossTaxLiability": 344344,
+        "GrossTaxLiabilityRounded": 344340,
+        "Section89": 0,
+        "NetTaxLiability": 344340,
+        "IntrstPay": {
+          "IntrstPayUs234A": 0,
+          "IntrstPayUs234B": 0,
+          "IntrstPayUs234C": 0,
+          "LateFilingFee234F": 0,
+          "TotalIntrstPay": 0
+        },
+        "TotTaxPlusIntrstPay": 344340
+      },
+      "TaxPaid": {
+        "TaxesPaid": {
+          "AdvanceTax": 0,
+          "TDS": 335400,
+          "TCS": 0,
+          "SelfAssessmentTax": 8940,
+          "TotalTaxesPaid": 344340
+        },
+        "BalTaxPayable": 0
+      },
+      "Refund": {
+        "RefundDue": 0
+      }
+    }
+  }
+}

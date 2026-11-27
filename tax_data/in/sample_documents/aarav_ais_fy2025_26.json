@@ -1,0 +1,86 @@
+{
+  "formType": "AIS",
+  "financialYear": "2025-26",
+  "assessmentYear": "2026-27",
+  "assesseeDetails": {
+    "pan": "AMCPM7392R",
+    "name": "AARAV MEHTA",
+    "dob": "11-04-1992",
+    "residentialStatus": "ROR"
+  },
+  "partB": {
+    "tdsTcsInformation": [
+      {
+        "infoCode": "TDS-192",
+        "description": "Salary including RSU Perquisite (Section 192)",
+        "sourceName": "CLOUDSCALE INDIA PRIVATE LIMITED",
+        "sourceTAN": "MUMC82910E",
+        "amountPaidOrCredited": 3400000,
+        "taxDeducted": 615000,
+        "taxDeposited": 615000
+      },
+      {
+        "infoCode": "TDS-194A",
+        "description": "Interest other than Interest on Securities (Term Deposits)",
+        "sourceName": "ICICI BANK LIMITED",
+        "sourceTAN": "MUMI01928D",
+        "amountPaidOrCredited": 32000,
+        "taxDeducted": 3500,
+        "taxDeposited": 3500
+      },
+      {
+        "infoCode": "TDS-194",
+        "description": "Dividends on Indian Listed Equities",
+        "sourceName": "INFOSYS LIMITED & TATA CONSULTANCY SERVICES LTD",
+        "sourceTAN": "BLRI00291A",
+        "amountPaidOrCredited": 15000,
+        "taxDeducted": 1500,
+        "taxDeposited": 1500
+      }
+    ],
+    "sftInformation": [
+      {
+        "infoCode": "SFT-016",
+        "description": "Interest from Savings Bank Account",
+        "sourceName": "ICICI BANK LIMITED",
+        "reportedAmount": 18000,
+        "derivedAmount": 18000
+      },
+      {
+        "infoCode": "SFT-017-STCG",
+        "description": "Short Term Capital Gains on Listed Equity Shares (STT Paid u/s 111A, post 23-Jul-2024)",
+        "sourceName": "ZERODHA BROKING LIMITED",
+        "saleConsideration": 430000,
+        "costOfAcquisition": 350000,
+        "shortTermCapitalGain111A": 80000,
+        "transferDate": "2025-11-14"
+      },
+      {
+        "infoCode": "SFT-017-LTCG",
+        "description": "Long Term Capital Gains on Equity Mutual Funds (STT Paid u/s 112A, post 23-Jul-2024)",
+        "sourceName": "ZERODHA COIN / CAMS - UTI NIFTY 50 INDEX FUND",
+        "saleConsideration": 625000,
+        "costOfAcquisition": 400000,
+        "longTermCapitalGain112A": 225000,
+        "transferDate": "2026-02-09"
+      }
+    ],
+    "foreignRemittanceAndAssetsNote": {
+      "custodian": "E*TRADE Financial Corporate Services Inc. (USA)",
+      "closingForeignEquityValueINR": 1840000,
+      "usDividendsGrossINR": 20000,
+      "usTaxWithheldINR": 5000,
+      "scheduleFARequired": true
+    }
+  },
+  "tisSummary": {
+    "salary": 3400000,
+    "savingsInterest": 18000,
+    "fdInterest": 32000,
+    "dividends": 15000,
+    "foreignDividendsINR": 20000,
+    "stcg111A": 80000,
+    "ltcg112A": 225000,
+    "totalTdsCredited": 620000
+  }
+}

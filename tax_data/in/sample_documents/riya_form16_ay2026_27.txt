@@ -1,0 +1,61 @@
+CERTIFICATE UNDER SECTION 203 OF THE INCOME-TAX ACT, 1961 FOR TAX DEDUCTED AT SOURCE ON SALARY
+FORM NO. 16 [See rule 31(1)(a)]
+================================================================================
+PART A (Generated from TRACES - TDS Reconciliation Analysis and Correction Enabling System)
+Certificate Number: KRLP8821A                  Assessment Year: 2026-27
+Period with the Employer: From 01-Apr-2025 To 31-Mar-2026
+
+Name and Address of the Employer:              Name and Address of the Employee:
+NOVAPAY TECHNOLOGIES PRIVATE LIMITED           RIYA SHARMA
+4th Floor, Indiranagar 100 Feet Road,          Flat 204, Green Glen Layout, Bellandur,
+Bengaluru, Karnataka - 560038                  Bengaluru, Karnataka - 560103
+TAN of Deductor: BLRN14829C                    PAN of Employee: BKRPS4821K
+PAN of Deductor: AAECN4829F                    Employee Reference No: NV-2025-1042
+
+SUMMARY OF AMOUNT PAID/CREDITED AND TAX DEDUCTED AT SOURCE IN RESPECT OF THE EMPLOYEE
+Quarter   Receipt Number     Amount Paid/Credited (INR)   Tax Deducted (INR)   Tax Deposited (INR)
+Q1        Q1FX99281A                   2,95,000.00               6,250.00               6,250.00
+Q2        Q2FX99410B                   2,95,000.00               6,250.00               6,250.00
+Q3        Q3FX99802C                   2,95,000.00                   0.00                   0.00
+Q4        Q4FX99951D                   2,95,000.00                   0.00                   0.00
+------------------------------------------------------------------------------------------------
+TOTAL                                 11,80,000.00              12,500.00              12,500.00
+
+================================================================================
+PART B (ANNEXURE - DETAILS OF SALARY PAID AND ANY OTHER INCOME AND TAX DEDUCTED)
+Whether opting out of taxation u/s 115BAC(1A)? : No (Default New Tax Regime)
+
+1. Gross Salary
+   (a) Salary as per provisions contained in section 17(1)            : INR 11,80,000
+       - Basic Salary + Dearness Allowance          : INR 6,00,000
+       - House Rent Allowance (HRA)                 : INR 2,40,000
+       - Special & Flexible Allowances              : INR 3,40,000
+   (b) Value of perquisites under section 17(2)                       : INR         0
+   (c) Profits in lieu of salary under section 17(3)                  : INR         0
+   (d) Total Gross Salary (a + b + c)                                 : INR 11,80,000
+
+2. Less: Allowances to the extent exempt under section 10 (New Regime): INR         0
+   (Note: Rent paid by employee INR 1,80,000/yr; HRA exempt in Old Regime = INR 1,20,000)
+
+3. Total Amount of Salary Received from Current Employer (1d - 2)     : INR 11,80,000
+
+4. Less: Deductions under section 16
+   (a) Standard deduction under section 16(ia)                        : INR    75,000
+   (b) Entertainment allowance under section 16(ii)                   : INR         0
+   (c) Tax on employment (Professional Tax) u/s 16(iii) [Paid: 2,400] : INR         0
+
+5. Income Chargeable under the Head "Salaries" (3 - 4)                : INR 11,05,000
+6. Add: Any other income reported by the employee                     : INR         0
+7. Gross Total Income (5 + 6)                                         : INR 11,05,000
+
+8. Deductions under Chapter VI-A (Recorded for reference; 0 in 115BAC):
+   - Employee Provident Fund (EPF) u/s 80C : INR 72,000 (Allowed in Old Regime only)
+   - Employer NPS u/s 80CCD(2)             : INR      0
+
+9. Total Taxable Income (7 - 8)                                       : INR 11,05,000
+10. Tax on Total Income (Slab tax INR 50,500 less Rebate u/s 87A INR 50,500): INR   0
+11. Health and Education Cess @ 4%                                    : INR         0
+12. Net Tax Payable                                                   : INR         0
+13. Less: Tax Deducted at Source u/s 192 (Q1+Q2 payroll prior to reset): INR   12,500
+14. Shortfall / (Excess TDS Refundable to Employee via ITR)           : INR  (12,500)
+================================================================================

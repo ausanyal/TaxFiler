@@ -1,0 +1,37 @@
+GOVERNMENT OF INDIA - INCOME TAX DEPARTMENT
+CENTRALIZED PROCESSING CENTRE (CPC), BENGALURU - 560500
+INTIMATION UNDER SECTION 143(1) OF THE INCOME-TAX ACT, 1961
+================================================================================
+Document Identification Number (DIN) : CPC/2526/A6/4928104729
+PAN                                  : BVPRV9042H
+Name of the Assessee                 : ROHAN VERMA
+Assessment Year                      : 2025-26
+e-Filing Acknowledgement Number      : 684920174829104
+Date of Filing Original Return       : 20-Jul-2025 (u/s 139(1) - New Tax Regime)
+Date of Processing Order u/s 143(1)  : 14-Nov-2025
+================================================================================
+
+COMPARISON OF INCOME AND TAX COMPUTATION (AMOUNT IN INR)
+Particulars                                   As Provided by Taxpayer     As Computed u/s 143(1)
+------------------------------------------------------------------------------------------------
+1. Gross Salary (less Standard Deduction)                21,25,000                  21,25,000
+2. Income from House Property                                    0                          0
+3. Income from Other Sources                                12,000                     54,000  [*]
+4. Gross Total Income                                    21,37,000                  21,79,000
+5. Deductions under Chapter VI-A (80CCD(2) etc.)                 0                          0
+6. Total Taxable Income                                  21,37,000                  21,79,000
+7. Tax Payable on Total Income (incl. 4% Cess)            3,44,340                   3,57,450
+8. Interest u/s 234B / 234C                                      0                        460
+9. Gross Tax & Interest Liability                         3,44,340                   3,57,910
+10. Total Taxes Paid (TDS + Self Assessment)              3,44,340                   3,48,540  [**]
+------------------------------------------------------------------------------------------------
+NET AMOUNT PAYABLE BY TAXPAYER (DEMAND RAISED)                   0                      9,370
+================================================================================
+[*] REASON FOR VARIANCE u/s 143(1)(a)(vi):
+    In Form 26AS / AIS, Interest u/s 194A of INR 42,000 from STATE BANK OF INDIA (TAN: BLRS00128C)
+    was reported, which was NOT included in 'Income from Other Sources' in the return of income.
+[**] TDS credit of INR 4,200 u/s 194A from STATE BANK OF INDIA granted per Form 26AS.
+ACTION REQUIRED: Please pay or respond to the demand of INR 9,370 within 30 days under
+'Pending Actions -> Response to Outstanding Demand' on https://eportal.incometax.gov.in,
+or file Rectification u/s 154 if there is a mistake apparent from record.
+================================================================================

@@ -1,0 +1,664 @@
+{
+  "country": "IN",
+  "schema_version": "1.0.0",
+  "default_assessment_year": "2026-27",
+  "last_updated": "2026-11-27",
+  "personas": [
+    {
+      "id": "riya",
+      "slug": "riya-sharma",
+      "name": "Riya Sharma",
+      "badge": "First-Time Salaried Beginner • ITR-1",
+      "tagline": "₹11.8L salary + ₹14.5k bank interest + ₹45k MF LTCG → ₹0 tax via ₹60k Sec 87A rebate & ₹12,500 full TDS refund!",
+      "story": "Riya (24, Bengaluru) is filing taxes for the very first time. Her employer deducted ₹12,500 TDS in Q1/Q2, she earned ₹14,500 HDFC savings interest, and booked ₹45,000 long-term profit on an equity mutual fund—still eligible for simple ITR-1 (Sahaj) because Sec 112A LTCG is within ₹1.25L!",
+      "country": "IN",
+      "assessment_year": "2026-27",
+      "recommended_itr": "ITR-1",
+      "mode": "filing",
+      "life_situations": ["salary", "bank_interest", "stocks_mf", "rent"],
+      "tax_input": {
+        "country": "IN",
+        "assessment_year": "2026-27",
+        "taxpayer_profile": {
+          "name": "Riya Sharma",
+          "pan": "BKRPS4821K",
+          "age": 24,
+          "age_category": "below_60",
+          "residential_status": "ROR",
+          "employer_type": "private",
+          "preferred_regime": "auto",
+          "filing_status": "single"
+        },
+        "salary": {
+          "gross_salary": 1180000,
+          "basic_plus_da": 600000,
+          "basic_salary": 600000,
+          "dearness_allowance": 0,
+          "hra_received": 240000,
+          "rent_paid": 180000,
+          "is_metro": false,
+          "professional_tax": 2400,
+          "employer_nps_80ccd2": 0,
+          "other_exempt_allowances": 0
+        },
+        "house_property": {
+          "type": "self_occupied",
+          "gross_rent_received": 0,
+          "annual_rent_received": 0,
+          "municipal_taxes_paid": 0,
+          "home_loan_interest": 0,
+          "self_occupied_interest": 0
+        },
+        "business_profession": {
+          "sec_44ada_gross_receipts": 0,
+          "sec_44ada_declared_profit_pct": 50,
+          "sec_44ad_digital_turnover": 0,
+          "sec_44ad_cash_turnover": 0
+        },
+        "capital_gains": {
+          "stcg_111a": 0,
+          "stcg_111a_pre_jul23": 0,
+          "stcg_111a_post_jul23": 0,
+          "ltcg_112a": 45000,
+          "ltcg_112a_pre_jul23": 0,
+          "ltcg_112a_post_jul23": 45000,
+          "ltcg_112a_post_23_jul_2024": 45000,
+          "property_sale_consideration": 0,
+          "property_purchase_cost": 0,
+          "property_purchase_fy": "2018-19",
+          "property_sale_post_jul23": true,
+          "debt_mf_gains": 0,
+          "vda_crypto_gains": 0,
+          "vda_crypto_losses": 0
+        },
+        "other_income": {
+          "savings_interest": 14500,
+          "fd_interest": 0,
+          "dividends": 0,
+          "family_pension": 0,
+          "other_taxable_income": 0,
+          "foreign_income_inr": 0,
+          "foreign_tax_paid_inr": 0
+        },
+        "other_sources": {
+          "savings_interest": 14500,
+          "fd_interest": 0,
+          "dividends": 0,
+          "family_pension": 0,
+          "other_income": 0
+        },
+        "deductions": {
+          "sec_80c": 72000,
+          "sec_80ccd_1b": 0,
+          "sec_80ccd_2": 0,
+          "sec_80d_self": 0,
+          "sec_80d_parents": 0,
+          "parents_senior_citizen": false,
+          "parents_senior": false,
+          "sec_80e": 0,
+          "sec_80g": 0,
+          "sec_80tta_ttb": 10000,
+          "sec_80tta": 10000
+        },
+        "taxes_paid": {
+          "tds_salary": 12500,
+          "tds_other": 0,
+          "tcs": 0,
+          "advance_tax": 0,
+          "advance_tax_paid": 0,
+          "self_assessment_tax": 0,
+          "self_assessment_tax_paid": 0
+        },
+        "flags": {
+          "has_foreign_assets": false,
+          "foreign_income": false,
+          "is_director": false,
+          "holds_unlisted_equity": false
+        }
+      },
+      "expected_highlights": {
+        "optimal_regime": "new",
+        "new_regime_tax_inr": 0,
+        "old_regime_tax_inr": 104540,
+        "refund_due_inr": 12500,
+        "key_takeaways": [
+          "Normal taxable income in New Regime is ₹11,19,500 (<= ₹12,00,000), unlocking ₹51,950 Sec 87A rebate -> ₹0 tax!",
+          "₹45,000 LTCG u/s 112A is 100% exempt within the ₹1,25,000 annual limit AND stays eligible for ITR-1 (Sahaj).",
+          "100% of Q1/Q2 payroll TDS (₹12,500) comes back as a bank refund."
+        ]
+      },
+      "sample_documents": [
+        {
+          "id": "riya_form16",
+          "filename": "riya_form16_ay2026_27.txt",
+          "path": "tax_data/in/sample_documents/riya_form16_ay2026_27.txt",
+          "doc_type": "form16",
+          "title": "Form 16 (Part A & B) — NovaPay Technologies",
+          "description": "Shows ₹11,80,000 Gross Salary, ₹75,000 Standard Deduction, and ₹12,500 TDS deducted."
+        },
+        {
+          "id": "riya_ais",
+          "filename": "riya_ais_fy2025_26.json",
+          "path": "tax_data/in/sample_documents/riya_ais_fy2025_26.json",
+          "doc_type": "ais",
+          "title": "AIS Utility JSON — FY 2025-26",
+          "description": "Reveals ₹14,500 HDFC Savings Interest and ₹45,000 Parag Parikh Flexi Cap LTCG u/s 112A."
+        }
+      ]
+    },
+    {
+      "id": "aarav",
+      "slug": "aarav-mehta",
+      "name": "Aarav Mehta",
+      "badge": "Tech Lead • US RSUs, CG & Home Loan • ITR-2",
+      "tagline": "₹34L salary (incl. US RSUs) + ₹2.1L Employer NPS 80CCD(2) + Equity STCG/LTCG + Form 67 US tax credit!",
+      "story": "Aarav (33, Mumbai) is a Staff Engineer holding vested US RSUs in E*TRADE, with ₹80k STCG (20%), ₹2.25L LTCG (12.5% over ₹1.25L), ₹2L self-occupied home loan interest, Senior Citizen parents' 80D, and 14% Employer NPS u/s 80CCD(2)—showcasing ITR-2, Schedule FA, Form 67 DTAA, and Capital Gains Harvesting.",
+      "country": "IN",
+      "assessment_year": "2026-27",
+      "recommended_itr": "ITR-2",
+      "mode": "filing",
+      "life_situations": ["salary", "foreign_rsu", "stocks_mf", "home_loan", "bank_interest", "senior_parents"],
+      "tax_input": {
+        "country": "IN",
+        "assessment_year": "2026-27",
+        "taxpayer_profile": {
+          "name": "Aarav Mehta",
+          "pan": "AMCPM7392R",
+          "age": 33,
+          "age_category": "below_60",
+          "residential_status": "ROR",
+          "employer_type": "private",
+          "preferred_regime": "auto",
+          "filing_status": "single"
+        },
+        "salary": {
+          "gross_salary": 3400000,
+          "basic_plus_da": 1500000,
+          "basic_salary": 1500000,
+          "dearness_allowance": 0,
+          "hra_received": 600000,
+          "rent_paid": 0,
+          "is_metro": true,
+          "professional_tax": 2500,
+          "employer_nps_80ccd2": 210000,
+          "other_exempt_allowances": 0
+        },
+        "house_property": {
+          "type": "self_occupied",
+          "gross_rent_received": 0,
+          "annual_rent_received": 0,
+          "municipal_taxes_paid": 0,
+          "home_loan_interest": 200000,
+          "self_occupied_interest": 200000
+        },
+        "business_profession": {
+          "sec_44ada_gross_receipts": 0,
+          "sec_44ada_declared_profit_pct": 50,
+          "sec_44ad_digital_turnover": 0,
+          "sec_44ad_cash_turnover": 0
+        },
+        "capital_gains": {
+          "stcg_111a": 80000,
+          "stcg_111a_pre_jul23": 0,
+          "stcg_111a_post_jul23": 80000,
+          "stcg_111a_post_23_jul_2024": 80000,
+          "ltcg_112a": 225000,
+          "ltcg_112a_pre_jul23": 0,
+          "ltcg_112a_post_jul23": 225000,
+          "ltcg_112a_post_23_jul_2024": 225000,
+          "property_sale_consideration": 0,
+          "property_purchase_cost": 0,
+          "property_purchase_fy": "2018-19",
+          "property_sale_post_jul23": true,
+          "debt_mf_gains": 0,
+          "vda_crypto_gains": 0,
+          "vda_crypto_losses": 0
+        },
+        "other_income": {
+          "savings_interest": 18000,
+          "fd_interest": 32000,
+          "dividends": 15000,
+          "family_pension": 0,
+          "other_taxable_income": 0,
+          "foreign_income_inr": 20000,
+          "foreign_tax_paid_inr": 5000
+        },
+        "other_sources": {
+          "savings_interest": 18000,
+          "fd_interest": 32000,
+          "dividends": 15000,
+          "family_pension": 0,
+          "other_income": 20000
+        },
+        "deductions": {
+          "sec_80c": 150000,
+          "sec_80ccd_1b": 50000,
+          "sec_80ccd_2": 210000,
+          "sec_80d_self": 25000,
+          "sec_80d_parents": 50000,
+          "parents_senior_citizen": true,
+          "parents_senior": true,
+          "sec_80e": 0,
+          "sec_80g": 0,
+          "sec_80tta_ttb": 10000,
+          "sec_80tta": 10000
+        },
+        "taxes_paid": {
+          "tds_salary": 615000,
+          "tds_other": 5000,
+          "tcs": 0,
+          "advance_tax": 0,
+          "advance_tax_paid": 0,
+          "self_assessment_tax": 0,
+          "self_assessment_tax_paid": 0,
+          "foreign_tax_credit_67": 5000
+        },
+        "portfolio": {
+          "unrealized_ltcg_equity": 85000,
+          "unrealized_stcg_equity": 40000,
+          "unrealized_ltcl": 0,
+          "unrealized_stcl": 30000,
+          "realized_ltcg_ytd": 225000,
+          "realized_stcg_ytd": 80000
+        },
+        "rsu_foreign": {
+          "vested_rsu_inr": 650000,
+          "us_tax_withheld_inr": 5000,
+          "foreign_assets_value_inr": 1840000
+        },
+        "flags": {
+          "has_foreign_assets": true,
+          "foreign_income": true,
+          "is_director": false,
+          "holds_unlisted_equity": false
+        }
+      },
+      "expected_highlights": {
+        "optimal_regime": "new",
+        "key_takeaways": [
+          "Even with ₹2L Home Loan Interest + ₹1.5L 80C + ₹50k NPS + ₹75k 80D, AY 2026-27's expanded ₹4L–₹24L New Regime slabs PLUS 14% Employer NPS u/s 80CCD(2) (₹2,10,000 vs 10% ₹1,50,000 cap in Old) decisively beat the Old Regime!",
+          "Triggers ITR-2 mandatory filing due to US RSU foreign equity holdings (Schedule FA Calendar Year 2025) and STCG/LTCG > ₹1.25L.",
+          "Harvesting ₹30,000 unrealized STCL before March 31 offsets 20% STCG u/s 111A, saving ₹6,240 instantly, while Form 67 recovers ₹5,000 US dividend withholding."
+        ]
+      },
+      "sample_documents": [
+        {
+          "id": "aarav_form16",
+          "filename": "aarav_form16_ay2026_27.txt",
+          "path": "tax_data/in/sample_documents/aarav_form16_ay2026_27.txt",
+          "doc_type": "form16",
+          "title": "Form 16 — CloudScale India (Incl. RSU Perquisite & 80CCD(2))",
+          "description": "Shows ₹34L Gross Salary (incl. ₹6.5L vested US RSUs), ₹15L Basic, ₹2.1L Employer NPS, and ₹6.15L TDS."
+        },
+        {
+          "id": "aarav_ais",
+          "filename": "aarav_ais_fy2025_26.json",
+          "path": "tax_data/in/sample_documents/aarav_ais_fy2025_26.json",
+          "doc_type": "ais",
+          "title": "AIS Utility JSON — FY 2025-26",
+          "description": "Contains salary, ICICI FD & savings interest, dividends, Equity STCG/LTCG, and foreign custodian note."
+        },
+        {
+          "id": "aarav_cg_csv",
+          "filename": "aarav_capital_gains_fy2025_26.csv",
+          "path": "tax_data/in/sample_documents/aarav_capital_gains_fy2025_26.csv",
+          "doc_type": "capital_gains",
+          "title": "Zerodha Broker Capital Gains CSV — FY 2025-26",
+          "description": "Uploadable CSV statement with ₹80,000 STCG u/s 111A and ₹2,25,000 LTCG u/s 112A."
+        }
+      ]
+    },
+    {
+      "id": "priya",
+      "slug": "priya-nair",
+      "name": "Priya Nair",
+      "badge": "Freelance UX Designer • Sec 44ADA • ITR-4",
+      "tagline": "₹23.5L freelance receipts → 50% u/s 44ADA (₹11.75L) → ₹0 income tax + ₹1,65,000 full 194J TDS refund!",
+      "story": "Priya (29, Kochi) bills Indian startups & a US SaaS client digitally (₹23.5L gross receipts). Under Section 44ADA presumptive taxation, 50% (₹11.75L) plus ₹24k bank interest = ₹11.99L taxable income—100% tax-free under AY 2026-27's ₹12L rebate, unlocking a massive ₹1,65,000 refund of client TDS (plus flagging a ₹15k Q4 client Form 26AS mismatch)!",
+      "country": "IN",
+      "assessment_year": "2026-27",
+      "recommended_itr": "ITR-4",
+      "mode": "filing",
+      "life_situations": ["freelance", "bank_interest", "stocks_mf"],
+      "tax_input": {
+        "country": "IN",
+        "assessment_year": "2026-27",
+        "taxpayer_profile": {
+          "name": "Priya Nair",
+          "pan": "CGPPN6104D",
+          "age": 29,
+          "age_category": "below_60",
+          "residential_status": "ROR",
+          "employer_type": "private",
+          "preferred_regime": "auto",
+          "filing_status": "single"
+        },
+        "salary": {
+          "gross_salary": 0,
+          "basic_plus_da": 0,
+          "basic_salary": 0,
+          "hra_received": 0,
+          "rent_paid": 0,
+          "is_metro": false,
+          "professional_tax": 0,
+          "employer_nps_80ccd2": 0,
+          "other_exempt_allowances": 0
+        },
+        "house_property": {
+          "type": "self_occupied",
+          "gross_rent_received": 0,
+          "annual_rent_received": 0,
+          "municipal_taxes_paid": 0,
+          "home_loan_interest": 0,
+          "self_occupied_interest": 0
+        },
+        "business_profession": {
+          "sec_44ada_gross_receipts": 2350000,
+          "sec_44ada_declared_profit_pct": 50,
+          "sec_44ad_digital_turnover": 0,
+          "sec_44ad_cash_turnover": 0
+        },
+        "capital_gains": {
+          "stcg_111a": 0,
+          "stcg_111a_pre_jul23": 0,
+          "stcg_111a_post_jul23": 0,
+          "ltcg_112a": 60000,
+          "ltcg_112a_pre_jul23": 0,
+          "ltcg_112a_post_jul23": 60000,
+          "ltcg_112a_post_23_jul_2024": 60000,
+          "property_sale_consideration": 0,
+          "property_purchase_cost": 0,
+          "property_purchase_fy": "2018-19",
+          "property_sale_post_jul23": true,
+          "debt_mf_gains": 0,
+          "vda_crypto_gains": 0,
+          "vda_crypto_losses": 0
+        },
+        "other_income": {
+          "savings_interest": 16000,
+          "fd_interest": 8000,
+          "dividends": 0,
+          "family_pension": 0,
+          "other_taxable_income": 0,
+          "foreign_income_inr": 0,
+          "foreign_tax_paid_inr": 0
+        },
+        "other_sources": {
+          "savings_interest": 16000,
+          "fd_interest": 8000,
+          "dividends": 0,
+          "family_pension": 0,
+          "other_income": 0
+        },
+        "deductions": {
+          "sec_80c": 50000,
+          "sec_80ccd_1b": 0,
+          "sec_80ccd_2": 0,
+          "sec_80d_self": 18000,
+          "sec_80d_parents": 0,
+          "parents_senior_citizen": false,
+          "parents_senior": false,
+          "sec_80e": 0,
+          "sec_80g": 0,
+          "sec_80tta_ttb": 10000,
+          "sec_80tta": 10000
+        },
+        "taxes_paid": {
+          "tds_salary": 0,
+          "tds_other": 165000,
+          "tcs": 0,
+          "advance_tax": 0,
+          "advance_tax_paid": 0,
+          "self_assessment_tax": 0,
+          "self_assessment_tax_paid": 0
+        },
+        "flags": {
+          "has_foreign_assets": false,
+          "foreign_income": false,
+          "is_director": false,
+          "holds_unlisted_equity": false
+        }
+      },
+      "expected_highlights": {
+        "optimal_regime": "new",
+        "new_regime_tax_inr": 0,
+        "refund_due_inr": 165000,
+        "tds_mismatch_flagged_inr": 15000,
+        "key_takeaways": [
+          "Section 44ADA halves ₹23,50,000 gross UX consulting revenue to ₹11,75,000 deemed profit with zero bookkeeping.",
+          "₹11,75,000 + ₹24,000 interest = ₹11,99,000 normal income (<= ₹12L) -> ₹59,900 slab tax wiped out by Sec 87A rebate -> ₹0 Tax!",
+          "₹60,000 LTCG u/s 112A stays within ₹1.25L, keeping Priya eligible for simplified **ITR-4 (Sugam)** and refunding 100% of verified ₹1,65,000 194J TDS."
+        ]
+      },
+      "sample_documents": [
+        {
+          "id": "priya_26as",
+          "filename": "priya_form26as_ay2026_27.txt",
+          "path": "tax_data/in/sample_documents/priya_form26as_ay2026_27.txt",
+          "doc_type": "form26as",
+          "title": "Form 26AS (TRACES) — 194J Freelance TDS & Mismatch",
+          "description": "Shows ₹1,65,000 deposited 194J TDS and flags FinVerse Labs' missing ₹15,000 Q4 TDS deposit."
+        },
+        {
+          "id": "priya_ais",
+          "filename": "priya_ais_fy2025_26.json",
+          "path": "tax_data/in/sample_documents/priya_ais_fy2025_26.json",
+          "doc_type": "ais",
+          "title": "AIS Utility JSON — FY 2025-26",
+          "description": "Contains 194J startup receipts, P0802 inward foreign export remittance, Federal Bank interest, and ₹60k LTCG."
+        }
+      ]
+    },
+    {
+      "id": "rohan",
+      "slug": "rohan-verma",
+      "name": "Rohan Verma",
+      "badge": "Past ITR Audit • AY 2025-26 Botched Return",
+      "tagline": "Filed wrong regime, missed ₹1.1L 80CCD(2) & ₹50k Senior Parent 80D, and omitted ₹42,000 AIS FD interest!",
+      "story": "Rohan (35, Bengaluru) rushed his AY 2025-26 ITR-1 in July 2025 after missing HR's proof deadline: he left Default New Regime selected instead of Old Regime (losing ₹2.8L HRA + ₹1.5L 80C + ₹50k NPS + ₹75k 80D), forgot ₹1,10,000 Employer NPS u/s 80CCD(2), AND omitted ₹42,000 SBI FD interest (+ ₹4,200 TDS) present in AIS—triggering a ₹9,370 CPC 143(1) notice even though he actually OVERPAID ₹67,240!",
+      "country": "IN",
+      "assessment_year": "2025-26",
+      "recommended_itr": "ITR-1",
+      "mode": "audit",
+      "life_situations": ["salary", "rent", "bank_interest", "senior_parents"],
+      "tax_input": {
+        "country": "IN",
+        "assessment_year": "2025-26",
+        "taxpayer_profile": {
+          "name": "Rohan Verma",
+          "pan": "BVPRV9042H",
+          "age": 35,
+          "age_category": "below_60",
+          "residential_status": "ROR",
+          "employer_type": "private",
+          "preferred_regime": "auto",
+          "filing_status": "single"
+        },
+        "salary": {
+          "gross_salary": 2200000,
+          "basic_plus_da": 1100000,
+          "basic_salary": 1100000,
+          "dearness_allowance": 0,
+          "hra_received": 440000,
+          "rent_paid": 390000,
+          "is_metro": false,
+          "professional_tax": 2400,
+          "employer_nps_80ccd2": 110000,
+          "other_exempt_allowances": 0
+        },
+        "house_property": {
+          "type": "self_occupied",
+          "gross_rent_received": 0,
+          "municipal_taxes_paid": 0,
+          "home_loan_interest": 0
+        },
+        "business_profession": {
+          "sec_44ada_gross_receipts": 0,
+          "sec_44ada_declared_profit_pct": 50,
+          "sec_44ad_digital_turnover": 0,
+          "sec_44ad_cash_turnover": 0
+        },
+        "capital_gains": {
+          "stcg_111a": 0,
+          "stcg_111a_pre_jul23": 0,
+          "stcg_111a_post_jul23": 0,
+          "ltcg_112a": 0,
+          "ltcg_112a_pre_jul23": 0,
+          "ltcg_112a_post_jul23": 0,
+          "property_sale_consideration": 0,
+          "property_purchase_cost": 0,
+          "property_purchase_fy": "2018-19",
+          "property_sale_post_jul23": true,
+          "debt_mf_gains": 0,
+          "vda_crypto_gains": 0,
+          "vda_crypto_losses": 0
+        },
+        "other_income": {
+          "savings_interest": 12000,
+          "fd_interest": 42000,
+          "dividends": 0,
+          "family_pension": 0,
+          "other_taxable_income": 0,
+          "foreign_income_inr": 0,
+          "foreign_tax_paid_inr": 0
+        },
+        "other_sources": {
+          "savings_interest": 12000,
+          "fd_interest": 42000,
+          "dividends": 0,
+          "family_pension": 0,
+          "other_income": 0
+        },
+        "deductions": {
+          "sec_80c": 150000,
+          "sec_80ccd_1b": 50000,
+          "sec_80ccd_2": 110000,
+          "sec_80d_self": 25000,
+          "sec_80d_parents": 50000,
+          "parents_senior_citizen": true,
+          "parents_senior": true,
+          "sec_80e": 0,
+          "sec_80g": 0,
+          "sec_80tta_ttb": 10000,
+          "sec_80tta": 10000
+        },
+        "taxes_paid": {
+          "tds_salary": 335400,
+          "tds_other": 4200,
+          "tcs": 0,
+          "advance_tax": 0,
+          "advance_tax_paid": 0,
+          "self_assessment_tax": 8940,
+          "self_assessment_tax_paid": 8940
+        },
+        "flags": {
+          "has_foreign_assets": false,
+          "foreign_income": false,
+          "is_director": false,
+          "holds_unlisted_equity": false
+        }
+      },
+      "audit_input": {
+        "country": "IN",
+        "assessment_year": "2025-26",
+        "filing_date": "2025-07-20",
+        "filed_itr": {
+          "itr_form": "ITR-1",
+          "regime_chosen": "new",
+          "reported_gross_salary": 2200000,
+          "reported_other_income": 12000,
+          "reported_capital_gains": 0,
+          "claimed_deductions": {
+            "standard_deduction": 75000,
+            "sec_80ccd_2": 0,
+            "sec_80c": 0,
+            "sec_80d": 0
+          },
+          "tax_paid_claimed": 344340,
+          "tds_claimed": 335400,
+          "self_assessment_tax_paid": 8940,
+          "tax_liability_filed": 344340,
+          "refund_claimed": 0
+        },
+        "filed_return": {
+          "itr_form_filed": "ITR-1",
+          "regime_filed": "new",
+          "original_filing_date": "2025-07-20",
+          "gross_salary": 2200000,
+          "other_income": 12000,
+          "deductions_claimed": 0,
+          "taxable_income": 2137000,
+          "tax_paid": 344340,
+          "tds_claimed": 335400
+        },
+        "actual_truth_or_ais": {
+          "form16_gross_salary": 2200000,
+          "basic_plus_da": 1100000,
+          "hra_received": 440000,
+          "rent_paid": 390000,
+          "is_metro": false,
+          "professional_tax": 2400,
+          "employer_nps_80ccd2_eligible": 110000,
+          "eligible_80c": 150000,
+          "eligible_80ccd_1b": 50000,
+          "eligible_80d_self": 25000,
+          "eligible_80d_senior_parents": 50000,
+          "ais_savings_interest": 12000,
+          "ais_fd_interest": 42000,
+          "ais_dividends": 0,
+          "ais_capital_gains": 0,
+          "form26as_total_tds": 339600,
+          "self_assessment_tax_paid": 8940
+        }
+      },
+      "expected_highlights": {
+        "optimal_regime": "old",
+        "tax_as_filed_inr": 344340,
+        "correct_optimal_old_regime_tax_inr": 281300,
+        "correct_new_regime_with_80ccd2_and_fd_tax_inr": 323130,
+        "omitted_ais_fd_interest_inr": 42000,
+        "unclaimed_tds_194a_inr": 4200,
+        "net_overpaid_recoverable_inr": 67240,
+        "key_takeaways": [
+          "AIS Discrepancy Caught: ₹42,000 SBI FD interest (+ ₹4,200 TDS u/s 194A) was omitted from 'Other Sources', triggering CPC's 143(1) variance notice.",
+          "Missed New Regime Gem: Even staying in New Regime, claiming his Form 16 ₹1,10,000 Employer NPS u/s 80CCD(2) drops tax from ₹3,44,340 to ₹3,23,130 (wiping out the ₹9,370 CPC demand AND generating a ₹25,410 refund with 194A TDS)!",
+          "Wrong Regime Choice (AY 2025-26): Switching to Old Regime with ₹2.80L HRA + ₹1.50L 80C + ₹50k 80CCD(1B) + ₹1.10L 80CCD(2) + ₹75k 80D (incl. ₹50k Senior Parents) + ₹10k 80TTA cuts true tax all the way to ₹2,81,300—₹67,240 total overpayment!"
+        ]
+      },
+      "sample_documents": [
+        {
+          "id": "rohan_past_itr",
+          "filename": "rohan_past_itr_ay2025_26.json",
+          "path": "tax_data/in/sample_documents/rohan_past_itr_ay2025_26.json",
+          "doc_type": "itr_json",
+          "title": "Botched Filed ITR-1 JSON — AY 2025-26",
+          "description": "Original portal ITR-1 JSON showing New Regime, ₹0 Chapter VI-A deductions, and only ₹12,000 bank interest."
+        },
+        {
+          "id": "rohan_ais",
+          "filename": "rohan_ais_fy2024_25.json",
+          "path": "tax_data/in/sample_documents/rohan_ais_fy2024_25.json",
+          "doc_type": "ais",
+          "title": "AIS Utility JSON — FY 2024-25 (AY 2025-26)",
+          "description": "Exposes the omitted ₹42,000 SBI FD interest, ₹4,200 194A TDS, and ₹1,10,000 Corporate NPS contribution."
+        },
+        {
+          "id": "rohan_form16",
+          "filename": "rohan_form16_ay2025_26.txt",
+          "path": "tax_data/in/sample_documents/rohan_form16_ay2025_26.txt",
+          "doc_type": "form16",
+          "title": "Form 16 — ApexGrid Systems (AY 2025-26)",
+          "description": "Confirms ₹22L Salary, ₹11L Basic, ₹4.4L HRA, ₹1.1L Employer NPS u/s 80CCD(2), and ₹3,35,400 TDS."
+        },
+        {
+          "id": "rohan_notice_143_1",
+          "filename": "rohan_intimation_143_1_ay2025_26.txt",
+          "path": "tax_data/in/sample_documents/rohan_intimation_143_1_ay2025_26.txt",
+          "doc_type": "intimation_143_1",
+          "title": "CPC Section 143(1) Intimation Notice (₹9,370 Demand)",
+          "description": "Uploadable 143(1) Intimation showing CPC's ₹42,000 194A FD variance adjustment and ₹9,370 demand."
+        }
+      ]
+    }
+  ]
+}

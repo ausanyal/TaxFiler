@@ -1,0 +1,737 @@
+{
+  "country": "IN",
+  "schema_version": "1.0.0",
+  "version": "2026.11",
+  "last_verified": "2026-11-27",
+  "governing_acts": {
+    "up_to_ay_2026_27": {
+      "act_name": "Income-tax Act, 1961 (as amended by Finance Act, 2023, Finance (No. 2) Act, 2024, and Finance Act, 2025)",
+      "official_url": "https://incometaxindia.gov.in/Pages/acts/income-tax-act.aspx"
+    },
+    "from_ty_2026_27": {
+      "act_name": "Income-tax Act, 2025 (Effective April 1, 2026 for Tax Year 2026-27 / legacy AY 2027-28, with Income-tax Rules, 2026)",
+      "sections_count": 536,
+      "chapters_count": 23,
+      "key_terminology_shift": "Replaces 'Previous Year (PY)' and 'Assessment Year (AY)' with a single unified 'Tax Year (TY)' running April 1 to March 31.",
+      "official_url": "https://incometaxindia.gov.in"
+    }
+  },
+  "assessment_years": {
+    "2024-25": {
+      "financial_year": "2023-24",
+      "governing_finance_act": "Finance Act, 2023",
+      "default_regime": "New",
+      "standard_deduction_new": 50000,
+      "standard_deduction_old": 50000,
+      "rebate_87a_limit_new": 700000,
+      "rebate_87a_max_new": 25000,
+      "rebate_87a_limit_old": 500000,
+      "rebate_87a_max_old": 12500,
+      "employer_nps_80ccd2_new_pct": 0.10,
+      "family_pension_57iia_new_max": 15000,
+      "new_regime_slabs": [
+        { "min": 0, "max": 300000, "rate": 0.0 },
+        { "min": 300000, "max": 600000, "rate": 0.05 },
+        { "min": 600000, "max": 900000, "rate": 0.10 },
+        { "min": 900000, "max": 1200000, "rate": 0.15 },
+        { "min": 1200000, "max": 1500000, "rate": 0.20 },
+        { "min": 1500000, "max": null, "rate": 0.30 }
+      ],
+      "filing_status_in_nov_2026": "ITR-U Updated Return window open (up to March 31, 2029 under 48-month rule; currently in 12–24 month 50% additional tax window up to March 31, 2027)."
+    },
+    "2025-26": {
+      "financial_year": "2024-25",
+      "governing_finance_act": "Finance (No. 2) Act, 2024",
+      "default_regime": "New",
+      "standard_deduction_new": 75000,
+      "standard_deduction_old": 50000,
+      "rebate_87a_limit_new": 700000,
+      "rebate_87a_max_new": 25000,
+      "rebate_87a_limit_old": 500000,
+      "rebate_87a_max_old": 12500,
+      "employer_nps_80ccd2_new_pct": 0.14,
+      "family_pension_57iia_new_max": 25000,
+      "capital_gains_pivot_date": "2024-07-23",
+      "new_regime_slabs": [
+        { "min": 0, "max": 300000, "rate": 0.0 },
+        { "min": 300000, "max": 700000, "rate": 0.05 },
+        { "min": 700000, "max": 1000000, "rate": 0.10 },
+        { "min": 1000000, "max": 1200000, "rate": 0.15 },
+        { "min": 1200000, "max": 1500000, "rate": 0.20 },
+        { "min": 1500000, "max": null, "rate": 0.30 }
+      ],
+      "filing_status_in_nov_2026": "Sec 154 Rectification open (for CPC errors) & Sec 139(8A) ITR-U Updated Return open (within 12 months from March 31, 2026 -> 25% additional tax up to March 31, 2027)."
+    },
+    "2026-27": {
+      "financial_year": "2025-26",
+      "governing_finance_act": "Finance Act, 2025",
+      "default_regime": "New",
+      "standard_deduction_new": 75000,
+      "standard_deduction_old": 50000,
+      "rebate_87a_limit_new": 1200000,
+      "rebate_87a_max_new": 60000,
+      "rebate_87a_limit_old": 500000,
+      "rebate_87a_max_old": 12500,
+      "employer_nps_80ccd2_new_pct": 0.14,
+      "family_pension_57iia_new_max": 25000,
+      "new_regime_slabs": [
+        { "min": 0, "max": 400000, "rate": 0.0 },
+        { "min": 400000, "max": 800000, "rate": 0.05 },
+        { "min": 800000, "max": 1200000, "rate": 0.10 },
+        { "min": 1200000, "max": 1600000, "rate": 0.15 },
+        { "min": 1600000, "max": 2000000, "rate": 0.20 },
+        { "min": 2000000, "max": 2400000, "rate": 0.25 },
+        { "min": 2400000, "max": null, "rate": 0.30 }
+      ],
+      "filing_status_in_nov_2026": "CURRENT ACTIVE ASSESSMENT YEAR! Belated Return u/s 139(4) and Revised Return u/s 139(5) open through December 31, 2026."
+    },
+    "2027-28": {
+      "financial_year": "2026-27",
+      "tax_year": "2026-27",
+      "governing_finance_act": "Income-tax Act, 2025 & Finance Act, 2026",
+      "default_regime": "New",
+      "standard_deduction_new": 75000,
+      "standard_deduction_old": 50000,
+      "rebate_87a_limit_new": 1200000,
+      "rebate_87a_max_new": 60000,
+      "rebate_87a_limit_old": 500000,
+      "rebate_87a_max_old": 12500,
+      "employer_nps_80ccd2_new_pct": 0.14,
+      "family_pension_57iia_new_max": 25000,
+      "new_regime_slabs": [
+        { "min": 0, "max": 400000, "rate": 0.0 },
+        { "min": 400000, "max": 800000, "rate": 0.05 },
+        { "min": 800000, "max": 1200000, "rate": 0.10 },
+        { "min": 1200000, "max": 1600000, "rate": 0.15 },
+        { "min": 1600000, "max": 2000000, "rate": 0.20 },
+        { "min": 2000000, "max": 2400000, "rate": 0.25 },
+        { "min": 2400000, "max": null, "rate": 0.30 }
+      ],
+      "filing_status_in_nov_2026": "ONGOING TAX YEAR 2026-27 (Advance Tax & Tax Planning window active now; Q3 Advance Tax due Dec 15, 2026, Q4 due Mar 15, 2027)."
+    }
+  },
+  "cii_table": {
+    "2001-02": 100,
+    "2002-03": 105,
+    "2003-04": 109,
+    "2004-05": 113,
+    "2005-06": 117,
+    "2006-07": 122,
+    "2007-08": 129,
+    "2008-09": 137,
+    "2009-10": 148,
+    "2010-11": 167,
+    "2011-12": 184,
+    "2012-13": 200,
+    "2013-14": 220,
+    "2014-15": 240,
+    "2015-16": 254,
+    "2016-17": 264,
+    "2017-18": 272,
+    "2018-19": 280,
+    "2019-20": 289,
+    "2020-21": 301,
+    "2021-22": 317,
+    "2022-23": 331,
+    "2023-24": 348,
+    "2024-25": 363,
+    "2025-26": 376,
+    "2026-27": 384
+  },
+  "cii_notifications": {
+    "2025-26": "CBDT Notification No. 70/2025 dated July 1, 2025 (CII = 376)",
+    "2026-27": "CBDT Notification No. 85/2026 dated July 15, 2026 (CII = 384)"
+  },
+  "itr_forms": [
+    {
+      "form": "ITR-1 (Sahaj)",
+      "who_can_file": "Resident and Ordinarily Resident (ROR) Individuals with total income up to ₹50,00,000 from Salary/Pension, ONE House Property (without brought-forward loss), Other Sources (savings/FD interest, dividends, family pension), Agricultural income up to ₹5,000, AND LTCG u/s 112A up to ₹1,25,000 (with zero capital losses).",
+      "disqualifiers": [
+        "Total income > ₹50,00,000",
+        "Non-Resident (NRI) or Resident but Not Ordinarily Resident (RNOR)",
+        "Short-Term Capital Gains (STCG 111A or slab), LTCG u/s 112A > ₹1,25,000, property/gold/debt capital gains, or brought-forward/current capital losses",
+        "Virtual Digital Assets / Crypto income (Sec 115BBH)",
+        "Foreign Assets (US RSUs, foreign bank accounts) or Foreign Income",
+        "Director in a company or holder of unlisted equity shares during the year",
+        "More than ONE house property",
+        "Business or professional income (freelancing, F&O, intraday equity)"
+      ],
+      "official_url": "https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1"
+    },
+    {
+      "form": "ITR-2",
+      "who_can_file": "Individuals and HUFs WITHOUT Business or Professional Income who are ineligible for ITR-1—including total income > ₹50L, STCG/LTCG on stocks/mutual funds/property/gold, Crypto/VDA (Schedule VDA), Foreign Assets/US RSUs (Schedule FA & FSI), NRIs/RNORs, >1 House Property, Company Directors, or Unlisted Share holders.",
+      "disqualifiers": [
+        "Any income under 'Profits and Gains of Business or Profession' (including freelance consulting, F&O trading, intraday stock trading, or partnership firm remuneration/interest)"
+      ],
+      "official_url": "https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1"
+    },
+    {
+      "form": "ITR-4 (Sugam)",
+      "who_can_file": "Resident (ROR) Individuals, HUFs, and Partnership Firms (other than LLPs) with total income up to ₹50,00,000 opting for Presumptive Taxation u/s 44AD (small business), 44ADA (freelance/specified professionals), or 44AE (goods carriages), plus Salary, 1 House Property, Other Sources, and LTCG u/s 112A up to ₹1,25,000.",
+      "disqualifiers": [
+        "Total income > ₹50,00,000 (Note: even though 44ADA allows receipts up to ₹75L, if net taxable total income exceeds ₹50L, use ITR-3!)",
+        "NRI or RNOR status, Foreign Assets / Foreign Income (e.g., foreign bank/stock holdings — note: Indian freelancers billing US clients into an Indian bank account CAN use ITR-4 if no foreign assets are held!)",
+        "STCG or LTCG > ₹1,25,000, Crypto/VDA, >1 House Property, Company Director, or Unlisted Shares"
+      ],
+      "official_url": "https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1"
+    },
+    {
+      "form": "ITR-3",
+      "who_can_file": "Individuals and HUFs having Business or Professional Income (regular books of account, F&O trading, intraday speculative trading, or presumptive 44AD/44ADA taxpayers who ALSO have STCG/LTCG > ₹1.25L, Crypto, Foreign Assets, >1 House Property, or Total Income > ₹50L).",
+      "disqualifiers": [
+        "Applicable exclusively to Individuals and HUFs (companies/LLPs use ITR-5/ITR-6)."
+      ],
+      "official_url": "https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1"
+    }
+  ],
+  "sections": [
+    {
+      "id": "sec_115bac",
+      "section": "Section 115BAC (ITA 1961) / Section 202 (ITA 2025)",
+      "title": "New Tax Regime (Default Regime) Slabs & Architecture",
+      "category": "Tax Regimes & Slabs",
+      "keywords": ["new regime", "115bac", "202", "tax slabs", "12 lakh", "12.75 lakh", "4 lakh", "default regime", "finance act 2025"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "New",
+      "plain_english_summary": "Since AY 2024-25, the New Tax Regime is India's default tax system. Under Finance Act 2025 (effective AY 2026-27 and continued in Tax Year 2026-27 under Income-tax Act 2025), basic exemption rose to ₹4,00,000 with gentle ₹4L slab steps (0%, 5%, 10%, 15%, 20%, 25%, 30% above ₹24L) and zero tax up to ₹12,00,000 net taxable income (₹12,75,000 gross salary) via Section 87A rebate.",
+      "eli5": "Instead of forcing you to lock money into insurance policies or ELSS funds just to save tax, the New Regime gives everyone dramatically lower tax rates automatically—making salaries up to ₹12.75 lakh 100% tax-free!",
+      "formula_or_rule": "AY 2026-27+ New Slabs: 0–4L: 0% | 4–8L: 5% (₹20k) | 8–12L: 10% (₹40k) | 12–16L: 15% (₹60k) | 16–20L: 20% (₹80k) | 20–24L: 25% (₹1L) | >24L: 30%. Max surcharge capped at 25% (vs 37% in Old Regime).",
+      "limits_by_ay": {
+        "2024-25": "0-3-6-9-12-15L slabs; ₹50k Std Ded; ₹7L Sec 87A zero-tax limit",
+        "2025-26": "0-3-7-10-12-15L slabs; ₹75k Std Ded; ₹7L Sec 87A zero-tax limit",
+        "2026-27": "0-4-8-12-16-20-24L slabs; ₹75k Std Ded; ₹12L Sec 87A zero-tax limit (₹60k max rebate)",
+        "2027-28": "0-4-8-12-16-20-24L slabs under Sec 202 of Income-tax Act, 2025; ₹75k Std Ded; ₹12L zero-tax limit"
+      },
+      "common_mistakes": [
+        "Salaried taxpayers CAN switch between New and Old Regime EVERY year before the due date u/s 139(1); however, taxpayers with Business/Profession income (ITR-3/ITR-4) can switch back to Old Regime only ONCE via Form 10-IEA!",
+        "Filing a belated return u/s 139(4) locks you into the Default (New) Regime—you CANNOT opt for the Old Regime after the July 31 due date!"
+      ],
+      "official_urls": [
+        "https://www.incometax.gov.in/iec/foportal/help/new-tax-regime-faqs",
+        "https://incometaxindia.gov.in/Pages/acts/income-tax-act.aspx"
+      ]
+    },
+    {
+      "id": "old_regime_slabs",
+      "section": "First Schedule to Finance Act (Old Tax Regime)",
+      "title": "Old Tax Regime Slabs & Age-Based Basic Exemptions",
+      "category": "Tax Regimes & Slabs",
+      "keywords": ["old regime", "senior citizen", "super senior", "age 60", "age 80", "break even"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Old",
+      "plain_english_summary": "The optional Old Tax Regime uses higher slab rates (0% up to ₹2.5L/₹3L/₹5L, 5% up to ₹5L, 20% for ₹5L–₹10L, and 30% above ₹10L) in exchange for allowing full exemptions and deductions like HRA, Home Loan Interest (₹2L self-occupied), 80C (₹1.5L), 80CCD(1B) (₹50k), and 80D (up to ₹1L).",
+      "eli5": "Old Regime is only worth picking in AY 2026-27 if you have huge HRA rent + home loan + full 80C/80D/NPS totaling more than ₹8,00,000 in deductions (for ₹24L+ earners)!",
+      "formula_or_rule": "Age <60: 0–2.5L (0%), 2.5–5L (5%), 5–10L (20%), >10L (30%) | Resident Senior (60–79): 0–3L (0%), 3–5L (5%), 5–10L (20%), >10L (30%) | Resident Super Senior (80+): 0–5L (0%), 5–10L (20%), >10L (30%).",
+      "limits_by_ay": {
+        "2024-25": "Break-even deductions vs New Regime at ₹15L+ income: ₹3,75,000 (excluding Std Ded)",
+        "2025-26": "Break-even deductions vs New Regime at ₹15L+ income: ₹4,33,333 (including ₹25k Std Ded gap)",
+        "2026-27": "Break-even deductions vs New Regime at ₹24L+ income: ₹8,00,000 total deductions (₹7,50,000 over and above ₹50k Old Std Ded)!"
+      },
+      "common_mistakes": [
+        "Blindly choosing Old Regime in AY 2026-27 out of habit—even with ₹1.5L 80C + ₹50k NPS + ₹2L Home Loan (₹4.5L total w/ Std Ded), New Regime STILL saves ₹1,14,400 at ₹24L salary!"
+      ],
+      "official_urls": [
+        "https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1"
+      ]
+    },
+    {
+      "id": "sec_87a",
+      "section": "Section 87A (ITA 1961) / Section 156 (ITA 2025)",
+      "title": "Tax Rebate u/s 87A, Marginal Relief & Special-Rate Exclusions",
+      "category": "Rebates & Relief",
+      "keywords": ["87a", "rebate", "marginal relief", "60000", "12 lakh", "12.15 lakh", "special rate", "111a", "112a"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Both",
+      "plain_english_summary": "Resident Individuals get a 100% tax rebate up to ₹60,000 in the New Regime if normal slab-rate taxable income is up to ₹12,00,000 in AY 2026-27+ (₹25,000 up to ₹7,00,000 in AY 2024-25 & 2025-26; ₹12,500 up to ₹5,00,000 in Old Regime). If New Regime income slightly exceeds ₹12L (up to ₹12,70,588), Marginal Relief guarantees tax before cess never exceeds the income earned above ₹12,00,000!",
+      "eli5": "Earned ₹12,15,000 taxable income (₹15,000 over the ₹12L cliff)? Without Marginal Relief your slab tax would jump from ₹0 to ₹62,250! Marginal Relief steps in and caps your tax before cess at ₹15,000 so a pay raise NEVER shrinks your take-home pay.",
+      "formula_or_rule": "If Normal Taxable Income (NTI) <= ₹12,00,000: Rebate = min(Slab_Tax, ₹60,000). If NTI > ₹12,00,000 and Slab_Tax > (NTI - ₹12,00,000): Marginal Relief = Slab_Tax - (NTI - ₹12,00,000), so Tax_Before_Cess = NTI - ₹12,00,000. CRITICAL EXCLUSION: Special-rate tax under Sec 111A (STCG 20%), Sec 112A (LTCG 12.5%), and Sec 115BBH (Crypto 30%) CANNOT be offset by Sec 87A rebate!",
+      "limits_by_ay": {
+        "2024-25": "New: ₹25,000 up to ₹7L (Marginal relief up to ₹7,27,777) | Old: ₹12,500 up to ₹5L (no marginal relief in Old Regime)",
+        "2025-26": "New: ₹25,000 up to ₹7L (Marginal relief up to ₹7,22,222) | Old: ₹12,500 up to ₹5L",
+        "2026-27": "New: ₹60,000 up to ₹12L (Marginal relief up to ₹12,70,588) | Old: ₹12,500 up to ₹5L",
+        "2027-28": "New: ₹60,000 up to ₹12L (Marginal relief up to ₹12,70,588) | Old: ₹12,500 up to ₹5L"
+      },
+      "common_mistakes": [
+        "Expecting ₹0 tax on ₹5L salary + ₹2L STCG on stocks: Salary gets Sec 87A rebate (₹0 tax), MUST STILL pay 20% + 4% cess on the ₹2L STCG u/s 111A (Finance Act 2025 explicitly codified exclusion of all special-rate incomes from Sec 87A)!",
+        "Non-Residents (NRIs) and HUFs are NOT eligible for Section 87A rebate."
+      ],
+      "official_urls": [
+        "https://www.incometax.gov.in/iec/foportal/help/new-tax-regime-faqs"
+      ]
+    },
+    {
+      "id": "sec_16",
+      "section": "Section 16(ia) & 16(iii) (ITA 1961) / Section 19 (ITA 2025)",
+      "title": "Standard Deduction on Salary/Pension & Professional Tax",
+      "category": "Salary & Exemptions",
+      "keywords": ["standard deduction", "75000", "50000", "professional tax", "section 16", "pension"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Both (16(ia) in both; 16(iii) in Old only)",
+      "plain_english_summary": "Every salaried employee and pensioner receives a flat, no-receipts-needed Standard Deduction: ₹75,000 in the New Regime (from AY 2025-26 onwards; ₹50,000 in AY 2024-25) and ₹50,000 in the Old Regime. Professional Tax paid to state governments (up to ₹2,500/year) is deductible u/s 16(iii) in the Old Regime only.",
+      "eli5": "Just for having a salary or pension, the government automatically shaves ₹75,000 off your taxable pay in the New Regime—no bills or investment proof required!",
+      "formula_or_rule": "Deduction u/s 16(ia) = min(Gross Salary, ₹75,000 in New Regime [AY 25-26+] or ₹50,000 in Old Regime). Applied ONCE per taxpayer per year even if you worked for 2 or 3 employers.",
+      "limits_by_ay": {
+        "2024-25": "New: ₹50,000 | Old: ₹50,000 + Professional Tax",
+        "2025-26": "New: ₹75,000 | Old: ₹50,000 + Professional Tax",
+        "2026-27": "New: ₹75,000 | Old: ₹50,000 + Professional Tax",
+        "2027-28": "New: ₹75,000 | Old: ₹50,000 + Professional Tax"
+      },
+      "common_mistakes": [
+        "Freelancers u/s 44ADA CANNOT claim the ₹75,000 Standard Deduction unless they also have Salary or Pension income.",
+        "Switching jobs mid-year causes both employers to apply ₹75k Standard Deduction in TDS—resulting in ₹75k under-taxed pay you must settle via Self-Assessment Tax."
+      ],
+      "official_urls": [
+        "https://incometaxindia.gov.in/Pages/tutorials.aspx"
+      ]
+    },
+    {
+      "id": "sec_10_13a",
+      "section": "Section 10(13A) & Rule 2A (ITA 1961) / Schedule III (ITA 2025)",
+      "title": "House Rent Allowance (HRA) Exemption",
+      "category": "Salary & Exemptions",
+      "keywords": ["hra", "rent", "10(13a)", "metro", "landlord pan", "80gg", "bengaluru"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Old",
+      "plain_english_summary": "Salaried individuals in the Old Regime living in rented accommodation can exempt part or all of their employer-paid House Rent Allowance (HRA). Not allowed in the New Regime.",
+      "eli5": "If you choose the Old Regime and pay house rent, part of your salary's HRA component becomes tax-free based on the smallest of three simple formulas.",
+      "formula_or_rule": "Exempt HRA = Minimum of: (1) Actual HRA received, (2) Actual Rent paid minus 10% of (Basic + DA forming part of retirement benefits), (3) 50% of (Basic + DA) for Metro cities or 40% for Non-Metro cities. Note: Under ITA 1961 up to AY 2026-27, ONLY Mumbai, Delhi, Kolkata, and Chennai are 50% Metros (Bengaluru, Pune, Hyderabad are 40%); Draft Income-tax Rules 2026 expand 50% metro status to Bengaluru, Hyderabad, Pune, and Ahmedabad from TY 2026-27!",
+      "limits_by_ay": {
+        "2024-25": "Old Regime only; Landlord PAN mandatory if annual rent > ₹1,00,000",
+        "2025-26": "Old Regime only; Landlord PAN mandatory if annual rent > ₹1,00,000; 5% TDS u/s 194-IB if monthly rent > ₹50,000 (reduced to 2% w.e.f. Oct 1, 2024!)",
+        "2026-27": "Old Regime only; 2% TDS u/s 194-IB if monthly rent > ₹50,000",
+        "2027-28": "Old Regime only"
+      },
+      "common_mistakes": [
+        "Fake rent receipts or paying rent to spouse: AI-driven AIS matching cross-verifies your HRA claim against the landlord's ITR and 194-IB TDS!",
+        "Paying rent to parents is 100% legal ONLY if parents own the house, you execute a rent agreement + bank transfers, AND parents declare the rental income in their ITR."
+      ],
+      "official_urls": [
+        "https://incometaxindia.gov.in/Pages/tools/house-rent-allowance-calculator.aspx"
+      ]
+    },
+    {
+      "id": "sec_24b",
+      "section": "Section 23 & Section 24(b) (ITA 1961) / Section 21–22 (ITA 2025)",
+      "title": "Income from House Property & Home Loan Interest",
+      "category": "House Property",
+      "keywords": ["home loan", "24b", "self occupied", "let out", "rental income", "2 lakh", "house property"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Both (with distinct rules for Self-Occupied vs Let-Out)",
+      "plain_english_summary": "Up to TWO houses can be claimed as Self-Occupied (Annual Value = ₹0; Finance Act 2025 removed the 'unable to occupy due to employment' condition so any 2 non-rented homes qualify!). In Old Regime, Self-Occupied home loan interest is deductible up to ₹2,00,000 (reducing salary taxable income). In New Regime, Self-Occupied interest is ₹0, BUT for a **Let-Out (Rented) Property**, BOTH regimes allow 30% standard deduction on Net Annual Value PLUS home loan interest deduction—in New Regime, let-out interest can offset rental income down to ₹0 (cannot create an inter-head loss against salary)!",
+      "eli5": "Own a flat you rent out? Even in the New Regime, you first knock 30% off the rent (after municipal taxes) for maintenance, AND subtract your home loan interest up to the remaining rent so your rental income can drop all the way to ₹0!",
+      "formula_or_rule": "NAV = Gross Rent - Municipal Taxes Paid. Net HP Income = NAV - (30% of NAV u/s 24(a)) - Home Loan Interest u/s 24(b). Old Regime Inter-Head Loss Cap u/s 71(3A): Max ₹2,00,000 loss across all house properties can offset Salary/Other Heads; excess carries forward 8 years. New Regime: HP loss cannot offset Salary.",
+      "limits_by_ay": {
+        "2024-25": "Self-occupied interest: ₹2,00,000 (Old) / ₹0 (New) | Let-out interest: Offset up to ₹2L inter-head loss (Old) / Offset up to positive NAV after 30% std ded (New)",
+        "2025-26": "Same; Finance (No. 2) Act 2024 mandated residential rental income MUST be reported under 'House Property', never as business income",
+        "2026-27": "Same + unconditional Nil annual value for up to 2 self-occupied properties",
+        "2027-28": "Same under Sec 21–22 of Income-tax Act, 2025"
+      },
+      "common_mistakes": [
+        "Forgetting to declare Let-Out Property Interest in the New Regime—losing tax-free shielding on your rental income!",
+        "Co-borrowers: Husband and wife who are BOTH co-owners AND co-borrowers can EACH claim ₹2,00,000 interest in Old Regime (₹4,00,000 combined) based on payment share."
+      ],
+      "official_urls": [
+        "https://incometaxindia.gov.in/Pages/tutorials.aspx"
+      ]
+    },
+    {
+      "id": "sec_80ccd_2",
+      "section": "Section 80CCD(2) (ITA 1961) / Section 124 (ITA 2025)",
+      "title": "Employer NPS Contribution — The #1 New Regime Tax Saver",
+      "category": "Deductions (Chapter VI-A)",
+      "keywords": ["80ccd(2)", "80ccd2", "employer nps", "14%", "new regime deduction", "corporate nps"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Both (14% in New Regime; 10% Private / 14% Govt in Old Regime)",
+      "plain_english_summary": "Section 80CCD(2) is the single most powerful deduction allowed INSIDE the New Tax Regime! When your employer contributes directly to your NPS Tier-I account as part of your CTC restructuring, you get an uncapped percentage deduction up to **14% of (Basic Salary + DA)** in the New Regime (raised from 10% by Finance Act 2024 effective AY 2025-26!), subject only to the ₹7,50,000 combined annual cap on employer EPF + NPS + Superannuation u/s 17(2)(vii).",
+      "eli5": "Think New Regime has zero deductions? Wrong! Ask HR to route 14% of your Basic Salary into Corporate NPS—on a ₹15L Basic Salary, ₹2,10,000 becomes 100% tax-free even in the New Regime, saving up to ₹65,520 in pure tax!",
+      "formula_or_rule": "New Regime (AY 2025-26+): Max Deduction = 14% of (Basic + DA). Old Regime: 10% of (Basic + DA) for Private Sector, 14% for Central/State Govt. AY 2024-25 New & Old Private: 10%.",
+      "limits_by_ay": {
+        "2024-25": "10% Private / 14% Govt in both New and Old Regimes",
+        "2025-26": "14% for ALL employees in New Regime; 10% Private / 14% Govt in Old Regime",
+        "2026-27": "14% for ALL employees in New Regime; 10% Private / 14% Govt in Old Regime",
+        "2027-28": "14% for ALL employees in New Regime; 10% Private / 14% Govt in Old Regime"
+      },
+      "common_mistakes": [
+        "Putting your own post-tax money into NPS (eNPS) and trying to claim 80CCD(2): Self-contributions go under 80CCD(1B) (Old Regime only). 80CCD(2) MUST be deducted & deposited by your employer through payroll!",
+        "Missing 80CCD(2) when filing ITR-1 yourself because Form 16 reported it inside Gross Salary u/s 17(1) and you forgot to re-enter it under Deductions u/s 80CCD(2)!"
+      ],
+      "official_urls": [
+        "https://www.incometax.gov.in/iec/foportal/help/new-tax-regime-faqs"
+      ]
+    },
+    {
+      "id": "sec_80c_80ccd1b",
+      "section": "Section 80C, 80CCC, 80CCD(1) & 80CCD(1B) (ITA 1961) / Section 123–124 (ITA 2025)",
+      "title": "80C Investments (₹1.5L) & Voluntary NPS 80CCD(1B) (₹50k)",
+      "category": "Deductions (Chapter VI-A)",
+      "keywords": ["80c", "80ccd(1b)", "ppf", "epf", "elss", "life insurance", "tuition fees", "home loan principal", "nps"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Old",
+      "plain_english_summary": "Under the Old Tax Regime, Section 80C/80CCC/80CCD(1) allows up to ₹1,50,000 aggregate deduction (EPF, PPF, ELSS mutual funds, 5-year tax-saver FD, Life Insurance, Sukanya Samriddhi, Children's Tuition Fees for up to 2 children, and Home Loan Principal repayment). Over and above ₹1.5L, Section 80CCD(1B) grants an extra ₹50,000 for voluntary NPS Tier-I contributions (total ₹2,00,000).",
+      "eli5": "In the Old Regime, investing ₹1.5L in EPF/PPF/ELSS plus ₹50k in NPS cuts ₹2,00,000 off your taxable income. Not available in the New Regime.",
+      "formula_or_rule": "Aggregate u/s 80CCE (80C + 80CCC + 80CCD(1)) <= ₹1,50,000 + Sec 80CCD(1B) <= ₹50,000.",
+      "limits_by_ay": {
+        "2024-25": "₹1,50,000 (80C) + ₹50,000 (80CCD(1B)) — Old Regime only",
+        "2025-26": "₹1,50,000 (80C) + ₹50,000 (80CCD(1B)) — Old Regime only (plus NPS Vatsalya included within ₹50k from FA 2025)",
+        "2026-27": "₹1,50,000 (80C) + ₹50,000 (80CCD(1B), including NPS Vatsalya) — Old Regime only",
+        "2027-28": "₹1,50,000 + ₹50,000 — Old Regime only"
+      },
+      "common_mistakes": [
+        "Claiming school development fees, bus fees, or coaching fees under 80C—ONLY full-time school/university tuition fees in India qualify."
+      ],
+      "official_urls": [
+        "https://www.incometax.gov.in/iec/foportal/help/deductions-on-which-you-can-get-tax-benefit"
+      ]
+    },
+    {
+      "id": "sec_80d",
+      "section": "Section 80D (ITA 1961) / Section 126 (ITA 2025)",
+      "title": "Health Insurance, Preventive Checkup & Senior Citizen Medical Bills",
+      "category": "Deductions (Chapter VI-A)",
+      "keywords": ["80d", "health insurance", "mediclaim", "senior parents", "preventive health checkup", "medical expenditure"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Old",
+      "plain_english_summary": "Under the Old Regime, Section 80D allows up to ₹25,000 for health insurance of Self/Spouse/Dependent Children (₹50,000 if ≥60 years) PLUS an independent ₹25,000 for Parents (₹50,000 if either parent is ≥60 years)—up to ₹1,00,000 total! Crucial gem: If Senior Citizen parents (60+) have NO health insurance policy, actual out-of-pocket medical bills paid digitally (UPI/card/netbanking) qualify up to ₹50,000!",
+      "eli5": "Paying health insurance or hospital/medicine bills via UPI/Card for parents aged 60+? In the Old Regime, that's up to ₹50,000 deduction even if your parents couldn't get insured!",
+      "formula_or_rule": "Bucket 1 (Self + Spouse + Children): ₹25,000 (<60) or ₹50,000 (60+) | Bucket 2 (Parents): ₹25,000 (<60) or ₹50,000 (60+). Preventive health check-up up to ₹5,000 combined is included INSIDE (not over) these caps and is the ONLY portion payable in cash.",
+      "limits_by_ay": {
+        "2024-25": "Up to ₹1,00,000 max (₹50k self 60+ + ₹50k parents 60+) — Old Regime only",
+        "2025-26": "Up to ₹1,00,000 max — Old Regime only",
+        "2026-27": "Up to ₹1,00,000 max — Old Regime only",
+        "2027-28": "Up to ₹1,00,000 max — Old Regime only"
+      },
+      "common_mistakes": [
+        "Paying health insurance premium in cash—100% disqualified! Only Preventive Health Checkup (up to ₹5,000) can be paid in cash.",
+        "Claiming in-laws' health insurance under your 80D—Section 80D covers ONLY your own parents (your spouse must claim their parents on their own ITR)."
+      ],
+      "official_urls": [
+        "https://www.incometax.gov.in/iec/foportal/help/deductions-on-which-you-can-get-tax-benefit"
+      ]
+    },
+    {
+      "id": "sec_80tta_80ttb_57iia",
+      "section": "Sections 80TTA, 80TTB & 57(iia) (ITA 1961)",
+      "title": "Savings/FD Bank Interest & Family Pension Deductions",
+      "category": "Other Sources & Interest",
+      "keywords": ["80tta", "80ttb", "savings interest", "fd interest", "family pension", "57(iia)", "agniveer", "80cch"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "80TTA/80TTB: Old only | 57(iia) Family Pension: Both (higher ₹25k in New!)",
+      "plain_english_summary": "Savings bank interest is ALWAYS taxable first under 'Other Sources', then Old Regime taxpayers <60 deduct up to ₹10,000 u/s 80TTA (savings interest ONLY, never FD/RD!), while Resident Seniors (60+) deduct up to ₹50,000 u/s 80TTB across Savings + FD + RD + Post Office deposits. Family Pension heirs get a deduction u/s 57(iia) of 1/3rd or **₹25,000 in New Regime** (₹15,000 in Old Regime)!",
+      "eli5": "That ₹3,500 savings interest and ₹42,000 FD interest in your bank account aren't automatically tax-free! You MUST report 100% of both (because AIS tracks every rupee), and then claim 80TTA/80TTB if in Old Regime.",
+      "formula_or_rule": "80TTA (<60, Old): min(Savings Interest, ₹10,000) | 80TTB (Resident 60+, Old): min(Savings + FD + RD Interest, ₹50,000) | 57(iia) Family Pension: min(1/3 * Family Pension, ₹25,000 in New [AY 25-26+] or ₹15,000 in Old).",
+      "limits_by_ay": {
+        "2024-25": "80TTA ₹10k (Old) | 80TTB ₹50k (Old) | 57(iia) ₹15k (Both)",
+        "2025-26": "80TTA ₹10k (Old) | 80TTB ₹50k (Old) | 57(iia) ₹25k (New) / ₹15k (Old)",
+        "2026-27": "80TTA ₹10k (Old) | 80TTB ₹50k (Old) | 57(iia) ₹25k (New) / ₹15k (Old)",
+        "2027-28": "Same"
+      },
+      "common_mistakes": [
+        "#1 reason Indians receive a Section 143(1) mismatch notice: omitting accrued FD interest or savings interest because 'the bank didn't deduct TDS' or thinking FD interest is covered under ₹10,000 Sec 80TTA!"
+      ],
+      "official_urls": [
+        "https://www.incometax.gov.in/iec/foportal/help/deductions-on-which-you-can-get-tax-benefit"
+      ]
+    },
+    {
+      "id": "sec_111a_112a",
+      "section": "Section 111A (STCG) & Section 112A (LTCG) (ITA 1961) / Sections 196–198 (ITA 2025)",
+      "title": "Equity & Equity Mutual Fund Capital Gains (July 23, 2024 Reform & ₹1.25L Harvesting)",
+      "category": "Capital Gains",
+      "keywords": ["111a", "112a", "stcg", "ltcg", "july 23 2024", "20%", "12.5%", "1.25 lakh", "tax harvesting", "equity"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Both (Identical special rates in Old & New Regime)",
+      "plain_english_summary": "For listed Indian equity shares, equity-oriented mutual funds (>=65% domestic equity), and listed REITs/InvITs where STT is paid (Long-Term holding > 12 months): Transfers BEFORE July 23, 2024 faced 15% STCG and 10% LTCG. Transfers ON OR AFTER July 23, 2024 face **20% STCG u/s 111A** and **12.5% LTCG u/s 112A** with an upgraded **₹1,25,000 annual aggregate LTCG exemption**! Surcharge on 111A/112A is capped at 15%.",
+      "eli5": "Your first ₹1,25,000 of long-term stock/mutual fund profit every single financial year is 100% TAX-FREE! Pro move ('LTCG Harvesting'): sell & rebuy winning long-term mutual funds before March 31 to book ₹1.25L profit at ₹0 tax and reset your buy price higher, saving up to ₹16,250 every year!",
+      "formula_or_rule": "AY 2026-27+: STCG 111A Tax = 20% * Net STCG; LTCG 112A Tax = 12.5% * max(0, Total_112A_LTCG - ₹1,25,000). Resident Basic Exemption Shift: For Resident Individuals/HUFs ONLY, if Normal Income < Basic Exemption (₹4L New / ₹2.5L Old), unexhausted basic exemption shifts to reduce 111A/112A gains. Loss Set-off: STCL offsets BOTH STCG and LTCG; LTCL offsets ONLY LTCG. Unabsorbed losses carry forward 8 years ONLY if ITR is filed on/before due date u/s 139(1)!",
+      "limits_by_ay": {
+        "2024-25": "STCG 111A: 15% | LTCG 112A: 10% above ₹1,00,000",
+        "2025-26": "Split year! Pre-23-Jul-2024: 15% STCG / 10% LTCG; On/After 23-Jul-2024: 20% STCG / 12.5% LTCG; Combined ₹1,25,000 LTCG exemption for the full year!",
+        "2026-27": "STCG 111A: 20% | LTCG 112A: 12.5% above ₹1,25,000 (ITR-1/ITR-4 allowed if LTCG <= ₹1.25L and zero STCG/losses!)",
+        "2027-28": "STCG: 20% | LTCG: 12.5% above ₹1,25,000"
+      },
+      "common_mistakes": [
+        "Filing a belated return when you have stock market losses—filing even 1 day after July 31 forfeits your right to carry forward capital losses for the next 8 years (Sec 80 & 139(3))!",
+        "AssumingSec 87A rebate wipes out 111A/112A tax when total income <= ₹12L—it does NOT!"
+      ],
+      "official_urls": [
+        "https://incometaxindia.gov.in/Pages/tutorials.aspx"
+      ]
+    },
+    {
+      "id": "sec_112_property_50aa",
+      "section": "Section 112, Section 48, Section 50AA & Sections 54/54EC/54F",
+      "title": "Real Estate Indexation Grandfathering, Unlisted Shares/Gold & Debt Mutual Funds",
+      "category": "Capital Gains",
+      "keywords": ["property", "real estate", "indexation", "cii", "12.5%", "20%", "grandfathering", "50aa", "debt fund", "gold", "unlisted shares", "54", "54f", "54ec"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Both",
+      "plain_english_summary": "From July 23, 2024, holding periods simplified to ONLY 12 months (all listed securities, including listed Gold ETFs!) and 24 months (real estate, physical gold, unlisted shares, foreign stocks like US RSUs!). Standard LTCG u/s 112 became **12.5% without indexation**. GRANDFATHERING RELIEF: Resident Individuals & HUFs selling Land or Building **acquired before July 23, 2024** pay the **LOWER** of (a) 12.5% without CII indexation OR (b) 20% WITH CII indexation! Note: If CII indexation creates a 'notional loss' while unindexed sale has a gain, tax is ₹0 under the 20% option, though the notional CII loss cannot offset other gains. Debt Mutual Funds (>65% debt/money market, Sec 50AA) bought on/after April 1, 2023 are ALWAYS taxed at slab rates.",
+      "eli5": "Sold an apartment or plot you bought before July 23, 2024? TaxFiler runs BOTH formulas—12.5% flat vs 20% after inflating your buy price with the official CII table—and legally bills you whichever gives the smaller tax!",
+      "formula_or_rule": "Indexed Cost = Purchase_Cost * (CII_Sale_Year / CII_Purchase_Year_or_2001_02). Resident pre-23-Jul-2024 Property Tax = min(0.125 * max(0, Sale - Cost), 0.20 * max(0, Sale - Indexed_Cost)). Reinvestment Exemptions: Sec 54 (residential -> residential, cap ₹10 Cr), Sec 54F (non-residential asset -> residential, proportionate to net consideration, cap ₹10 Cr), Sec 54EC (land/building -> NHAI/REC 5-yr bonds within 6 months, cap ₹50 Lakh).",
+      "limits_by_ay": {
+        "2024-25": "Property/Unlisted: 24m, 20% w/ CII | Physical Gold: 36m, 20% w/ CII",
+        "2025-26": "On/after 23-Jul-2024: 24m holding across Property, Physical Gold, Unlisted/Foreign Shares at 12.5% no-indexation (with Resident pre-23-Jul-2024 Land/Building lower-of-12.5%-or-20%-with-CII option); CII = 363",
+        "2026-27": "Same rules; CII for FY 2025-26 = 376",
+        "2027-28": "Same rules; CII for FY 2026-27 = 384"
+      },
+      "common_mistakes": [
+        "NRIs selling Indian property: The 20%-with-CII grandfathering option applies ONLY to **Resident** Individuals and HUFs—NRIs pay flat 12.5% without indexation on post-23-Jul-2024 property sales!",
+        "Thinking US Stocks / RSUs qualify for 12.5% after 12 months: Foreign stocks (unlisted in India, no Indian STT) require **24 months** holding from vesting date to get 12.5% LTCG u/s 112 (otherwise taxed at slab rates as STCG)!"
+      ],
+      "official_urls": [
+        "https://incometaxindia.gov.in/Pages/charts-and-tables.aspx"
+      ]
+    },
+    {
+      "id": "sec_115bbh_194s",
+      "section": "Section 115BBH & Section 194S (ITA 1961) / Section 194 (ITA 2025)",
+      "title": "Virtual Digital Assets (Crypto & NFTs) — Flat 30% Tax & 1% TDS",
+      "category": "Crypto & VDA",
+      "keywords": ["crypto", "bitcoin", "ethereum", "vda", "115bbh", "194s", "30%", "nft", "coinbase", "coindcx"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Both (Harsh ring-fenced flat 30% regime)",
+      "plain_english_summary": "Any gain from transferring Virtual Digital Assets (cryptocurrencies, tokens, NFTs—including crypto-to-INR, crypto-to-USDT, or crypto-to-crypto swaps!) is taxed at a flat **30% + surcharge + 4% cess** under Section 115BBH, regardless of holding period or slab! ONLY cost of acquisition is deductible (not gas/exchange fees). Losses from one crypto transaction CANNOT offset gains from another coin, CANNOT offset salary/stocks, and CANNOT carry forward! Section 194S deducts 1% TDS on transfers above ₹50,000 (₹10,000 for specified persons), reflected in AIS/26AS.",
+      "eli5": "Made ₹1,00,000 on Bitcoin and lost ₹1,00,000 on Solana? Your net profit is ₹0, YET you legally owe ₹31,200 tax (30% + 4% cess) on the Bitcoin win because crypto losses cannot cancel out crypto wins! And because 1% TDS u/s 194S hits your AIS automatically, hiding trades guarantees a notice.",
+      "formula_or_rule": "For each positive VDA transfer i: Gain_i = max(0, Sale_Consideration_i - Cost_of_Acquisition_i). Total VDA Tax = 0.30 * Sum(Gain_i) + Surcharge + 4% Cess. Requires Schedule VDA (disqualifies ITR-1 and ITR-4 -> must file ITR-2 or ITR-3).",
+      "limits_by_ay": {
+        "2024-25": "Flat 30% + 1% TDS u/s 194S",
+        "2025-26": "Flat 30% + 1% TDS u/s 194S",
+        "2026-27": "Flat 30% + 1% TDS u/s 194S (Note: FA 2025 brought undisclosed VDA into 'undisclosed income' definition for search assessments u/s 158B)",
+        "2027-28": "Flat 30% + 1% TDS"
+      },
+      "common_mistakes": [
+        "Thinking swapping ETH -> USDT isn't taxable until withdrawn to an Indian bank account: Every crypto-to-crypto swap is a taxable transfer!",
+        "Crypto airdrops/staking rewards > ₹50,000 aggregate are taxed at slab rate on receipt u/s 56(2)(x)/Other Sources, and subsequent appreciation on sale is taxed at 30% u/s 115BBH."
+      ],
+      "official_urls": [
+        "https://incometaxindia.gov.in/Pages/acts/income-tax-act.aspx"
+      ]
+    },
+    {
+      "id": "sec_44ada_44ad",
+      "section": "Section 44ADA & Section 44AD (ITA 1961) / Section 58 (ITA 2025)",
+      "title": "Presumptive Taxation for Freelancers/Professionals (44ADA) & Small Businesses (44AD)",
+      "category": "Freelance & Business",
+      "keywords": ["44ada", "44ad", "freelancer", "consultant", "doctor", "designer", "engineer", "50%", "75 lakh", "3 crore", "itr-4"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Both (Works seamlessly with New Regime ₹12L zero-tax rebate!)",
+      "plain_english_summary": "Section 44ADA lets Resident specified professionals (Software Developers, UX/Graphic Designers, Doctors, Lawyers, CAs, Architects, Technical/Engineering/Management Consultants) declare **50% of Gross Receipts** (or higher) as net taxable profit with zero bookkeeping or tax audit—up to ₹50,00,000 gross receipts, or **₹75,00,000 if cash receipts are <= 5%**! Section 44AD lets small traders/businesses declare **6% on digital turnover** and **8% on cash turnover** up to ₹2 Cr (or **₹3 Cr if cash <= 5%**).",
+      "eli5": "Freelancing in software or design and billed ₹24,00,000 digitally this year? Under Sec 44ADA, 50% (₹12,00,000) is your taxable income—and in AY 2026-27 New Regime, ₹12,00,000 taxable income gets the full ₹60,000 Sec 87A rebate, so your income tax on ₹24L freelance revenue is literally **₹0** (and 100% of any 10% 194J client TDS is refunded to you)!",
+      "formula_or_rule": "44ADA Deemed Profit = max(Declared_Profit, 0.50 * Gross_Receipts). 44AD Deemed Profit = 0.06 * Digital_Turnover + 0.08 * Cash_Turnover. Advance Tax Bonus u/s 211(1)(b): 44AD/44ADA taxpayers skip June/Sept/Dec instalments and pay 100% Advance Tax in ONE single shot by **March 15**!",
+      "limits_by_ay": {
+        "2024-25": "44ADA: ₹75L (<=5% cash) | 44AD: ₹3 Cr (<=5% cash)",
+        "2025-26": "44ADA: ₹75L (<=5% cash) | 44AD: ₹3 Cr (<=5% cash)",
+        "2026-27": "44ADA: ₹75L (<=5% cash) — Up to ₹24,00,000 gross receipts = ₹12,00,000 deemed profit = ₹0 TAX in New Regime!",
+        "2027-28": "Same under Sec 58 of Income-tax Act, 2025"
+      },
+      "common_mistakes": [
+        "Commission/Brokerage agents, F&O traders, and LLPs CANNOT use 44AD or 44ADA.",
+        "Client deducted 10% TDS u/s 194J on ₹10L + 18% GST (₹11.8L) or late-deposited Q4 TDS causing a 26AS vs Invoice mismatch: Always claim TDS credit only up to what appears in Form 26AS for that AY (or ask client to revise Form 26Q)!",
+        "Don't forget GST LUT compliance if exporting software/design services > ₹20L/year (0% IGST export under LUT)."
+      ],
+      "official_urls": [
+        "https://www.incometax.gov.in/iec/foportal/help/presumptive-taxation-scheme"
+      ]
+    },
+    {
+      "id": "sec_6_foreign_rsu_fa_form67",
+      "section": "Section 6, Schedule FA, Schedule FSI & Rule 128 (Form 67 DTAA)",
+      "title": "NRI/RNOR/ROR Residency, US RSUs/ESPPs, Schedule FA & Form 67 Foreign Tax Credit",
+      "category": "NRI & Foreign Assets",
+      "keywords": ["section 6", "nri", "rnor", "ror", "rsu", "espp", "schedule fa", "form 67", "dtaa", "black money act", "20 lakh", "182 days"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Both",
+      "plain_english_summary": "Section 6 determines whether India taxes your global income (ROR) or ONLY Indian-sourced income (NRI & RNOR). Resident = >=182 days in India in FY, OR (>=60 days in FY AND >=365 days in prior 4 FYs)—note: the 60-day limb relaxes to **182 days** for Indian Citizens leaving for employment abroad or visiting from abroad (120 days if Indian-sourced income > ₹15L; Deemed Resident RNOR u/s 6(1A) if Citizen w/ Indian income > ₹15L & untaxed abroad). RORs holding US RSUs/ESPPs or foreign accounts MUST file ITR-2/ITR-3 with **Schedule FA (Calendar Year Jan 1 – Dec 31)** and file **Form 67** online to claim Foreign Tax Credit for 25% US dividend withholding!",
+      "eli5": "Got vested Amazon/Google/Microsoft RSUs sitting in E*TRADE or Fidelity? Two golden rules: (1) Vesting is already taxed in your Form 16 salary—when you later sell, ONLY the gain above vesting FMV is taxed (24-month LTCG @ 12.5%), and (2) Even if you sold NOTHING, you MUST declare those shares in Schedule FA (Jan–Dec calendar year) using ITR-2!",
+      "formula_or_rule": "US RSU Double-Tax Trap Prevention: Cost of Acquisition on Sale = FMV on Vesting Date (converted via Rule 115 SBI TT Buying Rate). Foreign Equity Holding Period for 12.5% LTCG = **>24 months** (<=24m = STCG at slab rate). Form 67 FTC = min(Foreign_Tax_Paid, Indian_Tax_Rate_on_Doubly_Taxed_Income). Black Money Act Sec 42/43 Relief (Finance (No. 2) Act 2024 w.e.f. Oct 1, 2024): ₹10,00,000 non-disclosure penalty waived ONLY if aggregate non-immovable foreign assets (RSUs/bank accounts) <= **₹20,00,000**!",
+      "limits_by_ay": {
+        "2024-25": "Foreign equity LTCG: >24m @ 20% w/ indexation | Schedule FA Calendar Year 2023",
+        "2025-26": "Foreign equity LTCG on/after 23-Jul-2024: >24m @ 12.5% no indexation | ₹20L BMA non-immovable relief threshold | Schedule FA Calendar Year 2024",
+        "2026-27": "Foreign equity LTCG: >24m @ 12.5% | Schedule FA Calendar Year 2025 (Jan 1, 2025 – Dec 31, 2025)",
+        "2027-28": "Foreign equity LTCG: >24m @ 12.5% | Schedule FA Calendar Year 2026"
+      },
+      "common_mistakes": [
+        "Filing ITR-1 when you hold vested US RSUs or ESPPs—this omits Schedule FA and triggers automated CBDT NUDGE/Foreign Asset compliance campaigns!",
+        "Entering ₹0 cost of acquisition on US RSU sales and paying tax TWICE on the vesting value already taxed in Form 16 Part B!",
+        "Forgetting to file Form 67 before filing ITR-2 to recover the 25% US dividend tax deducted on Apple/Microsoft/Google dividends."
+      ],
+      "official_urls": [
+        "https://www.incometax.gov.in/iec/foportal/help/e-filing-form-67-faq",
+        "https://incometaxindia.gov.in/Pages/international-taxation/dtaa.aspx"
+      ]
+    },
+    {
+      "id": "sec_234_interest_advance_tax",
+      "section": "Sections 208, 234A, 234B, 234C & 234F (ITA 1961) / Sections 423–428 (ITA 2025)",
+      "title": "Advance Tax Deadlines, Interest (234A/B/C) & Late Filing Fee (234F)",
+      "category": "Interest, Penalties & Advance Tax",
+      "keywords": ["234a", "234b", "234c", "234f", "advance tax", "late fee", "5000", "1000", "june 15", "sept 15", "dec 15", "march 15"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Both",
+      "plain_english_summary": "If your net tax liability after TDS/TCS reaches **₹10,000 or more** in a year (e.g., from FD interest, stock gains, rental income, or job-switch salary), Section 208 requires paying **Advance Tax** in 4 instalments: 15% by June 15, 45% by Sept 15, 75% by Dec 15, and 100% by March 15 (Resident Senior Citizens 60+ without business income are 100% EXEMPT u/s 207; 44AD/44ADA pay 100% in 1 shot by March 15). Missing deadlines triggers 1%/month simple interest under 234C (deferment), 234B (<90% paid by March 31), and 234A (late ITR filing), plus Sec 234F late fee (₹5,000 if income > ₹5L; ₹1,000 if income <= ₹5L; ₹0 if Gross Total Income <= basic exemption).",
+      "eli5": "India follows 'pay as you earn'. If you make big stock profits or FD interest where nobody deducts full TDS, and you owe ₹10,000+ extra tax, don't wait until July—pay Advance Tax quarterly or CPC adds 1% interest per month!",
+      "formula_or_rule": "234A: 1% per month (or part of month) on unpaid tax from Aug 1 to filing date | 234B: 1% per month from April 1 of AY if Advance Tax paid < 90% of Assessed Tax | 234C: 1% per month for 3 months on Q1 (<12%)/Q2 (<36%)/Q3 (<75%) shortfalls + 1% for 1 month on Q4 (<100%) shortfall. Capital Gains Windfall Proviso to 234C: No 234C penalty for quarters BEFORE a stock/property gain arose if tax on that gain is paid in the immediate remaining Advance Tax instalment(s) (or by March 31)!",
+      "limits_by_ay": {
+        "2024-25": "Due date: July 31, 2024; Belated/Revised deadline: Dec 31, 2024",
+        "2025-26": "Original due date extended by CBDT to Sept 16, 2025; Belated/Revised deadline: Dec 31, 2025",
+        "2026-27": "Original due date (non-audit): July 31, 2026; Belated/Revised deadline: Dec 31, 2026",
+        "2027-28": "Advance Tax FY 2026-27 due Jun 15, Sep 15, Dec 15 (2026), Mar 15 (2027); Return due Jul 31, 2027"
+      },
+      "common_mistakes": [
+        "Paying Advance Tax on March 16 instead of March 15—missing by 1 day triggers a full 1% u/s 234C on the Q4 shortfall!"
+      ],
+      "official_urls": [
+        "https://incometaxindia.gov.in/Pages/tools/interest-calculator.aspx"
+      ]
+    },
+    {
+      "id": "sec_139_5_139_8a_154",
+      "section": "Sections 139(5), 154 & 139(8A) ITR-U (ITA 1961) / Section 263 (ITA 2025)",
+      "title": "Fixing Past Tax Mistakes — Revised Return, Rectification & 48-Month ITR-U",
+      "category": "Auditing & Past Return Fixes",
+      "keywords": ["139(5)", "revised return", "154", "rectification", "139(8a)", "itr-u", "updated return", "48 months", "25%", "50%", "60%", "70%", "past return"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Both",
+      "plain_english_summary": "Discovered an error in a filed return? India gives THREE distinct legal remedies depending on timing and whether you owe tax or are owed a refund: (1) **Revised Return u/s 139(5)** (up to Dec 31 of the Assessment Year): Fix ANYTHING—switch regimes (if original return was on-time!), add missed deductions, claim extra refund, or report missed income with zero extra penalty! (2) **Rectification u/s 154** (up to 4 years from end of FY in which 143(1) order passed): Fix mistakes apparent from record—like unmatched TDS in 26AS, CPC math error, or tax credit mismatch—to recover withheld refunds! (3) **Updated Return ITR-U u/s 139(8A)** (extended to **48 months** from end of AY by Finance Act 2025!): Voluntarily declare omitted income (like forgotten AIS FD interest or freelance income) to eliminate 50%–200% penalty/prosecution risk by paying 25% (0–12m), 50% (12–24m), 60% (24–36m), or 70% (36–48m) additional tax on incremental tax + interest! Note: ITR-U CANNOT claim a refund or reduce previously declared tax; for missed refunds after Dec 31 of AY, file a **Section 119(2)(b) Condonation of Delay** application on the portal!",
+      "eli5": "Found a mistake? Before Dec 31 of the filing year, file a Revised Return for free! After Dec 31: if CPC shortchanged your TDS credit, file a free Sec 154 Rectification; if you forgot to report FD interest in AIS, file ITR-U within 4 years to sleep peacefully without notice fear; if you missed a huge deduction/refund after Dec 31, apply for Sec 119(2)(b) Condonation!",
+      "formula_or_rule": "ITR-U Additional Tax u/s 140B = Tier_Rate * (Incremental_Tax + Incremental_Interest_234A_B_C), where Tier_Rate = 25% (<=12m from end of AY), 50% (12–24m), 60% (24–36m), 70% (36–48m).",
+      "limits_by_ay": {
+        "2024-25": "In Nov 2026: 139(5) closed (ended Dec 31, 2024); 154 open; ITR-U open at 50% tier (until Mar 31, 2027), 60% (until Mar 31, 2028), 70% (until Mar 31, 2029)",
+        "2025-26": "In Nov 2026: 139(5) closed (ended Dec 31, 2025); 154 open (up to 4 yrs) + 119(2)(b) Condonation for missed refund; ITR-U open at lowest 25% tier (until Mar 31, 2027)!",
+        "2026-27": "In Nov 2026: 139(5) Revised Return OPEN right now until Dec 31, 2026!",
+        "2027-28": "Current ongoing Tax Year 2026-27"
+      },
+      "common_mistakes": [
+        "Trying to file ITR-U to get a tax refund—the portal blocks ITR-U if net incremental tax payable is <= ₹0! Use 139(5) (before Dec 31), 154 (for apparent record/TDS errors), or 119(2)(b) Condonation (for genuine hardship refund claims after Dec 31)."
+      ],
+      "official_urls": [
+        "https://www.incometax.gov.in/iec/foportal/help/e-filing-itr-u-faq",
+        "https://www.incometax.gov.in/iec/foportal/help/how-to-raise-rectification-request"
+      ]
+    },
+    {
+      "id": "surcharge_cess_288b",
+      "section": "Finance Act Surcharge Schedule, Health & Education Cess & Section 288A/288B",
+      "title": "Surcharge Tiers, Surcharge Marginal Relief, 4% Cess & ₹10 Rounding",
+      "category": "Tax Regimes & Slabs",
+      "keywords": ["surcharge", "cess", "4%", "50 lakh", "1 crore", "2 crore", "5 crore", "25%", "37%", "15% cap", "288b"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Both (New Regime caps max surcharge at 25% vs 37% in Old!)",
+      "plain_english_summary": "When Total Income exceeds ₹50,00,000, a Surcharge applies on basic tax before cess: **10%** (>₹50L–₹1Cr), **15%** (>₹1Cr–₹2Cr), **25%** (>₹2Cr–₹5Cr), and above ₹5Cr: **37% in Old Regime vs capped at 25% in New Regime**! Special cap: Surcharge on Equity STCG (111A), LTCG (112A & 112), and Dividends NEVER exceeds **15%**. Surcharge Marginal Relief ensures crossing ₹50L/₹1Cr/₹2Cr/₹5Cr never adds more tax+surcharge than the excess income over the threshold. Finally, **4% Health & Education Cess** applies on (Tax + Surcharge), and both Total Income (Sec 288A) and Net Tax Payable/Refundable (Sec 288B) round to the nearest **₹10**.",
+      "eli5": "Earn ₹51,00,000 (just ₹1L above the ₹50L surcharge mark)? Surcharge Marginal Relief steps in so the 10% surcharge jump can't cost you more than the extra ₹1L you earned! Plus, Ultra-HNIs (>₹5 Cr) automatically save ~3.7% effective tax in the New Regime because the 37% surcharge is capped at 25%.",
+      "formula_or_rule": "Total_Tax = RoundToNearest10( (Tax_After_Rebate + Surcharge_After_Marginal_Relief) * 1.04 ).",
+      "limits_by_ay": {
+        "2024-25": "Max surcharge: 25% New / 37% Old; 4% Cess",
+        "2025-26": "Max surcharge: 25% New / 37% Old; 4% Cess",
+        "2026-27": "Max surcharge: 25% New / 37% Old; 4% Cess",
+        "2027-28": "Max surcharge: 25% New / 37% Old; 4% Cess"
+      },
+      "common_mistakes": [
+        "Applying 25% or 37% surcharge on LTCG 112A/112 or Dividends—statutory cap on those assets is strictly 15%!"
+      ],
+      "official_urls": [
+        "https://incometaxindia.gov.in/Pages/charts-and-tables.aspx"
+      ]
+    }
+  ],
+  "notices": [
+    {
+      "code": "143(1)",
+      "section": "Section 143(1) (ITA 1961) / Section 270 (ITA 2025)",
+      "title": "Summary Assessment Intimation from CPC Bengaluru",
+      "severity_default": "Low to Medium (depends on outcome: No Demand / Refund vs Demand)",
+      "response_deadline": "30 days from receipt if Demand is raised",
+      "why_you_got_it": "Automated computer comparison of your filed ITR against Form 26AS, AIS, and Form 16. Issued on EVERY return processed—either confirming ₹0 difference/refund OR proposing adjustments u/s 143(1)(a) for arithmetic errors, unmatched TDS, or disallowed deductions.",
+      "what_to_do": [
+        "Compare Column 'As Provided by Taxpayer' vs 'As Computed u/s 143(1)' line by line.",
+        "If 'Net Amount Payable = ₹0' or 'Refund Due': Relax! Save the PDF for your records.",
+        "If CPC denied TDS credit that IS visible in your current Form 26AS: File an online **Rectification u/s 154 -> Tax Credit Mismatch**.",
+        "If CPC caught real unreported income or wrong deduction: Pay the demand via e-Pay Tax (Minor Head 400 - Tax on Regular Assessment) and respond 'Agree with Demand' under Pending Actions."
+      ],
+      "portal_path": "Pending Actions -> Response to Outstanding Demand (or Services -> Rectification)",
+      "official_url": "https://www.incometax.gov.in/iec/foportal/help/how-to-respond-to-outstanding-demand"
+    },
+    {
+      "code": "139(9)",
+      "section": "Section 139(9) (ITA 1961) / Section 263(9) (ITA 2025)",
+      "title": "Defective Return Notice",
+      "severity_default": "Medium-High (Return becomes INVALID if ignored!)",
+      "response_deadline": "15 days from receipt (extendable upon request on portal)",
+      "why_you_got_it": "Missing mandatory schedule or structural inconsistency—most commonly: claiming TDS credit without declaring the corresponding gross income, filing ITR-1 despite having STCG/194S Crypto TDS in AIS, or missing Balance Sheet/P&L fields.",
+      "what_to_do": [
+        "Open Pending Actions -> e-Proceedings -> Defective Notice u/s 139(9) and read the exact Error Code.",
+        "Generate the corrected ITR JSON in TaxFiler using the **proper ITR form** (e.g., upgrading ITR-1 to ITR-2 if capital gains triggered it).",
+        "Click 'Agree' in the 139(9) response screen and upload the corrected ITR JSON within 15 days—otherwise your return is treated as NEVER FILED!"
+      ],
+      "portal_path": "Pending Actions -> e-Proceedings -> View Notices -> Notice u/s 139(9)",
+      "official_url": "https://www.incometax.gov.in/iec/foportal/help/how-to-respond-to-defective-return-notice"
+    },
+    {
+      "code": "133(6)",
+      "section": "Section 133(6) / e-Verification Campaign Notice",
+      "title": "Information Verification / High-Value AIS Transaction Inquiry",
+      "severity_default": "Medium-High",
+      "response_deadline": "Typically 15 days (as printed on notice)",
+      "why_you_got_it": "High-value SFT transaction in AIS (credit card spend > ₹10L, mutual fund/stock purchase > ₹10L, property purchase > ₹30L, foreign asset NUDGE) doesn't match your filed income or non-filing status.",
+      "what_to_do": [
+        "Check Pending Actions -> Compliance Portal (AIS e-Verification) or e-Proceedings.",
+        "Gather bank statements, source-of-funds trail (e.g., maturity of old FD or loan), or revised computation.",
+        "Submit point-by-point documentary response online—and if taxable income WAS genuinely omitted, file **ITR-U u/s 139(8A)** promptly and attach the acknowledgement."
+      ],
+      "portal_path": "Pending Actions -> e-Proceedings / Compliance Portal",
+      "official_url": "https://www.incometax.gov.in/iec/foportal/help/e-proceedings"
+    },
+    {
+      "code": "148",
+      "section": "Section 148 & 148A (ITA 1961) / Section 280–281 (ITA 2025)",
+      "title": "Income Escaping Assessment (Reassessment Notice)",
+      "severity_default": "High (Critical Statutory Proceeding)",
+      "response_deadline": "Strict statutory window stated in Show-Cause Notice u/s 148A(b) / Notice u/s 148 (usually 7–30 days)",
+      "why_you_got_it": "Assessing Officer has flagged concrete information (from AIS/Insight Portal, foreign CRS/FATCA exchange, or investigation wing) suggesting income escaped assessment (reopening up to 3 years normally, or 5 years under Finance Act 2024 reform if escaped income >= ₹50,00,000!).",
+      "what_to_do": [
+        "First check if it is a pre-notice Show-Cause Opportunity u/s **148A(b)**—if so, submit a detailed factual reconciliation immediately with bank/AIS proofs before a formal 148 notice is even issued!",
+        "Check DIN (Document Identification Number) validity on `eportal.incometax.gov.in -> Authenticate Notice/Order`.",
+        "If formal 148 notice is issued, file the return specifically in response to u/s 148 within the allotted days and engage a Chartered Accountant for faceless assessment submissions."
+      ],
+      "portal_path": "Pending Actions -> e-Proceedings -> Reassessment u/s 148A / 148",
+      "official_url": "https://www.incometax.gov.in/iec/foportal/help/e-proceedings"
+    },
+    {
+      "code": "245",
+      "section": "Section 245 (ITA 1961) / Section 438 (ITA 2025)",
+      "title": "Proposed Adjustment of Current Refund Against Past Year Demand",
+      "severity_default": "Medium",
+      "response_deadline": "21–30 days from intimation date",
+      "why_you_got_it": "You have a refund due this year, and CPC found an old unpaid tax demand from a prior Assessment Year on your PAN—and proposes deducting that old demand from your current refund.",
+      "what_to_do": [
+        "Open Pending Actions -> Response to Outstanding Demand and download the old year's 143(1) order.",
+        "If the old demand was a false TDS mismatch (e.g., 2009–2023 challan error), click 'Disagree with Demand' citing Rectification / Paid Challan details AND file Sec 154 for that old year within 21 days so CPC releases your refund!"
+      ],
+      "portal_path": "Pending Actions -> Response to Outstanding Demand",
+      "official_url": "https://www.incometax.gov.in/iec/foportal/help/how-to-respond-to-outstanding-demand"
+    }
+  ],
+  "faqs": [
+    {
+      "question": "Is ₹12,75,000 salary really 100% tax-free in AY 2026-27?",
+      "answer": "Yes, for Resident salaried individuals in the New Tax Regime without special-rate capital gains or crypto! ₹12,75,000 Gross Salary minus ₹75,000 Standard Deduction = ₹12,00,000 Net Taxable Income. Slab tax on ₹12,00,000 (0% on 0–4L + 5% on 4–8L [₹20k] + 10% on 8–12L [₹40k]) = ₹60,000, which is 100% wiped out by the ₹60,000 Section 87A rebate -> ₹0 Tax!",
+      "related_sections": ["sec_115bac", "sec_87a", "sec_16"]
+    },
+    {
+      "question": "What happens if my salary is ₹12,90,000 (₹12,15,000 taxable)? Do I suddenly owe ₹62,250?",
+      "answer": "No! Marginal Relief under Section 87A protects you. At ₹12,15,000 taxable income (₹15,000 above ₹12L), normal slab tax is ₹62,250, which exceeds your ₹15,000 extra income. Marginal Relief cuts ₹47,250 off your tax, capping tax before cess at ₹15,000 + 4% cess (₹600) = ₹15,600.",
+      "related_sections": ["sec_87a"]
+    },
+    {
+      "question": "Can I file ITR-1 if I sold mutual funds and made ₹95,000 Long-Term Capital Gain?",
+      "answer": "Yes! Starting AY 2025-26 and continuing in AY 2026-27, CBDT permits Resident individuals to report Section 112A LTCG up to ₹1,25,000 directly inside ITR-1 (Sahaj) and ITR-4 (Sugam), PROVIDED you have zero Short-Term Capital Gains (STCG) and zero capital losses to set off or carry forward.",
+      "related_sections": ["sec_111a_112a"]
+    },
+    {
+      "question": "What changed on April 1, 2026 under the New Income-tax Act, 2025?",
+      "answer": "The Income-tax Act, 2025 replaced the 64-year-old 1961 Act starting April 1, 2026. It abolished the confusing 'Previous Year vs Assessment Year' split in favor of a single 'Tax Year' (starting with Tax Year 2026-27), streamlined 819 complex sections into 536 clear tabular sections, and retained the exact ₹4L–₹24L slabs and ₹12L zero-tax rebate!",
+      "related_sections": ["sec_115bac"]
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "formType": "AIS",
+  "financialYear": "2025-26",
+  "assessmentYear": "2026-27",
+  "assesseeDetails": {
+    "pan": "CGPPN6104D",
+    "name": "PRIYA NAIR",
+    "dob": "27-11-1996",
+    "residentialStatus": "ROR"
+  },
+  "partB": {
+    "tdsTcsInformation": [
+      {
+        "infoCode": "TDS-194J",
+        "description": "Fees for Professional or Technical Services (Section 194J)",
+        "sourceName": "PIXELCRAFT LABS PRIVATE LIMITED",
+        "sourceTAN": "BLRP44102F",
+        "amountPaidOrCredited": 950000,
+        "taxDeducted": 95000,
+        "taxDeposited": 95000
+      },
+      {
+        "infoCode": "TDS-194J",
+        "description": "Fees for Professional or Technical Services (Section 194J)",
+        "sourceName": "KINETIC COMMERCE INDIA PRIVATE LIMITED",
+        "sourceTAN": "MUMK77219B",
+        "amountPaidOrCredited": 700000,
+        "taxDeducted": 70000,
+        "taxDeposited": 70000
+      }
+    ],
+    "sftInformation": [
+      {
+        "infoCode": "SFT-FOREIGN-INWARD",
+        "description": "Inward Foreign Remittance for Software/Design Export (Purpose Code P0802)",
+        "sourceName": "FEDERAL BANK LIMITED (AD CATEGORY-I)",
+        "reportedAmount": 550000,
+        "derivedAmount": 550000
+      },
+      {
+        "infoCode": "SFT-016",
+        "description": "Interest from Savings Bank Account",
+        "sourceName": "FEDERAL BANK LIMITED",
+        "reportedAmount": 16000,
+        "derivedAmount": 16000
+      },
+      {
+        "infoCode": "SFT-016B",
+        "description": "Interest on Term Deposit (Below 194A TDS threshold)",
+        "sourceName": "FEDERAL BANK LIMITED",
+        "reportedAmount": 8000,
+        "derivedAmount": 8000
+      },
+      {
+        "infoCode": "SFT-017",
+        "description": "Long Term Capital Gains on Equity Mutual Fund Units (STT Paid u/s 112A <= 1.25L)",
+        "sourceName": "KFJNTECH - MIRAE ASSET LARGE CAP FUND DIRECT",
+        "saleConsideration": 190000,
+        "costOfAcquisition": 130000,
+        "longTermCapitalGain112A": 60000,
+        "transferDate": "2026-01-22"
+      }
+    ]
+  },
+  "tisSummary": {
+    "businessOrProfessionReceiptsReported": 2200000,
+    "actualTotalProfessionalReceiptsWithUnreportedQ4Client": 2350000,
+    "savingsInterest": 16000,
+    "fdInterest": 8000,
+    "ltcg112A": 60000,
+    "totalTdsCredited": 165000
+  }
+}

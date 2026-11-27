@@ -1,0 +1,53 @@
+{
+  "formType": "AIS",
+  "financialYear": "2025-26",
+  "assessmentYear": "2026-27",
+  "assesseeDetails": {
+    "pan": "BKRPS4821K",
+    "name": "RIYA SHARMA",
+    "dob": "19-09-2001",
+    "residentialStatus": "ROR"
+  },
+  "partB": {
+    "tdsTcsInformation": [
+      {
+        "infoCode": "TDS-192",
+        "description": "Salary (Section 192)",
+        "sourceName": "NOVAPAY TECHNOLOGIES PRIVATE LIMITED",
+        "sourceTAN": "BLRN14829C",
+        "amountPaidOrCredited": 1180000,
+        "taxDeducted": 12500,
+        "taxDeposited": 12500
+      }
+    ],
+    "sftInformation": [
+      {
+        "infoCode": "SFT-016",
+        "description": "Interest from Savings Bank Account",
+        "sourceName": "HDFC BANK LIMITED",
+        "accountType": "Savings Account",
+        "reportedAmount": 14500,
+        "derivedAmount": 14500
+      },
+      {
+        "infoCode": "SFT-017",
+        "description": "Sale of Equity Oriented Mutual Fund Units (Long Term > 12 Months, STT Paid u/s 112A)",
+        "sourceName": "CAMS - PARAG PARIKH FLEXI CAP FUND DIRECT GROWTH",
+        "saleConsideration": 165000,
+        "costOfAcquisition": 120000,
+        "longTermCapitalGain112A": 45000,
+        "transferDate": "2026-01-18"
+      }
+    ],
+    "paymentOfTaxes": []
+  },
+  "tisSummary": {
+    "salary": 1180000,
+    "savingsInterest": 14500,
+    "fdInterest": 0,
+    "dividends": 0,
+    "stcg111A": 0,
+    "ltcg112A": 45000,
+    "totalTdsCredited": 12500
+  }
+}
