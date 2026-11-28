@@ -30,6 +30,7 @@ import type {
   CalculateResponse,
   DocumentParseResponse,
   ExtractedField,
+  KnowHowDocId,
   NavTab,
   SlabItem,
   TaxPayload,
@@ -37,6 +38,7 @@ import type {
 import { exportItrJsonApi, parseDocumentApi } from '../lib/api';
 import { CII_TABLE, formatMoney } from '../lib/format';
 import { CurrencyInput } from './CurrencyInput';
+import { DocumentKnowHowDrawer } from './DocumentKnowHowDrawer';
 import { Eli5Tooltip } from './Eli5Tooltip';
 
 interface GuidedWizardProps {
@@ -135,6 +137,14 @@ const PERSONAL_LOAN_OPTIONS: { id: 'none' | 'personal_spend' | 'home_renovation'
 
 const VALID_AYS: AssessmentYear[] = ['2026-27', '2025-26', '2024-25', '2027-28'];
 
+const STEP2_KNOWHOW_PILLS: { id: KnowHowDocId; label: string }[] = [
+  { id: 'ais', label: 'AIS / TIS (Insight)' },
+  { id: 'form26as', label: 'Form 26AS (TRACES)' },
+  { id: 'form16', label: 'Form 16 (Current / Ex-Employer)' },
+  { id: 'past_itr', label: 'Past ITR JSON' },
+  { id: 'broker_cg', label: 'Stock / RSU P&L' },
+];
+
 export const GuidedWizard: React.FC<GuidedWizardProps> = ({
   payload,
   onChangePayload,
@@ -152,6 +162,8 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
   const [docPassword, setDocPassword] = useState<string>('');
   const [showDocPassword, setShowDocPassword] = useState<boolean>(false);
   const [lastUploadedFile, setLastUploadedFile] = useState<File | undefined>(undefined);
+  const [knowHowOpen, setKnowHowOpen] = useState<boolean>(false);
+  const [knowHowDoc, setKnowHowDoc] = useState<KnowHowDocId>('ais');
   const [chosenRegimeOverride, setChosenRegimeOverride] = useState<'new' | 'old' | null>(null);
   const [exportingJson, setExportingJson] = useState<boolean>(false);
   const [jsonPreview, setJsonPreview] = useState<string | null>(null);
@@ -551,9 +563,46 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
                   onClick={() => onNavigateTab('portal-guide')}
                   className="rounded-full border border-emerald-300 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/50 px-3.5 py-1.5 text-xs font-semibold text-emerald-800 dark:text-emerald-300 hover:bg-emerald-100 transition-colors cursor-pointer"
                 >
-                  Where do I download AIS & 26AS on incometax.gov.in? →
+                  Full Portal Concierge →
                 </button>
               </div>
+
+              {/* Inline Quick-Help Know-How Pills */}
+              <div className="flex flex-wrap items-center gap-1.5 rounded-2xl border border-stone-200/90 dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-950/40 px-3.5 py-2.5">
+                <span className="text-xs font-bold text-stone-600 dark:text-slate-300 mr-1">
+                  ? How to get:
+                </span>
+                {STEP2_KNOWHOW_PILLS.map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => {
+                      if (knowHowOpen && knowHowDoc === pill.id) {
+                        setKnowHowOpen(false);
+                      } else {
+                        setKnowHowDoc(pill.id);
+                        setKnowHowOpen(true);
+                      }
+                    }}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold border transition-colors cursor-pointer ${
+                      knowHowOpen && knowHowDoc === pill.id
+                        ? 'border-emerald-600 bg-emerald-600 text-white'
+                        : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:border-emerald-500'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+
+              {knowHowOpen && (
+                <DocumentKnowHowDrawer
+                  activeDoc={knowHowDoc}
+                  assessmentYear={payload.assessment_year}
+                  onSelectDoc={setKnowHowDoc}
+                  onClose={() => setKnowHowOpen(false)}
+                />
+              )}
 
               {/* Document Unlock Password Bar (CBDT AES-256 AIS JSON & Encrypted PDFs) */}
               <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-950/60 p-4 space-y-2">

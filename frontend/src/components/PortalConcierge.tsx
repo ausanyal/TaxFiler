@@ -8,9 +8,10 @@ import {
   MousePointerClick,
   ShieldCheck,
 } from 'lucide-react';
-import type { NavTab, PortalGuide } from '../types/tax';
+import type { KnowHowDocId, NavTab, PortalGuide } from '../types/tax';
 import { fetchPortalGuidesApi } from '../lib/api';
 import { FALLBACK_PORTAL_GUIDES } from '../lib/fallbacks';
+import { DocumentKnowHowDrawer } from './DocumentKnowHowDrawer';
 
 interface PortalConciergeProps {
   onNavigateTab: (tab: NavTab) => void;
@@ -19,6 +20,8 @@ interface PortalConciergeProps {
 export const PortalConcierge: React.FC<PortalConciergeProps> = ({ onNavigateTab }) => {
   const [guides, setGuides] = useState<PortalGuide[]>(FALLBACK_PORTAL_GUIDES);
   const [activeId, setActiveId] = useState<string>(FALLBACK_PORTAL_GUIDES[0]?.id || 'ais_tis');
+  const [showHelper, setShowHelper] = useState<boolean>(false);
+  const [helperDoc, setHelperDoc] = useState<KnowHowDocId>('form26as');
 
   useEffect(() => {
     let cancelled = false;
@@ -54,17 +57,35 @@ export const PortalConcierge: React.FC<PortalConciergeProps> = ({ onNavigateTab 
             </p>
           </div>
 
-          <a
-            href="https://eportal.incometax.gov.in"
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-2 rounded-full bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950 px-5 py-2.5 text-xs font-bold shadow-sm shrink-0 hover:opacity-90 transition-opacity"
-          >
-            <span>Open Official e-Filing Portal</span>
-            <ExternalLink className="w-3.5 h-3.5" />
-          </a>
+          <div className="flex flex-wrap items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => setShowHelper((v) => !v)}
+              className="inline-flex items-center gap-2 rounded-full border border-emerald-500/60 bg-emerald-50 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300 px-4 py-2.5 text-xs font-bold cursor-pointer"
+            >
+              <span>{showHelper ? 'Hide Quick Acquisition Matrix' : '? Ex-Employer Form 16 & TRACES Quick Helper'}</span>
+            </button>
+            <a
+              href="https://eportal.incometax.gov.in"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-2 rounded-full bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950 px-5 py-2.5 text-xs font-bold shadow-sm hover:opacity-90 transition-opacity"
+            >
+              <span>Open Official e-Filing Portal</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
         </div>
       </div>
+
+      {showHelper && (
+        <DocumentKnowHowDrawer
+          activeDoc={helperDoc}
+          assessmentYear="2026-27"
+          onSelectDoc={setHelperDoc}
+          onClose={() => setShowHelper(false)}
+        />
+      )}
 
       {/* Main Split View: Left Guide List + Right Visual Step-by-Step Card */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

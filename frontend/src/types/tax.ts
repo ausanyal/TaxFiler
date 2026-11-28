@@ -9,6 +9,14 @@ export type NavTab =
   | 'notice-decoder'
   | 'copilot';
 
+export type KnowHowDocId =
+  | 'past_itr'
+  | 'ais'
+  | 'form26as'
+  | 'form16'
+  | 'broker_cg'
+  | 'intimation_143_1';
+
 export interface TaxpayerProfile {
   name: string;
   pan: string;
@@ -233,7 +241,9 @@ export interface DocumentParseResponse {
   is_encrypted?: boolean;
   assessment_year: string;
   extracted_fields: ExtractedField[];
-  mapped_tax_payload: Partial<TaxPayload>;
+  mapped_tax_payload: Partial<TaxPayload> & {
+    filed_itr?: Partial<AuditPayload['filed_itr']>;
+  };
   warnings: string[];
 }
 

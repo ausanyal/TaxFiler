@@ -215,8 +215,52 @@ def _extract_pdf_streams_stdlib(file_bytes: bytes) -> Tuple[str, List[str], bool
     return file_bytes.decode("utf-8", errors="ignore"), warnings, False, False
 
 
+def _build_pdf_password_candidates(
+    password: Optional[str] = None, pan_hint: Optional[str] = None
+) -> List[str]:
+    """Build candidate passwords so ONE `pan+DDMMYYYY` entry unlocks AIS, 143(1), 26AS (`DDMMYYYY`), and Form 16 PDFs."""
+    cands: List[str] = []
+
+    def _add(val: str) -> None:
+        if val not in cands:
+            cands.append(val)
+
+    if password:
+        raw = password
+        stripped = password.strip()
+        norm = re.sub(r"[\s/\-\.]", "", stripped)
+        for p in (raw, stripped, stripped.lower(), stripped.upper()):
+            if p:
+                _add(p)
+
+        m = re.fullmatch(r"([A-Za-z]{5}[0-9]{4}[A-Za-z])(\d{8})", norm)
+        if m:
+            pan10, dob8 = m.group(1), m.group(2)
+            pan_lower, pan_upper = pan10.lower(), pan10.upper()
+            for p in (
+                dob8,
+                pan_upper,
+                pan_lower,
+                f"{pan_lower}{dob8}",
+                f"{pan_upper}{dob8}",
+            ):
+                _add(p)
+        elif re.fullmatch(r"\d{8}", norm):
+            _add(norm)
+            if pan_hint and re.fullmatch(r"[A-Za-z]{5}[0-9]{4}[A-Za-z]", pan_hint.strip()):
+                ph_l = pan_hint.strip().lower()
+                ph_u = pan_hint.strip().upper()
+                _add(f"{ph_l}{norm}")
+                _add(f"{ph_u}{norm}")
+                _add(ph_u)
+                _add(ph_l)
+
+    _add("")
+    return cands
+
+
 def _extract_pdf_text_ex(
-    file_bytes: bytes, password: Optional[str] = None
+    file_bytes: bytes, password: Optional[str] = None, pan_hint: Optional[str] = None
 ) -> Tuple[str, List[str], bool, bool]:
     """Extract text from PDF bytes, returning (text, warnings, is_encrypted, is_locked_pdf)."""
     warnings: List[str] = []
@@ -230,12 +274,7 @@ def _extract_pdf_text_ex(
         is_enc = bool(reader.is_encrypted)
         if is_enc:
             unlocked = False
-            pw_cands: List[str] = []
-            if password:
-                for p in (password, password.strip(), password.strip().lower(), password.strip().upper()):
-                    if p not in pw_cands:
-                        pw_cands.append(p)
-            pw_cands.append("")
+            pw_cands = _build_pdf_password_candidates(password=password, pan_hint=pan_hint)
             for candidate in pw_cands:
                 try:
                     if reader.decrypt(candidate) > 0:
@@ -245,7 +284,7 @@ def _extract_pdf_text_ex(
                     continue
             if not unlocked:
                 warnings.append(
-                    "PDF is password-protected. Enter lowercase PAN + DDMMYYYY (e.g. abcde1234f15081995) for AIS/143(1), or DDMMYYYY for Form 26AS."
+                    "PDF is password-protected. Enter lowercase PAN + DDMMYYYY (e.g. abcde1234f15081995) — TaxFiler automatically tries DDMMYYYY for Form 26AS and PAN/DOB combos for Form 16!"
                 )
                 return "", warnings, True, True
 
@@ -307,7 +346,24 @@ def detect_document_type(
 
     if isinstance(raw_json, dict) and raw_json:
         keys_upper = {str(k).upper() for k in raw_json.keys()}
-        if "ITR" in keys_upper or any(k in keys_upper for k in ("ITR1", "ITR2", "ITR3", "ITR4", "FORM_ITR1", "PERSONALINFO")):
+        if "ITR" in keys_upper or any(
+            k in keys_upper
+            for k in (
+                "ITR1",
+                "ITR2",
+                "ITR3",
+                "ITR4",
+                "FORM_ITR1",
+                "FORM_ITR2",
+                "FORM_ITR3",
+                "FORM_ITR4",
+                "PERSONALINFO",
+                "PARTA_GEN1",
+                "PARTB-TI",
+                "PARTB_TI",
+                "PARTB_TTI",
+            )
+        ):
             return "itr_json"
         if str(raw_json.get("formType") or "").upper() == "AIS" or any(
             k in raw_json
@@ -334,7 +390,14 @@ def detect_document_type(
         return "notice"
     if "FORM NO. 16" in upper or "FORM 16" in upper or ("SECTION 17(1)" in upper and "SECTION 203" in upper):
         return "form16"
-    if "FORM 26AS" in upper or "SECTION 203AA" in upper or ("TRACES" in upper and ("PART A" in upper or "PART I" in upper)):
+    if (
+        "FORM 26AS" in upper
+        or "SECTION 203AA" in upper
+        or "ANNUAL TAX STATEMENT" in upper
+        or "TDS-CPC" in upper
+        or ("TRACES" in upper and ("PART A" in upper or "PART-A" in upper or "PART I" in upper))
+        or any(tok in upper for tok in ("^192^", "^194A^", "^194J^", "^194^", "^PART A", "^PART-A"))
+    ):
         return "form26as"
     if any(
         tok in upper
@@ -1283,35 +1346,114 @@ def _parse_form26as_text(text: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any
     sal_tds = 0.0
     prof_gross = 0.0
     fd_gross = 0.0
+    div_gross = 0.0
     other_tds = 0.0
+    tcs_total = 0.0
+    delimited_adv_tax = 0.0
+    delimited_sat_tax = 0.0
+    parsed_delimited_rows = 0
 
-    for line in text.splitlines():
-        u = line.upper()
-        if "TOTAL TDS" in u or "[RECONCILIATION" in u or "RECONCILIATION NOTE" in u:
-            break
-        if "192" in u or "194J" in u or "194A" in u or "194" in u:
-            amts = [
-                parse_indian_number(m.group(1))
-                for m in re.finditer(r"(?:Rs\.?|₹|INR)\s*([\d,]+(?:\.\d+)?)", line, re.IGNORECASE)
+    known_tds_secs = {
+        "192", "192A", "192B", "194", "194A", "194B", "194BB", "194C",
+        "194D", "194DA", "194H", "194I", "194IA", "194IB", "194J",
+        "194JA", "194JB", "194K", "194LA", "194LBB", "194N", "194O",
+        "194Q", "194R", "194S", "195", "206C", "206CA", "206CCA", "206CQ",
+    }
+
+    # 1) Support TRACES `.txt` (`^`, `\t`, or `|` delimited exports for > 1,500 entries)
+    for raw_line in text.splitlines():
+        line_s = raw_line.strip()
+        if not line_s:
+            continue
+        delim = "^" if "^" in line_s else ("\t" if "\t" in line_s else ("|" if line_s.count("|") >= 3 else None))
+        if not delim:
+            continue
+        cells = [c.strip() for c in line_s.split(delim)]
+        upper_line = line_s.upper()
+
+        # Check Challan / Part C rows (`100` Advance Tax, `300` Self-Assessment Tax)
+        if any(c in ("100", "300") or "ADVANCE TAX" in c.upper() or "SELF ASSESSMENT" in c.upper() for c in cells):
+            num_cells = [
+                parse_indian_number(c)
+                for c in cells
+                if re.fullmatch(r"[\d,]+(?:\.\d{1,2})", c) or (re.fullmatch(r"\d{4,}", c) and c not in ("100", "300"))
             ]
-            if not amts:
-                amts = [
-                    parse_indian_number(m.group(1))
-                    for m in re.finditer(r"\b(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?)\b", line)
-                ]
-            if len(amts) >= 2:
-                gross_val, tds_val = max(amts[0], amts[1]), min(amts[0], amts[1])
-                if "192" in u:
+            if num_cells:
+                challan_amt = num_cells[-1]
+                if "100" in cells or "ADVANCE" in upper_line:
+                    delimited_adv_tax += challan_amt
+                    parsed_delimited_rows += 1
+                elif "300" in cells or "SELF" in upper_line:
+                    delimited_sat_tax += challan_amt
+                    parsed_delimited_rows += 1
+            continue
+
+        sec_idx = -1
+        sec_code = ""
+        for idx, c in enumerate(cells):
+            norm_sec = re.sub(r"(?i)^(?:TDS[\-\s]*|TCS[\-\s]*|SEC(?:TION)?[\.\s]*)", "", c).strip().upper()
+            if norm_sec in known_tds_secs:
+                sec_idx = idx
+                sec_code = norm_sec
+                break
+
+        if sec_idx >= 0:
+            tail_nums: List[float] = []
+            for c in cells[sec_idx + 1 :]:
+                if not c or re.search(r"[A-Za-z]", c) or re.fullmatch(r"\d{2}[\-/]\d{2}[\-/]\d{4}", c):
+                    continue
+                if re.fullmatch(r"-?(?:\d+|\d{1,3}(?:,\d{2,3})+)(?:\.\d+)?", c):
+                    tail_nums.append(parse_indian_number(c))
+            if len(tail_nums) >= 2:
+                gross_val = tail_nums[0]
+                tds_val = tail_nums[-1]
+                parsed_delimited_rows += 1
+                if sec_code.startswith("206C"):
+                    tcs_total += tds_val
+                elif sec_code.startswith("192"):
                     sal_gross += gross_val
                     sal_tds += tds_val
-                elif "194J" in u:
+                elif sec_code.startswith("194J"):
                     prof_gross += gross_val
                     other_tds += tds_val
-                elif "194A" in u:
+                elif sec_code == "194A":
                     fd_gross += gross_val
+                    other_tds += tds_val
+                elif sec_code in ("194", "194K"):
+                    div_gross += gross_val
                     other_tds += tds_val
                 else:
                     other_tds += tds_val
+
+    # 2) Human-readable HTML / PDF table rows fallback
+    if parsed_delimited_rows == 0:
+        for line in text.splitlines():
+            u = line.upper()
+            if "TOTAL TDS" in u or "[RECONCILIATION" in u or "RECONCILIATION NOTE" in u:
+                break
+            if "192" in u or "194J" in u or "194A" in u or "194" in u:
+                amts = [
+                    parse_indian_number(m.group(1))
+                    for m in re.finditer(r"(?:Rs\.?|₹|INR)\s*([\d,]+(?:\.\d+)?)", line, re.IGNORECASE)
+                ]
+                if not amts:
+                    amts = [
+                        parse_indian_number(m.group(1))
+                        for m in re.finditer(r"\b(\d{1,3}(?:,\d{2,3})+(?:\.\d+)?)\b", line)
+                    ]
+                if len(amts) >= 2:
+                    gross_val, tds_val = max(amts[0], amts[1]), min(amts[0], amts[1])
+                    if "192" in u:
+                        sal_gross += gross_val
+                        sal_tds += tds_val
+                    elif "194J" in u:
+                        prof_gross += gross_val
+                        other_tds += tds_val
+                    elif "194A" in u:
+                        fd_gross += gross_val
+                        other_tds += tds_val
+                    else:
+                        other_tds += tds_val
 
     tot_tds, snip = _regex_amount(text, [
         r"Total\s*TDS\s*(?:Credited|Deposited)[^\d\n]{0,45}((?:Rs\.?|₹|INR)?\s*[\d,]+(?:\.\d+)?)",
@@ -1319,9 +1461,10 @@ def _parse_form26as_text(text: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any
     if tot_tds is not None and (sal_tds + other_tds) == 0:
         other_tds = tot_tds
 
-    adv_tax, adv_snip = _regex_amount(text, [
+    adv_tax_rx, adv_snip = _regex_amount(text, [
         r"Advance\s*Tax[^\d\n]{0,40}((?:Rs\.?|₹|INR)?\s*[\d,]+(?:\.\d+)?)",
     ])
+    adv_tax = delimited_adv_tax if delimited_adv_tax > 0 else adv_tax_rx
 
     mapped: Dict[str, Any] = {"country": "IN", "assessment_year": ay}
     if pan:
@@ -1329,13 +1472,20 @@ def _parse_form26as_text(text: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any
         fields.append({"field_key": "taxpayer_profile.pan", "label": "PAN", "value": pan, "confidence": 0.99, "source_snippet": f"PAN: {pan}"})
     if sal_gross > 0:
         mapped["salary"] = {"gross_salary": sal_gross}
-        fields.append({"field_key": "salary.gross_salary", "label": "Salary Credited (Sec 192)", "value": sal_gross, "confidence": 0.96, "source_snippet": f"Sec 192 Gross Paid: ₹{sal_gross:,.0f}"})
+        fields.append({"field_key": "salary.gross_salary", "label": "Salary Credited (Sec 192)", "value": sal_gross, "confidence": 0.98, "source_snippet": f"Sec 192 Gross Paid: ₹{sal_gross:,.0f}"})
     if prof_gross > 0:
         mapped["business_profession"] = {"sec_44ada_gross_receipts": prof_gross}
         fields.append({"field_key": "business_profession.sec_44ada_gross_receipts", "label": "Freelance/Professional Receipts (Sec 194J)", "value": prof_gross, "confidence": 0.98, "source_snippet": f"Sec 194J Gross Paid: ₹{prof_gross:,.0f}"})
+
+    other_26as: Dict[str, Any] = {}
     if fd_gross > 0:
-        mapped["other_income"] = {"fd_interest": fd_gross}
-        fields.append({"field_key": "other_income.fd_interest", "label": "Interest Credited (Sec 194A)", "value": fd_gross, "confidence": 0.97, "source_snippet": f"Sec 194A Credited: ₹{fd_gross:,.0f}"})
+        other_26as["fd_interest"] = fd_gross
+        fields.append({"field_key": "other_income.fd_interest", "label": "Interest Credited (Sec 194A)", "value": fd_gross, "confidence": 0.98, "source_snippet": f"Sec 194A Credited: ₹{fd_gross:,.0f}"})
+    if div_gross > 0:
+        other_26as["dividends"] = div_gross
+        fields.append({"field_key": "other_income.dividends", "label": "Dividends Credited (Sec 194)", "value": div_gross, "confidence": 0.98, "source_snippet": f"Sec 194 Dividends: ₹{div_gross:,.0f}"})
+    if other_26as:
+        mapped["other_income"] = other_26as
 
     taxes_paid: Dict[str, Any] = {}
     if sal_tds > 0:
@@ -1344,126 +1494,309 @@ def _parse_form26as_text(text: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any
     if other_tds > 0:
         taxes_paid["tds_other"] = other_tds
         fields.append({"field_key": "taxes_paid.tds_other", "label": "Non-Salary TDS (Form 26AS)", "value": other_tds, "confidence": 0.99, "source_snippet": snip or f"Non-Salary TDS: ₹{other_tds:,.0f}"})
+    if tcs_total > 0:
+        taxes_paid["tcs"] = tcs_total
+        fields.append({"field_key": "taxes_paid.tcs", "label": "TCS Credited (Form 26AS)", "value": tcs_total, "confidence": 0.99, "source_snippet": f"Sec 206C TCS: ₹{tcs_total:,.0f}"})
     if adv_tax:
         taxes_paid["advance_tax"] = adv_tax
-        fields.append({"field_key": "taxes_paid.advance_tax", "label": "Advance Tax Challans", "value": adv_tax, "confidence": 0.97, "source_snippet": adv_snip})
+        fields.append({"field_key": "taxes_paid.advance_tax", "label": "Advance Tax Challans (Form 26AS)", "value": adv_tax, "confidence": 0.98, "source_snippet": adv_snip or f"Advance Tax: ₹{adv_tax:,.0f}"})
+    if delimited_sat_tax > 0:
+        taxes_paid["self_assessment_tax"] = delimited_sat_tax
+        fields.append({"field_key": "taxes_paid.self_assessment_tax", "label": "Self-Assessment Tax (Form 26AS)", "value": delimited_sat_tax, "confidence": 0.98, "source_snippet": f"Self-Assessment Tax: ₹{delimited_sat_tax:,.0f}"})
     if taxes_paid:
         mapped["taxes_paid"] = taxes_paid
 
     return fields, mapped, ay
 
 
+def _first_nonzero(candidates: List[Any]) -> float:
+    for val in candidates:
+        if val is not None:
+            num = parse_indian_number(val)
+            if num != 0:
+                return num
+    return 0.0
+
+
 def _parse_itr_json(raw_json: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], Dict[str, Any], str]:
+    """Parse official Income Tax Portal ITR-1, ITR-2, ITR-3, and ITR-4 JSON (`<15-digit-ack>.json`)."""
     fields: List[Dict[str, Any]] = []
     root = raw_json.get("ITR", raw_json)
     form_key = next((k for k in ("ITR1", "ITR2", "ITR3", "ITR4") if k in root), None)
     body = root.get(form_key, root) if form_key else root
-    itr_name = form_key.replace("ITR", "ITR-") if form_key else str(body.get("itr_form", "ITR-1"))
 
     form_meta = (
-        body.get(f"Form_{form_key}")
+        (body.get(f"Form_{form_key}") if form_key else None)
         or body.get("Form_ITR1")
         or body.get("Form_ITR2")
+        or body.get("Form_ITR3")
         or body.get("Form_ITR4")
+        or body.get("Form_ITR")
         or {}
     )
+    raw_form_name = str(form_meta.get("FormName") or "").strip().upper()
+    if form_key:
+        itr_name = form_key.replace("ITR", "ITR-")
+    elif raw_form_name in ("ITR1", "ITR2", "ITR3", "ITR4"):
+        itr_name = raw_form_name.replace("ITR", "ITR-")
+    elif raw_form_name.startswith("ITR-"):
+        itr_name = raw_form_name
+    elif "PartA_GEN1" in body or "PartB-TI" in body or "PartB_TI" in body:
+        itr_name = "ITR-2"
+    else:
+        itr_name = str(body.get("itr_form", "ITR-1"))
+
+    part_a_gen1 = body.get("PartA_GEN1") if isinstance(body.get("PartA_GEN1"), dict) else {}
+    personal = body.get("PersonalInfo") or part_a_gen1.get("PersonalInfo") or {}
+    filing_status = body.get("FilingStatus") or part_a_gen1.get("FilingStatus") or {}
+
     ay_raw = str(
         form_meta.get("AssessmentYearDisplay")
         or form_meta.get("AssessmentYear")
+        or filing_status.get("AssessmentYear")
         or body.get("assessment_year")
         or "2025-26"
-    )
+    ).strip()
     if re.fullmatch(r"20\d{2}", ay_raw):
         yr = int(ay_raw)
         ay = f"{yr}-{str(yr + 1)[2:]}"
     elif re.fullmatch(r"20\d{4}", ay_raw):
         ay = f"{ay_raw[:4]}-{ay_raw[4:]}"
     else:
-        ay = ay_raw
+        ay = _extract_ay(f"Assessment Year: {ay_raw}", "2025-26")
 
-    personal = body.get("PersonalInfo") or {}
-    pan = str(personal.get("PAN") or body.get("pan") or "ABCDE1234F")
-    filing_status = body.get("FilingStatus") or {}
-    opt_out = str(
+    pan = str(personal.get("PAN") or body.get("pan") or "ABCDE1234F").strip().upper()
+    assessee_name_obj = personal.get("AssesseeName") if isinstance(personal.get("AssesseeName"), dict) else {}
+    full_name = " ".join(
+        str(assessee_name_obj.get(k) or "").strip()
+        for k in ("FirstName", "MiddleName", "SurNameOrOrgName")
+        if assessee_name_obj.get(k)
+    ).strip()
+
+    opt_out_raw = (
         filing_status.get("OptOutNewTaxRegime")
-        or filing_status.get("OptOutNewTaxRegime_115BAC")
-        or ("N" if str(filing_status.get("NewTaxRegime", "")).upper() == "Y" else "N")
-    ).upper()
-    regime = "old" if opt_out in ("Y", "YES", "OLD") else "new"
+        if filing_status.get("OptOutNewTaxRegime") is not None
+        else (
+            filing_status.get("OptOutNewTaxRegime_115BAC")
+            if filing_status.get("OptOutNewTaxRegime_115BAC") is not None
+            else filing_status.get("OptOutNewTaxRegimeUs115BAC")
+        )
+    )
+    new_reg_raw = filing_status.get("NewTaxRegime") or filing_status.get("OptNewTaxRegime")
+    if opt_out_raw is not None:
+        opt_out = str(opt_out_raw).strip().upper()
+        regime = "old" if opt_out in ("Y", "YES", "OLD", "1", "TRUE") else "new"
+    elif new_reg_raw is not None:
+        nr_s = str(new_reg_raw).strip().upper()
+        regime = "new" if nr_s in ("Y", "YES", "NEW", "1", "TRUE") else "old"
+        opt_out = "N" if regime == "new" else "Y"
+    else:
+        opt_out = "N"
+        regime = "new"
 
     inc_ded = (
         body.get("ITR1_IncomeDeductions")
         or body.get("PartB-TI")
+        or body.get("PartB_TI")
         or body.get("ITR4_IncomeDeductions")
+        or body.get("IncomeDeductions")
         or body.get("income_deductions")
         or {}
     )
-    gross_sal = parse_indian_number(
-        inc_ded.get("GrossSalary")
-        or (body.get("ScheduleS") or {}).get("TotalGrossSalary")
-        or inc_ded.get("IncomeFromSal")
-        or 0
+    sched_s = body.get("ScheduleS") if isinstance(body.get("ScheduleS"), dict) else {}
+    sched_os = body.get("ScheduleOS") if isinstance(body.get("ScheduleOS"), dict) else {}
+    sched_cg = (
+        body.get("ScheduleCGFor23")
+        if isinstance(body.get("ScheduleCGFor23"), dict)
+        else (body.get("ScheduleCG") if isinstance(body.get("ScheduleCG"), dict) else {})
     )
-    oth_src = parse_indian_number(inc_ded.get("IncomeOthSrc") or 0)
-    via = inc_ded.get("UsrDeductUndChapVIA") or inc_ded.get("DeductUndChapVIA") or {}
-    sec80c = parse_indian_number(via.get("Section80C") or 0)
-    sec80d = parse_indian_number(via.get("Section80D") or 0)
-    sec80ccd2 = parse_indian_number(via.get("Section80CCD2") or via.get("Section80CCD_2") or 0)
-    sec80tta = parse_indian_number(via.get("Section80TTA") or via.get("Section80TTB") or 0)
+    sched_via = body.get("ScheduleVIA") if isinstance(body.get("ScheduleVIA"), dict) else {}
 
-    tax_comp = body.get("ITR1_TaxComputation") or body.get("PartB_TTI") or {}
-    tax_liab = parse_indian_number(
-        tax_comp.get("GrossTaxLiabilityRounded")
-        or tax_comp.get("NetTaxLiability")
-        or tax_comp.get("GrossTaxLiability")
-        or tax_comp.get("TotalTaxPayable")
-        or 0
+    gross_sal = _first_nonzero([
+        inc_ded.get("GrossSalary"),
+        sched_s.get("TotalGrossSalary"),
+        sched_s.get("TotIncUnderHeadSalaries"),
+        inc_ded.get("Salaries"),
+        inc_ded.get("IncomeFromSal"),
+    ])
+
+    inc_from_os = inc_ded.get("IncFromOS") if isinstance(inc_ded.get("IncFromOS"), dict) else {}
+    oth_src = _first_nonzero([
+        inc_ded.get("IncomeOthSrc"),
+        inc_from_os.get("TotOthSrcNoRaceHorse"),
+        inc_from_os.get("IncOfOthSrc"),
+        sched_os.get("TotOthSrcNoRaceHorse"),
+        sched_os.get("IncChargeable"),
+    ])
+
+    cg_in_ti = inc_ded.get("CapGain") if isinstance(inc_ded.get("CapGain"), dict) else {}
+    cap_gains = _first_nonzero([
+        inc_ded.get("TotalCapGains"),
+        cg_in_ti.get("TotalCapGains"),
+        sched_cg.get("TotScheduleCGFor23"),
+        sched_cg.get("TotScheduleCG"),
+        sched_cg.get("SumOfCGIncm"),
+    ])
+
+    via_sources: List[Dict[str, Any]] = [
+        d
+        for d in (
+            inc_ded.get("DeductUndChapVIA"),
+            inc_ded.get("UsrDeductUndChapVIA"),
+            sched_via.get("DeductUndChapVIA"),
+            sched_via.get("UsrDeductUndChapVIA"),
+        )
+        if isinstance(d, dict)
+    ]
+
+    def _via_pick(*keys: str) -> float:
+        for src in via_sources:
+            for k in keys:
+                if src.get(k) is not None:
+                    v = parse_indian_number(src.get(k))
+                    if v > 0:
+                        return v
+        return 0.0
+
+    sec80c = _via_pick("Section80C")
+    sec80d = _via_pick("Section80D")
+    sec80ccd1b = _via_pick("Section80CCD1B", "Section80CCD_1B")
+    sec80ccd2 = _via_pick("Section80CCDEmployer", "Section80CCD2", "Section80CCD_2")
+    sec80tta = _via_pick("Section80TTA", "Section80TTB")
+    sec80e = _via_pick("Section80E")
+
+    tax_comp_outer = (
+        body.get("ITR1_TaxComputation")
+        or body.get("ITR4_TaxComputation")
+        or body.get("PartB_TTI")
+        or body.get("PartB-TTI")
+        or body.get("TaxComputation")
+        or {}
     )
-    taxes_paid_obj = (body.get("TaxPaid") or {}).get("TaxesPaid") or {}
-    tds_claimed = parse_indian_number(taxes_paid_obj.get("TDS") or taxes_paid_obj.get("TotalTaxesPaid") or 0)
-    refund_claimed = parse_indian_number((body.get("Refund") or {}).get("RefundDue") or 0)
+    comp_liab = (
+        tax_comp_outer.get("ComputationOfTaxLiability")
+        if isinstance(tax_comp_outer.get("ComputationOfTaxLiability"), dict)
+        else tax_comp_outer
+    )
+    tax_on_ti_obj = (
+        comp_liab.get("TaxPayableOnTI")
+        if isinstance(comp_liab.get("TaxPayableOnTI"), dict)
+        else {}
+    )
+    tax_liab = _first_nonzero([
+        comp_liab.get("GrossTaxLiabilityRounded"),
+        comp_liab.get("AggregateTaxInterestLiability"),
+        comp_liab.get("NetTaxLiability"),
+        comp_liab.get("GrossTaxLiability"),
+        tax_on_ti_obj.get("TaxPayableOnTotInc"),
+        comp_liab.get("TotalTaxPayable"),
+    ])
+
+    tp_container = (
+        body.get("TaxPaid")
+        if isinstance(body.get("TaxPaid"), dict)
+        else (tax_comp_outer.get("TaxPaid") if isinstance(tax_comp_outer.get("TaxPaid"), dict) else {})
+    )
+    taxes_paid_obj = (
+        tp_container.get("TaxesPaid")
+        if isinstance(tp_container.get("TaxesPaid"), dict)
+        else tp_container
+    )
+    tds_only = parse_indian_number(taxes_paid_obj.get("TDS") or 0)
+    tcs_only = parse_indian_number(taxes_paid_obj.get("TCS") or 0)
+    adv_only = parse_indian_number(taxes_paid_obj.get("AdvanceTax") or 0)
+    sat_only = parse_indian_number(taxes_paid_obj.get("SelfAssessmentTax") or 0)
+    component_tax_paid = tds_only + tcs_only + adv_only + sat_only
+    tot_taxes_paid = parse_indian_number(taxes_paid_obj.get("TotalTaxesPaid") or 0) or component_tax_paid
+
+    ref_container = (
+        body.get("Refund")
+        if isinstance(body.get("Refund"), dict)
+        else (tax_comp_outer.get("Refund") if isinstance(tax_comp_outer.get("Refund"), dict) else {})
+    )
+    refund_claimed = parse_indian_number(
+        ref_container.get("RefundDue") or ref_container.get("RefundClaimed") or 0
+    )
 
     fields.extend([
         {"field_key": "itr_form", "label": "Filed ITR Form", "value": itr_name, "confidence": 1.0, "source_snippet": f"Form: {itr_name}"},
         {"field_key": "regime_chosen", "label": "Regime Selected in Return", "value": regime, "confidence": 1.0, "source_snippet": f"OptOutNewTaxRegime: {opt_out} -> {regime.upper()}"},
         {"field_key": "salary.gross_salary", "label": "Reported Gross Salary", "value": gross_sal, "confidence": 1.0, "source_snippet": f"GrossSalary: ₹{gross_sal:,.0f}"},
-        {"field_key": "other_income.savings_interest", "label": "Reported Other Sources Income", "value": oth_src, "confidence": 1.0, "source_snippet": f"IncomeOthSrc: ₹{oth_src:,.0f}"},
+        {"field_key": "other_income.savings_interest", "label": "Reported Other Sources Income", "value": oth_src, "confidence": 1.0, "source_snippet": f"OtherSources: ₹{oth_src:,.0f}"},
+    ])
+    if cap_gains > 0:
+        fields.append({
+            "field_key": "reported_capital_gains",
+            "label": "Reported Capital Gains (Schedule CG / PartB-TI)",
+            "value": cap_gains,
+            "confidence": 1.0,
+            "source_snippet": f"TotalCapGains: ₹{cap_gains:,.0f}",
+        })
+    fields.extend([
         {"field_key": "deductions.sec_80c", "label": "Claimed Section 80C", "value": sec80c, "confidence": 1.0, "source_snippet": f"Section80C: ₹{sec80c:,.0f}"},
         {"field_key": "deductions.sec_80d_self", "label": "Claimed Section 80D", "value": sec80d, "confidence": 1.0, "source_snippet": f"Section80D: ₹{sec80d:,.0f}"},
-        {"field_key": "taxes_paid.tds_salary", "label": "Total Taxes / TDS Claimed", "value": tds_claimed, "confidence": 1.0, "source_snippet": f"TotalTaxesPaid: ₹{tds_claimed:,.0f}"},
+        {"field_key": "taxes_paid.tds_salary", "label": "Total Taxes / TDS Claimed", "value": tot_taxes_paid, "confidence": 1.0, "source_snippet": f"TotalTaxesPaid: ₹{tot_taxes_paid:,.0f}"},
         {"field_key": "tax_liability_filed", "label": "Gross Tax Liability Filed", "value": tax_liab, "confidence": 1.0, "source_snippet": f"GrossTaxLiability: ₹{tax_liab:,.0f}"},
     ])
+    if refund_claimed > 0:
+        fields.append({
+            "field_key": "refund_claimed",
+            "label": "Refund Claimed in Filed ITR",
+            "value": refund_claimed,
+            "confidence": 1.0,
+            "source_snippet": f"RefundDue: ₹{refund_claimed:,.0f}",
+        })
 
-    mapped = {
+    prof_out: Dict[str, Any] = {"pan": pan}
+    if full_name:
+        prof_out["name"] = full_name
+
+    mapped: Dict[str, Any] = {
         "country": "IN",
         "assessment_year": ay,
         "chosen_regime": regime,
-        "taxpayer_profile": {"pan": pan},
+        "taxpayer_profile": prof_out,
         "salary": {"gross_salary": gross_sal, "employer_nps_80ccd2": sec80ccd2},
         "other_income": {"savings_interest": oth_src},
         "deductions": {
             "sec_80c": sec80c,
             "sec_80d_self": sec80d,
+            "sec_80ccd_1b": sec80ccd1b,
             "sec_80ccd_2": sec80ccd2,
             "sec_80tta_ttb": sec80tta,
+            "sec_80e": sec80e,
         },
-        "taxes_paid": {"tds_salary": tds_claimed},
+        "taxes_paid": {
+            "tds_salary": tds_only or tot_taxes_paid,
+            "tcs": tcs_only,
+            "advance_tax": adv_only,
+            "self_assessment_tax": sat_only,
+        },
         "filed_itr": {
             "itr_form": itr_name,
             "regime_chosen": regime,
             "reported_gross_salary": gross_sal,
             "reported_other_income": oth_src,
+            "reported_capital_gains": cap_gains,
             "claimed_deductions": {
                 "sec_80c": sec80c,
                 "sec_80d_self": sec80d,
+                "sec_80d": sec80d,
+                "sec_80ccd_1b": sec80ccd1b,
                 "sec_80ccd_2": sec80ccd2,
                 "sec_80tta_ttb": sec80tta,
+                "sec_80tta": sec80tta,
+                "sec_80e": sec80e,
             },
-            "tax_paid_claimed": tds_claimed,
+            "tax_paid_claimed": tot_taxes_paid,
+            "tds_claimed": tds_only or tot_taxes_paid,
+            "self_assessment_tax_paid": sat_only,
             "tax_liability_filed": tax_liab,
             "refund_claimed": refund_claimed,
         },
     }
+    if cap_gains > 0:
+        mapped["capital_gains"] = {"ltcg_112a_post_jul23": cap_gains}
     return fields, mapped, ay
 
 
@@ -1707,7 +2040,9 @@ def parse_tax_document(
     if file_bytes is not None:
         if fname_lower.endswith(".pdf") or "pdf" in mime or file_bytes[:4] == b"%PDF":
             parser_used = "deterministic_pdf"
-            pdf_text, pdf_warns, pdf_enc, pdf_locked = _extract_pdf_text_ex(file_bytes, password=password)
+            pdf_text, pdf_warns, pdf_enc, pdf_locked = _extract_pdf_text_ex(
+                file_bytes, password=password, pan_hint=pan_hint
+            )
             text = pdf_text
             is_encrypted = pdf_enc
             warnings.extend(pdf_warns)

@@ -698,6 +698,221 @@ def test_e2e_encrypted_cbdt_ais_v15_to_calculate_and_audit():
     assert "no password" not in ais_blob.lower()
 
 
+def test_e2e_official_itr2_encrypted_ais_and_traces_26as_audit_reconciliation():
+    """Verify Slots 1–3 real-world audit (without Form 16): Official ITR-2 JSON + Encrypted AIS v15 + TRACES 26AS .txt."""
+    # 1. Slot 1: Official CBDT ITR-2 JSON (<15-digit-ack>.json) with PartA_GEN1 + PartB-TI + PartB_TTI
+    official_itr2 = {
+        "ITR": {
+            "ITR2": {
+                "Form_ITR2": {"FormName": "ITR-2", "AssessmentYear": "2025", "SchemaVer": "Ver1.0"},
+                "PartA_GEN1": {
+                    "PersonalInfo": {
+                        "AssesseeName": {"FirstName": "Aarav", "SurNameOrOrgName": "Sharma"},
+                        "PAN": "ABCDE1234F",
+                    },
+                    "FilingStatus": {"ReturnFileSec": 11, "OptOutNewTaxRegime": "N"},
+                },
+                "ScheduleS": {"TotalGrossSalary": 2_400_000, "TotIncUnderHeadSalaries": 2_325_000},
+                "PartB-TI": {
+                    "Salaries": 2_325_000,
+                    "IncFromOS": {"TotOthSrcNoRaceHorse": 15_000},  # Omitted ₹55k FD + ₹35k Dividend!
+                    "CapGain": {"TotalCapGains": 140_000},
+                    "GrossTotalIncome": 2_480_000,
+                    "TotalIncome": 2_480_000,
+                },
+                "ScheduleVIA": {
+                    "UsrDeductUndChapVIA": {
+                        "Section80C": 150_000,
+                        "Section80D": 25_000,
+                        "Section80CCD1B": 50_000,
+                        "Section80CCDEmployer": 0,
+                    }
+                },
+                "PartB_TTI": {
+                    "ComputationOfTaxLiability": {
+                        "TaxPayableOnTI": {"TaxPayableOnTotInc": 362_500},
+                        "GrossTaxLiability": 377_000,
+                        "AggregateTaxInterestLiability": 377_000,
+                    },
+                    "TaxPaid": {
+                        "TaxesPaid": {
+                            "TDS": 410_000,  # Claimed only salary TDS; missed 194A/194 TDS & Advance Tax!
+                            "TCS": 0,
+                            "AdvanceTax": 0,
+                            "SelfAssessmentTax": 0,
+                            "TotalTaxesPaid": 410_000,
+                        }
+                    },
+                    "Refund": {"RefundDue": 33_000},
+                },
+            }
+        }
+    }
+    r_slot1 = client.post(
+        "/api/documents/parse",
+        files={"file": ("659590000123456.json", json.dumps(official_itr2).encode("utf-8"), "application/json")},
+    ).json()
+    assert r_slot1["detected_doc_type"] == "itr_json"
+    assert r_slot1["assessment_year"] == "2025-26"
+    fi = r_slot1["mapped_tax_payload"]["filed_itr"]
+    assert fi["itr_form"] == "ITR-2"
+    assert fi["regime_chosen"] == "new"
+    assert fi["reported_gross_salary"] == 2_400_000
+    assert fi["reported_other_income"] == 15_000
+    assert fi["reported_capital_gains"] == 140_000
+    assert fi["claimed_deductions"]["sec_80c"] == 150_000
+    assert fi["claimed_deductions"]["sec_80ccd_1b"] == 50_000
+    assert fi["tax_liability_filed"] == 377_000
+    assert fi["tax_paid_claimed"] == 410_000
+    assert fi["refund_claimed"] == 33_000
+
+    # 2. Slot 2: Encrypted CBDT AIS v15.0.0 (FY 2024-25 -> AY 2025-26) with SFT amtPaid & SFT-18(Pur) purchase guard
+    ais_fy2425 = {
+        "jsonVersion": "15.0.0",
+        "header": {"columnLabel": ["Financial Year"], "columnData": ["2024-25"]},
+        "partA": {
+            "columnLabel": ["Permanent Account Number (PAN)", "Name of Assessee", "Date of Birth"],
+            "columnData": ["ABCDE1234F", "Aarav Sharma", "15/08/1995"],
+        },
+        "partB": {
+            "sections": [
+                {
+                    "sectionKey": "tdsTcs",
+                    "data": [
+                        {
+                            "l2": {
+                                "columnLabel": ["Information Code", "Information Description", "Derived Amount"],
+                                "columnData": [["TDS-192", "Salary received (Section 192)", "24,00,000"]],
+                            },
+                            "l1": {
+                                "columnLabel": [
+                                    {"field": "amtPaid", "name": "Amount"},
+                                    {"field": "amountDeducted", "name": "TDS"},
+                                    {"field": "status", "name": "Status"},
+                                ],
+                                "columnData": [["24,00,000", "4,10,000", "Active"]],
+                            },
+                        },
+                        {
+                            "l2": {
+                                "columnLabel": ["Information Code", "Information Description", "Derived Amount"],
+                                "columnData": [["TDS-194A", "FD Interest", "55,000"]],
+                            },
+                            "l1": {
+                                "columnLabel": [
+                                    {"field": "amtPaid", "name": "Amount"},
+                                    {"field": "amountDeducted", "name": "TDS"},
+                                    {"field": "status", "name": "Status"},
+                                ],
+                                "columnData": [["55,000", "5,500", "Active"]],
+                            },
+                        },
+                    ],
+                },
+                {
+                    "sectionKey": "sft",
+                    "data": [
+                        {
+                            "l2": {
+                                "columnLabel": ["Information Code", "Information Description", "Information Category Code", "Derived Amount"],
+                                "columnData": [["SFT-016(SB)", "Savings Bank Interest", "INS", "15,000"]],
+                            },
+                            "l1": {
+                                "columnLabel": [{"field": "amtPaid", "name": "Amount"}, {"field": "status", "name": "Status"}],
+                                "columnData": [["15,000", "Active"]],
+                            },
+                        },
+                        {
+                            "l2": {
+                                "columnLabel": ["Information Code", "Information Description", "Information Category Code", "Derived Amount"],
+                                "columnData": [["SFT-015", "Dividend RTA", "DIV", "35,000"]],
+                            },
+                            "l1": {
+                                "columnLabel": [{"field": "amtPaid", "name": "Amount"}, {"field": "status", "name": "Status"}],
+                                "columnData": [["35,000", "Active"]],
+                            },
+                        },
+                        {
+                            "l2": {
+                                "columnLabel": ["Information Code", "Information Description", "Information Category Code", "Derived Amount"],
+                                "columnData": [["SFT-18(Pur)", "Purchase of Mutual Fund Units", "PMF", "5,00,000"]],
+                            },
+                            "l1": {
+                                "columnLabel": [{"field": "amtPaid", "name": "Purchase"}, {"field": "status", "name": "Status"}],
+                                "columnData": [["5,00,000", "Active"]],  # Purchase-only -> MUST NOT become capital gains!
+                            },
+                        },
+                    ],
+                },
+            ]
+        },
+    }
+    enc_ais_2425 = _encrypt_cbdt_ais_v15_fixture(ais_fy2425, "ABCDE1234F", "15081995")
+    r_slot2 = client.post(
+        "/api/documents/parse",
+        files={"file": ("AIS_2024-25.json", enc_ais_2425.encode("utf-8"), "application/json")},
+        data={"password": "abcde1234f15081995"},
+    ).json()
+    assert r_slot2["requires_password"] is False
+    mp2 = r_slot2["mapped_tax_payload"]
+    assert mp2["other_income"]["savings_interest"] == 15_000
+    assert mp2["other_income"]["fd_interest"] == 55_000
+    assert mp2["other_income"]["dividends"] == 35_000
+    assert "capital_gains" not in mp2 or (
+        mp2["capital_gains"].get("stcg_111a_post_jul23", 0) == 0
+        and mp2["capital_gains"].get("ltcg_112a_post_jul23", 0) == 0
+    )
+
+    # 3. Slot 3: Large TRACES .txt Form 26AS export (>1,500 entries caret-delimited format)
+    traces_txt = (
+        "Form 26AS - Annual Tax Statement under Section 203AA\n"
+        "Assessment Year: 2025-26^PAN: ABCDE1234F^Name: AARAV SHARMA\n"
+        "PART A - Details of Tax Deducted at Source\n"
+        "1^ACME TECH INDIA^BLRA12345C^192^2400000.00^410000.00^410000.00\n"
+        "2^HDFC BANK LTD^MUMB99887D^194A^55000.00^5500.00^5500.00\n"
+        "3^INFOSYS LTD^BLRI44556E^194^35000.00^3500.00^3500.00\n"
+        "PART C - Details of Tax Paid (Other than TDS or TCS)\n"
+        "1^0510029^100^15/12/2024^15000.00\n"
+    )
+    r_slot3 = client.post(
+        "/api/documents/parse",
+        files={"file": ("ABCDE1234F_2025-26_26AS.txt", traces_txt.encode("utf-8"), "text/plain")},
+    ).json()
+    assert r_slot3["detected_doc_type"] == "form26as"
+    tp3 = r_slot3["mapped_tax_payload"]["taxes_paid"]
+    assert tp3["tds_salary"] == 410_000
+    assert tp3["tds_other"] == 9_000
+    assert tp3["advance_tax"] == 15_000
+
+    # 4. Run full Slots 1–3 Audit (without Form 16!)
+    total_26as_taxes = tp3["tds_salary"] + tp3["tds_other"] + tp3["advance_tax"]
+    aud = client.post(
+        "/api/audit",
+        json={
+            "country": "IN",
+            "assessment_year": "2025-26",
+            "filed_itr": fi,
+            "actual_truth_or_ais": {
+                "form16_gross_salary": mp2["salary"]["gross_salary"],
+                "ais_savings_interest": mp2["other_income"]["savings_interest"],
+                "ais_fd_interest": mp2["other_income"]["fd_interest"],
+                "ais_dividends": mp2["other_income"]["dividends"],
+                "ais_capital_gains": fi["reported_capital_gains"],
+                "form26as_total_tds": total_26as_taxes,
+            },
+        },
+    ).json()
+    assert aud["financial_impact"]["underreported_income_total"] == 90_000  # ₹55k FD + ₹35k Dividend
+    assert aud["financial_impact"]["unclaimed_tds"] == 24_000               # ₹9k 194A/194 TDS + ₹15k Advance Tax
+
+    # 5. Verify enriched Form 26AS, Form 16 & Past ITR guides in /api/portal-guides
+    guides_by_id = {g["id"]: json.dumps(g) for g in client.get("/api/portal-guides").json()["guides"]}
+    assert "1,500" in guides_by_id["form_26as"]
+    assert "DDMMYYYY" in guides_by_id["form_26as"]
+    assert "203" in guides_by_id["form_16_and_broker_cg"]
+    assert "659590000123456.json" in guides_by_id["past_filed_itr"]
+
+
 class TestE2EIntegrationSuite(unittest.TestCase):
     """Unittest wrapper so `python3 -m unittest` runs all E2E functions alongside `pytest`."""
 
@@ -712,6 +927,7 @@ class TestE2EIntegrationSuite(unittest.TestCase):
         test_e2e_live_http_spa_and_api_server()
         test_e2e_simultaneous_rent_homeloan_80gg_and_all_loans()
         test_e2e_encrypted_cbdt_ais_v15_to_calculate_and_audit()
+        test_e2e_official_itr2_encrypted_ais_and_traces_26as_audit_reconciliation()
 
 
 if __name__ == "__main__":

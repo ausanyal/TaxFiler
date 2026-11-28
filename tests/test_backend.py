@@ -526,6 +526,9 @@ class BackendApiTestSuite(unittest.TestCase):
     def test_15_encrypted_cbdt_ais_v15_decryption_and_schema(self) -> None:
         test_encrypted_cbdt_ais_v15_decryption_and_schema()
 
+    def test_16_official_itr2_json_smart_26as_pdf_password_and_traces_txt(self) -> None:
+        test_official_itr2_json_smart_26as_pdf_password_and_traces_txt()
+
 
 def test_simultaneous_hra_homeloan_and_all_loan_shields() -> None:
     # 1) Simultaneous Rent (HRA u/s 10(13A)) + Self-Occupied Home Loan (Sec 24b) + Pre-Construction + Loans (80E, 80EEB, 80EEA, Renovation)
@@ -984,6 +987,200 @@ def test_encrypted_cbdt_ais_v15_decryption_and_schema() -> None:
     assert r_ais_pdf_txt.json()["mapped_tax_payload"]["salary"]["gross_salary"] == 33817047
     assert r_ais_pdf_txt.json()["mapped_tax_payload"]["other_income"]["dividends"] == 125000
     assert r_ais_pdf_txt.json()["mapped_tax_payload"]["other_income"]["savings_interest"] == 28450
+
+
+def test_official_itr2_json_smart_26as_pdf_password_and_traces_txt() -> None:
+    import sys
+    import types
+    from backend.services.document_scanner import _build_pdf_password_candidates
+
+    # 1) Official CBDT ITR-2 JSON (`659590000123456.json`) with PartA_GEN1, PartB-TI, ScheduleS, ScheduleCGFor23, ScheduleVIA & PartB_TTI
+    official_itr2 = {
+        "ITR": {
+            "ITR2": {
+                "Form_ITR2": {
+                    "FormName": "ITR-2",
+                    "AssessmentYear": "2025",
+                },
+                "PartA_GEN1": {
+                    "PersonalInfo": {
+                        "AssesseeName": {"FirstName": "AARAV", "SurNameOrOrgName": "SHARMA"},
+                        "PAN": "ABCDE1234F",
+                    },
+                    "FilingStatus": {
+                        "ReturnFileSec": 11,
+                        "OptOutNewTaxRegime": "Y",
+                    },
+                },
+                "ScheduleS": {
+                    "TotalGrossSalary": 2950000,
+                    "TotIncUnderHeadSalaries": 2900000,
+                },
+                "ScheduleCGFor23": {
+                    "TotScheduleCGFor23": 325000,
+                },
+                "ScheduleVIA": {
+                    "DeductUndChapVIA": {
+                        "Section80C": 150000,
+                        "Section80D": 50000,
+                        "Section80CCD1B": 50000,
+                        "Section80CCDEmployer": 140000,
+                        "Section80TTA": 10000,
+                    }
+                },
+                "PartB-TI": {
+                    "Salaries": 2900000,
+                    "IncFromOS": {"TotOthSrcNoRaceHorse": 64000},
+                    "CapGain": {"TotalCapGains": 325000},
+                    "TotalIncome": 2889000,
+                },
+                "PartB_TTI": {
+                    "ComputationOfTaxLiability": {
+                        "TaxPayableOnTI": {"TaxPayableOnTotInc": 612000},
+                        "GrossTaxLiability": 636480,
+                        "AggregateTaxInterestLiability": 636480,
+                    },
+                    "TaxPaid": {
+                        "TaxesPaid": {
+                            "TDS": 615000,
+                            "TCS": 0,
+                            "AdvanceTax": 35000,
+                            "SelfAssessmentTax": 0,
+                            "TotalTaxesPaid": 650000,
+                        }
+                    },
+                    "Refund": {
+                        "RefundDue": 13520,
+                    },
+                },
+            }
+        }
+    }
+
+    r_itr2 = client.post(
+        "/api/documents/parse",
+        files={
+            "file": (
+                "659590000123456.json",
+                json.dumps(official_itr2).encode("utf-8"),
+                "application/json",
+            )
+        },
+    )
+    assert r_itr2.status_code == 200
+    d_itr2 = r_itr2.json()
+    assert d_itr2["detected_doc_type"] == "itr_json"
+    assert d_itr2["assessment_year"] == "2025-26"
+    filed = d_itr2["mapped_tax_payload"]["filed_itr"]
+    assert filed["itr_form"] == "ITR-2"
+    assert filed["regime_chosen"] == "old"
+    assert filed["reported_gross_salary"] == 2950000
+    assert filed["reported_other_income"] == 64000
+    assert filed["reported_capital_gains"] == 325000
+    assert filed["claimed_deductions"]["sec_80c"] == 150000
+    assert filed["claimed_deductions"]["sec_80d"] == 50000
+    assert filed["claimed_deductions"]["sec_80ccd_1b"] == 50000
+    assert filed["claimed_deductions"]["sec_80ccd_2"] == 140000
+    assert filed["claimed_deductions"]["sec_80tta"] == 10000
+    assert filed["tax_liability_filed"] == 636480
+    assert filed["tax_paid_claimed"] == 650000
+    assert filed["tds_claimed"] == 615000
+    assert filed["refund_claimed"] == 13520
+
+    # 2) Smart Multi-Format PDF Password Auto-Derivation (`abcde1234f15081995` -> unlocks 8-digit `15081995` 26AS PDF!)
+    cands = _build_pdf_password_candidates("abcde1234f15081995")
+    assert "15081995" in cands
+    assert "ABCDE1234F" in cands
+    assert "abcde1234f" in cands
+    assert "ABCDE1234F15081995" in cands
+
+    cands_from_hint = _build_pdf_password_candidates("15081995", pan_hint="ABCDE1234F")
+    assert "abcde1234f15081995" in cands_from_hint
+    assert "ABCDE1234F15081995" in cands_from_hint
+
+    # Verify end-to-end encrypted 26AS PDF unlock when user enters `abcde1234f15081995`
+    class _FakePage:
+        def extract_text(self) -> str:
+            return (
+                "FORM 26AS - ANNUAL TAX STATEMENT UNDER SECTION 203AA\n"
+                "Assessment Year: 2025-26 | PAN: ABCDE1234F\n"
+                "1. ACME TECH INDIA | 192 | Rs. 29,50,000 | Rs. 6,15,000\n"
+            )
+
+    class _FakeEncrypted26ASPdfReader:
+        def __init__(self, _stream: object) -> None:
+            self.is_encrypted = True
+            self._unlocked = False
+            self.pages = [_FakePage()]
+
+        def decrypt(self, pw: str) -> int:
+            # TRACES Form 26AS PDF ONLY unlocks with 8-digit DDMMYYYY ("15081995")!
+            if pw == "15081995":
+                self._unlocked = True
+                return 1
+            return 0
+
+        def get_form_text_fields(self) -> dict:
+            return {}
+
+    fake_pypdf = types.ModuleType("pypdf")
+    fake_pypdf.PdfReader = _FakeEncrypted26ASPdfReader  # type: ignore[attr-defined]
+    prev_pypdf = sys.modules.get("pypdf")
+    sys.modules["pypdf"] = fake_pypdf
+    try:
+        r_26as_locked = client.post(
+            "/api/documents/parse",
+            files={"file": ("ABCDE1234F-2025.pdf", b"%PDF-1.4\n%locked", "application/pdf")},
+            data={"doc_type_hint": "form26as"},
+        )
+        assert r_26as_locked.status_code == 200
+        assert r_26as_locked.json()["requires_password"] is True
+
+        r_26as_unlocked = client.post(
+            "/api/documents/parse",
+            files={"file": ("ABCDE1234F-2025.pdf", b"%PDF-1.4\n%locked", "application/pdf")},
+            data={"password": "abcde1234f15081995"},
+        )
+        assert r_26as_unlocked.status_code == 200
+        d_26as_pdf = r_26as_unlocked.json()
+        assert d_26as_pdf["requires_password"] is False
+        assert d_26as_pdf["detected_doc_type"] == "form26as"
+        assert d_26as_pdf["mapped_tax_payload"]["taxes_paid"]["tds_salary"] == 615000
+    finally:
+        if prev_pypdf is None:
+            sys.modules.pop("pypdf", None)
+        else:
+            sys.modules["pypdf"] = prev_pypdf
+
+    # 3) TRACES `.txt` (`^`-delimited large > 1,500 entry export)
+    traces_txt = (
+        "28-Nov-2026^Annual Tax Statement under Section 203AA^Assessment Year: 2025-26^\n"
+        "PAN^ABCDE1234F^Name^AARAV SHARMA^\n"
+        "^PART A - Details of Tax Deducted at Source^\n"
+        "1^ACME TECH INDIA PVT LTD^BLRA12345E^2950000.00^615000.00^615000.00^\n"
+        "^1^192^31-Mar-2025^F^07-Apr-2025^2950000.00^615000.00^615000.00^\n"
+        "2^HDFC BANK LTD^MUMH00112C^52000.00^5200.00^5200.00^\n"
+        "^1^194A^31-Mar-2025^F^10-Apr-2025^52000.00^5200.00^5200.00^\n"
+        "3^INFOSYS LTD^BLRI99887D^60000.00^6000.00^6000.00^\n"
+        "^1^194^15-Nov-2024^F^05-Dec-2024^60000.00^6000.00^6000.00^\n"
+        "^PART C - Details of Tax Paid (Other than TDS or TCS)^\n"
+        "1^0510029^15-Dec-2024^04521^100^Advance Tax^35000.00^\n"
+    ).encode("utf-8")
+
+    r_traces_txt = client.post(
+        "/api/documents/parse",
+        files={"file": ("ABCDE1234F_26AS_2025_26.txt", traces_txt, "text/plain")},
+    )
+    assert r_traces_txt.status_code == 200
+    d_tr = r_traces_txt.json()
+    assert d_tr["detected_doc_type"] == "form26as"
+    assert d_tr["assessment_year"] == "2025-26"
+    assert d_tr["mapped_tax_payload"]["salary"]["gross_salary"] == 2950000
+    assert d_tr["mapped_tax_payload"]["other_income"]["fd_interest"] == 52000
+    assert d_tr["mapped_tax_payload"]["other_income"]["dividends"] == 60000
+    assert d_tr["mapped_tax_payload"]["taxes_paid"]["tds_salary"] == 615000
+    assert d_tr["mapped_tax_payload"]["taxes_paid"]["tds_other"] == 11200
+    assert d_tr["mapped_tax_payload"]["taxes_paid"]["advance_tax"] == 35000
 
 
 if __name__ == "__main__":

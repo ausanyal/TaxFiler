@@ -91,7 +91,23 @@ async def parse_document_endpoint(request: Request) -> Dict[str, Any]:
             raise HTTPException(status_code=400, detail="JSON body must be an object.")
 
         # Support direct official ITR/AIS JSON pasted at top level OR wrapped {raw_text, raw_json}
-        if any(k in body for k in ("ITR", "ITR1", "ITR2", "ITR4", "aisHeader", "tdsTcsInformation", "partA", "jsonVersion")):
+        if any(
+            k in body
+            for k in (
+                "ITR",
+                "ITR1",
+                "ITR2",
+                "ITR3",
+                "ITR4",
+                "PartA_GEN1",
+                "PartB-TI",
+                "PartB_TTI",
+                "aisHeader",
+                "tdsTcsInformation",
+                "partA",
+                "jsonVersion",
+            )
+        ):
             return parse_tax_document(raw_json=body, filename="direct_portal.json")
 
         raw_text = body.get("raw_text")
