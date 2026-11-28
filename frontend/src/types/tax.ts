@@ -229,6 +229,8 @@ export interface DocumentParseResponse {
   parser_used: string;
   ai_enhanced: boolean;
   overall_confidence: number;
+  requires_password?: boolean;
+  is_encrypted?: boolean;
   assessment_year: string;
   extracted_fields: ExtractedField[];
   mapped_tax_payload: Partial<TaxPayload>;

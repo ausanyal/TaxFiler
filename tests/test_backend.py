@@ -523,6 +523,9 @@ class BackendApiTestSuite(unittest.TestCase):
     def test_14_simultaneous_hra_homeloan_and_all_loan_shields(self) -> None:
         test_simultaneous_hra_homeloan_and_all_loan_shields()
 
+    def test_15_encrypted_cbdt_ais_v15_decryption_and_schema(self) -> None:
+        test_encrypted_cbdt_ais_v15_decryption_and_schema()
+
 
 def test_simultaneous_hra_homeloan_and_all_loan_shields() -> None:
     # 1) Simultaneous Rent (HRA u/s 10(13A)) + Self-Occupied Home Loan (Sec 24b) + Pre-Construction + Loans (80E, 80EEB, 80EEA, Renovation)
@@ -627,6 +630,360 @@ def test_simultaneous_hra_homeloan_and_all_loan_shields() -> None:
     )
     assert r_ask.status_code == 200
     assert "24(b)" in r_ask.json()["answer_markdown"] or "80EEB" in r_ask.json()["answer_markdown"]
+
+
+def _encrypt_synthetic_cbdt_ais_v15(payload: dict, pan: str, dob_ddmmyyyy: str) -> str:
+    """Encrypt synthetic CBDT AIS v15.0.0 JSON with exact CBDT AES-256-CBC + PBKDF2 format."""
+    import base64
+    import hashlib
+    import subprocess
+
+    iv = bytes.fromhex("00112233445566778899aabbccddeeff")
+    salt = bytes.fromhex("fedcba98765432100123456789abcdef")
+    passphrase = f"{pan.lower()}GQ39%*g{dob_ddmmyyyy}"
+    key = hashlib.pbkdf2_hmac("sha256", passphrase.encode("utf-8"), salt, 1000, 32)
+    plaintext = json.dumps(payload).encode("utf-8")
+
+    ciphertext: bytes
+    try:
+        from cryptography.hazmat.primitives import padding as sym_padding  # type: ignore
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes  # type: ignore
+
+        padder = sym_padding.PKCS7(128).padder()
+        padded = padder.update(plaintext) + padder.finalize()
+        encryptor = Cipher(algorithms.AES(key), modes.CBC(iv)).encryptor()
+        ciphertext = encryptor.update(padded) + encryptor.finalize()
+    except ImportError:
+        proc = subprocess.run(
+            ["openssl", "enc", "-e", "-aes-256-cbc", "-K", key.hex(), "-iv", iv.hex()],
+            input=plaintext,
+            capture_output=True,
+            check=True,
+        )
+        ciphertext = proc.stdout
+
+    return iv.hex() + salt.hex() + base64.b64encode(ciphertext).decode("ascii")
+
+
+def test_encrypted_cbdt_ais_v15_decryption_and_schema() -> None:
+    synthetic_ais_v15 = {
+        "jsonVersion": "15.0.0",
+        "metadata": {"utilityName": "AIS", "schemaVersion": "15.0.0"},
+        "header": {
+            "columnLabel": ["Financial Year"],
+            "columnData": ["2025-26"],
+        },
+        "partA": {
+            "columnLabel": [
+                "Permanent Account Number (PAN)",
+                "Aadhaar Number",
+                "Name of Assessee",
+                "Date of Birth",
+            ],
+            "columnData": [
+                "ABCDE1234F",
+                "XXXXXXXX9876",
+                "Aarav Sharma",
+                "15/08/1995",
+            ],
+        },
+        "partB": {
+            "sections": [
+                {
+                    "sectionKey": "tdsTcs",
+                    "data": [
+                        {
+                            "l2": {
+                                "columnLabel": [
+                                    "Information Category",
+                                    "Information Code",
+                                    "Information Description",
+                                    "Information Source",
+                                    "Count",
+                                    "Amount",
+                                    "Information Category Code",
+                                    "Derived Amount",
+                                    "Qualifies For",
+                                ],
+                                "columnData": [
+                                    [
+                                        "Salary",
+                                        "TDS-192",
+                                        "Salary received (Section 192)",
+                                        "ACME TECH INDIA PVT LTD",
+                                        2,
+                                        "28,00,000",
+                                        "SAL",
+                                        "28,00,000",
+                                        "Taxable",
+                                    ]
+                                ],
+                            },
+                            "l1": {
+                                "columnLabel": [
+                                    {"field": "amtPaid", "name": "Amount Paid/Credited", "infoCode": "TDS-192"},
+                                    {"field": "amountDeducted", "name": "Tax Deducted", "infoCode": "TDS-192"},
+                                    {"field": "status", "name": "Status", "infoCode": "TDS-192"},
+                                ],
+                                "columnData": [
+                                    ["28,00,000", "5,10,000", "Active"],
+                                    ["28,00,000", "5,10,000", "Duplicate"],  # Must be ignored!
+                                ],
+                            },
+                        },
+                        {
+                            "l2": {
+                                "columnLabel": [
+                                    "Information Category",
+                                    "Information Code",
+                                    "Information Description",
+                                    "Information Source",
+                                    "Count",
+                                    "Amount",
+                                    "Information Category Code",
+                                    "Derived Amount",
+                                    "Qualifies For",
+                                ],
+                                "columnData": [
+                                    ["Dividend", "TDS-194", "Dividend received", "INFOSYS LTD", 1, "60,000", "DIV", "60,000", "Taxable"]
+                                ],
+                            },
+                            "l1": {
+                                "columnLabel": [
+                                    {"field": "amtPaid", "name": "Amount Paid"},
+                                    {"field": "amountDeducted", "name": "Tax Deducted"},
+                                    {"field": "status", "name": "Status"},
+                                ],
+                                "columnData": [["60,000", "6,000", "Active"]],
+                            },
+                        },
+                        {
+                            "l2": {
+                                "columnLabel": [
+                                    "Information Category",
+                                    "Information Code",
+                                    "Information Description",
+                                    "Information Source",
+                                    "Count",
+                                    "Amount",
+                                    "Information Category Code",
+                                    "Derived Amount",
+                                    "Qualifies For",
+                                ],
+                                "columnData": [
+                                    ["Interest", "TDS-194A", "Term Deposit Interest", "HDFC BANK", 1, "50,000", "IND", "50,000", "Taxable"]
+                                ],
+                            },
+                            "l1": {
+                                "columnLabel": [
+                                    {"field": "amtPaid", "name": "Amount Paid"},
+                                    {"field": "amountDeducted", "name": "Tax Deducted"},
+                                    {"field": "status", "name": "Status"},
+                                ],
+                                "columnData": [["50,000", "5,000", "Active"]],
+                            },
+                        },
+                    ],
+                },
+                {
+                    "sectionKey": "other-info",
+                    "data": [
+                        {
+                            "l2": {
+                                "columnLabel": ["Information Code", "Information Description", "Derived Amount"],
+                                "columnData": [["TDS-Ann.II-SAL", "Annexure II Salary Breakup", "32,50,000"]],
+                            },
+                            "l1": {
+                                "columnLabel": [
+                                    {"field": "grossSalary", "name": "Gross Salary"},
+                                    {"field": "grossSalary171", "name": "Salary u/s 17(1)"},
+                                    {"field": "valueOfPerquisites172", "name": "Perquisites u/s 17(2)"},
+                                    {"field": "profitsInLieuOfSalary173", "name": "Profits u/s 17(3)"},
+                                    {"field": "status", "name": "Status"},
+                                ],
+                                "columnData": [
+                                    ["32,50,000", "26,00,000", "6,50,000", "0", "Active"],
+                                ],
+                            },
+                        }
+                    ],
+                },
+                {
+                    "sectionKey": "sft",
+                    "data": [
+                        {
+                            "l2": {
+                                "columnLabel": ["Information Code", "Information Description", "Information Category Code", "Derived Amount"],
+                                "columnData": [["SFT-016(SB)", "Savings Bank Interest", "INS", "18,500"]],
+                            },
+                            "l1": {
+                                "columnLabel": [{"field": "amtPaid", "name": "Amount"}, {"field": "status", "name": "Status"}],
+                                "columnData": [["18,500", "Active"], ["9,999", "Inactive"]],
+                            },
+                        },
+                        {
+                            "l2": {
+                                "columnLabel": ["Information Code", "Information Description", "Information Category Code", "Derived Amount"],
+                                "columnData": [["SFT-016(TD)", "Fixed Deposit Interest", "INS", "50,000"]],
+                            },
+                            "l1": {
+                                "columnLabel": [{"field": "amtPaid", "name": "Amount"}, {"field": "status", "name": "Status"}],
+                                "columnData": [["50,000", "Active"]],  # Must deduplicate with TDS-194A ₹50k -> ₹50k total!
+                            },
+                        },
+                        {
+                            "l2": {
+                                "columnLabel": ["Information Code", "Information Description", "Information Category Code", "Derived Amount"],
+                                "columnData": [["SFT-015", "Dividend Reported by RTA", "DIV", "75,000"]],
+                            },
+                            "l1": {
+                                "columnLabel": [{"field": "amtPaid", "name": "Amount"}, {"field": "status", "name": "Status"}],
+                                "columnData": [["75,000", "Active"]],  # Deduplicated max(60k TDS-194, 75k SFT-015) = 75,000!
+                            },
+                        },
+                        {
+                            "l2": {
+                                "columnLabel": ["Information Code", "Information Description", "Information Category Code", "Derived Amount"],
+                                "columnData": [["SFT-18(Pur)", "Purchase of Mutual Fund Units", "PMF", "12,00,000"]],
+                            },
+                            "l1": {
+                                "columnLabel": [{"field": "amtPaid", "name": "Purchase Amount"}, {"field": "status", "name": "Status"}],
+                                "columnData": [["12,00,000", "Active"]],  # Purchase-only (Pur / PMF) — must NOT be treated as CG sale!
+                            },
+                        },
+                        {
+                            "l2": {
+                                "columnLabel": ["Information Code", "Information Description", "Information Category Code", "Derived Amount"],
+                                "columnData": [["SFT-17-LES(M)", "Sale of Listed Equity Shares", "SOS", "4,40,000"]],
+                            },
+                            "l1": {
+                                "columnLabel": [
+                                    {"field": "salesConsideration", "name": "Sales Consideration"},
+                                    {"field": "costOfAcquisition", "name": "Cost of Acquisition"},
+                                    {"field": "fmvValue", "name": "FMV"},
+                                    {"field": "assetType", "name": "Asset Type"},
+                                    {"field": "securityClass", "name": "Security Class"},
+                                    {"field": "transferDate", "name": "Transfer Date"},
+                                    {"field": "status", "name": "Status"},
+                                ],
+                                "columnData": [
+                                    ["4,40,000", "3,50,000", "0", "Short term", "Equity", "18/11/2025", "Active"],
+                                ],
+                            },
+                        },
+                        {
+                            "l2": {
+                                "columnLabel": ["Information Code", "Information Description", "Information Category Code", "Derived Amount"],
+                                "columnData": [["SFT-18-EMF(M)", "Sale of Equity Mutual Fund Units", "SOS", "5,80,000"]],
+                            },
+                            "l1": {
+                                "columnLabel": [
+                                    {"field": "salesConsideration", "name": "Sales Consideration"},
+                                    {"field": "costOfAcquisition", "name": "Cost of Acquisition"},
+                                    {"field": "fmvValue", "name": "FMV"},
+                                    {"field": "assetType", "name": "Asset Type"},
+                                    {"field": "securityClass", "name": "Security Class"},
+                                    {"field": "transferDate", "name": "Transfer Date"},
+                                    {"field": "status", "name": "Status"},
+                                ],
+                                "columnData": [
+                                    # FMV ₹3,80,000 > Cost ₹3,20,000 -> gain = 5,80,000 - 3,80,000 = 2,00,000
+                                    ["5,80,000", "3,20,000", "3,80,000", "Long term", "Equity MF", "04/02/2026", "Active"],
+                                ],
+                            },
+                        },
+                    ],
+                },
+                {
+                    "sectionKey": "paymentOfTaxes",
+                    "data": [
+                        {
+                            "l1": {
+                                "columnLabel": [
+                                    {"field": "minorHead", "name": "Minor Head"},
+                                    {"field": "totalAmount", "name": "Total Tax Paid"},
+                                    {"field": "status", "name": "Status"},
+                                ],
+                                "columnData": [["Advance Tax (100)", "35,000", "Active"]],
+                            }
+                        }
+                    ],
+                },
+            ]
+        },
+    }
+
+    encrypted_blob = _encrypt_synthetic_cbdt_ais_v15(synthetic_ais_v15, "ABCDE1234F", "15081995")
+
+    # (a) Upload WITHOUT password -> requires_password == True, friendly message, zero crash
+    r_locked = client.post(
+        "/api/documents/parse",
+        files={"file": ("AIS_ABCDE1234F_2025-26.json", encrypted_blob.encode("utf-8"), "application/json")},
+    )
+    assert r_locked.status_code == 200
+    d_locked = r_locked.json()
+    assert d_locked["detected_doc_type"] == "ais"
+    assert d_locked["is_encrypted"] is True
+    assert d_locked["requires_password"] is True
+    assert d_locked["overall_confidence"] == 0.0
+    assert any("AES-256" in w for w in d_locked["warnings"])
+    assert not any("Invalid JSON syntax" in w for w in d_locked["warnings"])
+
+    # (b) Upload WITH uppercase password ("ABCDE1234F15081995") -> unlocks & extracts exact v15.0.0 fields!
+    r_unlocked = client.post(
+        "/api/documents/parse",
+        files={"file": ("AIS_ABCDE1234F_2025-26.json", encrypted_blob.encode("utf-8"), "application/json")},
+        data={"password": "ABCDE1234F15081995"},
+    )
+    assert r_unlocked.status_code == 200
+    d_un = r_unlocked.json()
+    assert d_un["detected_doc_type"] == "ais"
+    assert d_un["is_encrypted"] is True
+    assert d_un["requires_password"] is False
+    assert d_un["assessment_year"] == "2026-27"
+
+    mp = d_un["mapped_tax_payload"]
+    assert mp["taxpayer_profile"]["pan"] == "ABCDE1234F"
+    assert mp["taxpayer_profile"]["name"] == "Aarav Sharma"
+    assert mp["taxpayer_profile"]["age"] == 30
+    assert mp["salary"]["gross_salary"] == 3250000  # max(28L TDS-192, 32.5L Ann.II)
+    assert mp["salary"]["perquisites"] == 650000    # RSU perquisite u/s 17(2)
+    assert mp["other_income"]["dividends"] == 75000  # deduplicated max(60k TDS-194, 75k SFT-015)
+    assert mp["other_income"]["savings_interest"] == 18500  # Inactive ₹9,999 ignored
+    assert mp["other_income"]["fd_interest"] == 50000       # deduplicated TDS-194A & SFT-016(TD)
+    assert mp["capital_gains"]["stcg_111a_post_jul23"] == 90000
+    assert mp["capital_gains"]["ltcg_112a_post_jul23"] == 200000
+    assert mp["taxes_paid"]["tds_salary"] == 510000   # Duplicate ₹5.1L ignored
+    assert mp["taxes_paid"]["tds_other"] == 11000     # 6,000 + 5,000
+    assert mp["taxes_paid"]["advance_tax"] == 35000
+
+    # (c) Unlock via pan_hint + 8-digit DDMMYYYY password in JSON body
+    r_pan_hint = client.post(
+        "/api/documents/parse",
+        json={"raw_text": encrypted_blob, "password": "15081995", "pan_hint": "ABCDE1234F"},
+    )
+    assert r_pan_hint.status_code == 200
+    assert r_pan_hint.json()["requires_password"] is False
+    assert r_pan_hint.json()["mapped_tax_payload"]["salary"]["gross_salary"] == 3250000
+
+    # (d) Unlocked AIS PDF text with multi-crore Indian comma formatting (`3,38,17,047`)
+    r_ais_pdf_txt = client.post(
+        "/api/documents/parse",
+        json={
+            "raw_text": (
+                "Annual Information Statement (AIS) - Financial Year: 2025-26\n"
+                "PAN: ABCDE1234F\n"
+                "Salary received (Section 192): 3,38,17,047\n"
+                "Dividend received (Section 194): 1,25,000\n"
+                "SFT-016 (SB) Savings Bank Interest: 28,450\n"
+            ),
+            "filename": "AIS_2025_26.pdf",
+        },
+    )
+    assert r_ais_pdf_txt.status_code == 200
+    assert r_ais_pdf_txt.json()["mapped_tax_payload"]["salary"]["gross_salary"] == 33817047
+    assert r_ais_pdf_txt.json()["mapped_tax_payload"]["other_income"]["dividends"] == 125000
+    assert r_ais_pdf_txt.json()["mapped_tax_payload"]["other_income"]["savings_interest"] == 28450
 
 
 if __name__ == "__main__":

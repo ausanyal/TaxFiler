@@ -3,7 +3,7 @@
   "schema_version": "1.0.0",
   "portal_name": "Income Tax Department e-Filing Portal (India)",
   "portal_url": "https://eportal.incometax.gov.in",
-  "last_updated": "2026-11-27",
+  "last_updated": "2026-11-28",
   "prerequisites": [
     {
       "id": "pan_aadhaar_link",
@@ -18,10 +18,10 @@
   ],
   "password_cheat_sheet": [
     {
-      "document": "AIS & TIS PDF",
+      "document": "AIS / TIS PDF & AIS JSON (for AIS Utility)",
       "password_format": "lowercase PAN + DOB (DDMMYYYY)",
       "example": "abcde1234f15081995",
-      "notes": "All letters MUST be lowercase with zero spaces or hyphens. Note: AIS JSON files have NO password!"
+      "notes": "Unlocks BOTH the AIS/TIS PDF AND the CBDT AES-256 encrypted 'AIS - JSON (for AIS Utility)' inside TaxFiler! All PAN letters lowercase with zero spaces or hyphens (opening AIS.json in Notepad/VS Code looks like encrypted gibberish—that's normal!)."
     },
     {
       "document": "Form 26AS PDF (TRACES)",
@@ -52,71 +52,72 @@
     {
       "id": "ais_tis",
       "category": "download",
-      "title": "Download AIS & TIS (JSON & PDF)",
+      "title": "Download AIS & TIS (Encrypted AIS Utility JSON & PDF)",
       "short_title": "AIS & TIS Statement",
       "document_type": "ais",
       "difficulty": "Beginner",
       "estimated_minutes": 3,
-      "what_it_is": "The Annual Information Statement (AIS) and Taxpayer Information Summary (TIS) are the Income Tax Department's master ledger of EVERY rupee reported against your PAN—salary, bank savings & FD interest, dividends, mutual fund/stock sales, foreign remittances, and property purchases.",
+      "what_it_is": "The Annual Information Statement (AIS) and Taxpayer Information Summary (TIS) on the Compliance Portal (ais.insight.gov.in) are the Income Tax Department's master ledger of EVERY rupee reported against your PAN—salary, bank savings & FD interest, dividends, mutual fund/stock sales, foreign remittances, and property purchases.",
       "eli5": "Think of AIS as what the Tax Department already knows about your money before you even type a single number. If a bank paid you ₹12,000 in FD interest and you forget to mention it, AIS is how the tax computer catches the mismatch!",
-      "why_taxfiler_needs_it": "Uploading the AIS JSON lets TaxFiler auto-fill your interest, dividends, stock trades, and TDS with zero typing—and during a Past Return Audit, catches forgotten income before you get a tax notice.",
-      "recommended_format": "AIS JSON (for 1-click TaxFiler import) + TIS/AIS PDF (for human reading)",
-      "pdf_password_rule": "lowercase PAN + Date of Birth in DDMMYYYY (e.g., abcde1234f15081995). AIS JSON is unencrypted.",
-      "portal_navigation_path": "Login -> Services (or AIS top button) -> Proceed -> AIS Tab -> Select Financial Year -> Download -> AIS Utility JSON",
+      "why_taxfiler_needs_it": "Uploading the official 'AIS - JSON (for AIS Utility)' (or AIS PDF) lets TaxFiler natively decrypt and auto-fill your salary, interest, dividends, stock trades, and TDS with zero typing—and during a Past Return Audit, catches forgotten income before you get a tax notice.",
+      "recommended_format": "Annual Information Statement (AIS) - JSON (for AIS Utility) [CBDT AES-256 encrypted; natively unlocked by TaxFiler] + AIS PDF (for human reading)",
+      "pdf_password_rule": "lowercase PAN + Date of Birth in DDMMYYYY (e.g., abcde1234f15081995) — unlocks BOTH AIS/TIS PDF and CBDT AES-256 encrypted 'AIS - JSON (for AIS Utility)' in TaxFiler!",
+      "portal_navigation_path": "eportal.incometax.gov.in -> Top menu 'AIS' -> Proceed -> Compliance Portal (ais.insight.gov.in) -> 'AIS' tab -> Select F.Y. (e.g., F.Y. 2025-26) -> Click 'Annual Information Statement (AIS)' tile -> Click 'Download' button",
       "direct_url": "https://eportal.incometax.gov.in",
       "steps": [
         {
           "step_number": 1,
           "action": "Log in to the Income Tax e-Filing Portal",
           "ui_location": "https://eportal.incometax.gov.in -> Top-right 'Login' button",
-          "detail": "Enter your 10-character PAN as your User ID, click Continue, tick the secure access confirmation checkbox, and enter your password.",
-          "pro_tip": "Forgot your password? Click 'Forgot Password' -> 'OTP on mobile number registered with Aadhaar' to reset it in 60 seconds.",
+          "detail": "Enter your 10-character PAN (e.g., ABCDE1234F) as your User ID, click Continue, tick the secure access confirmation checkbox, and enter your portal password.",
+          "pro_tip": "Forgot your portal login password? Click 'Forgot Password' -> 'OTP on mobile number registered with Aadhaar' to reset it in 60 seconds.",
           "step": 1,
           "portal_path": "https://eportal.incometax.gov.in -> Top-right 'Login' button",
-          "tip": "Forgot your password? Click 'Forgot Password' -> 'OTP on mobile number registered with Aadhaar' to reset it in 60 seconds."
+          "tip": "Forgot your portal login password? Click 'Forgot Password' -> 'OTP on mobile number registered with Aadhaar' to reset it in 60 seconds."
         },
         {
           "step_number": 2,
-          "action": "Open the Annual Information Statement (AIS) Portal",
-          "ui_location": "Top Blue Navigation Bar -> 'AIS' (or 'Services' -> 'Annual Information Statement (AIS)')",
-          "detail": "A popup will ask if you want to be redirected to the Compliance Portal. Click 'Proceed' (make sure browser pop-ups aren't blocked).",
-          "pro_tip": "If nothing opens, look at the right side of your browser address bar and allow pop-ups from incometax.gov.in.",
+          "action": "Redirect to the Compliance Portal (ais.insight.gov.in)",
+          "ui_location": "eportal.incometax.gov.in -> Top menu 'AIS' -> Click 'Proceed'",
+          "detail": "Click 'AIS' in the top navigation bar (or 'Services' -> 'Annual Information Statement (AIS)'). Click 'Proceed' on the confirmation modal to open the official Insight Compliance Portal (`ais.insight.gov.in`) in a new tab.",
+          "pro_tip": "If nothing opens after clicking 'Proceed', look at the right side of your browser address bar and allow pop-ups from incometax.gov.in.",
           "step": 2,
-          "portal_path": "Top Blue Navigation Bar -> 'AIS' (or 'Services' -> 'Annual Information Statement (AIS)')",
-          "tip": "If nothing opens, look at the right side of your browser address bar and allow pop-ups from incometax.gov.in."
+          "portal_path": "eportal.incometax.gov.in -> Top menu 'AIS' -> Click 'Proceed'",
+          "tip": "If nothing opens after clicking 'Proceed', look at the right side of your browser address bar and allow pop-ups from incometax.gov.in."
         },
         {
           "step_number": 3,
-          "action": "Select the AIS Tab and Choose Financial Year",
-          "ui_location": "Top tabs -> 'AIS' -> Top-left 'F.Y.' dropdown",
-          "detail": "Switch from 'Instructions' to the 'AIS' tab. In the Financial Year dropdown, pick the year you earned the income (e.g., 'F.Y. 2025-26' when filing for Assessment Year 2026-27, or 'F.Y. 2024-25' if auditing last year's return).",
-          "pro_tip": "Remember: Financial Year (FY) is always 1 year behind Assessment Year (AY). FY 2025-26 = AY 2026-27!",
+          "action": "Open 'AIS' Tab, Select F.Y., and Click the 'Annual Information Statement (AIS)' Tile",
+          "ui_location": "Compliance Portal (ais.insight.gov.in) -> 'AIS' tab -> Select F.Y. (e.g., F.Y. 2025-26) -> Click 'Annual Information Statement (AIS)' tile",
+          "detail": "On `ais.insight.gov.in`, switch from 'Instructions' to the **'AIS'** tab, select the relevant Financial Year (e.g., **'F.Y. 2025-26'** when filing for AY 2026-27, or **'F.Y. 2024-25'** when auditing AY 2025-26), and click the **'Annual Information Statement (AIS)'** tile.",
+          "pro_tip": "Remember: Financial Year (FY) is always 1 year behind Assessment Year (AY). F.Y. 2025-26 = A.Y. 2026-27!",
           "step": 3,
-          "portal_path": "Top tabs -> 'AIS' -> Top-left 'F.Y.' dropdown",
-          "tip": "Remember: Financial Year (FY) is always 1 year behind Assessment Year (AY). FY 2025-26 = AY 2026-27!"
+          "portal_path": "Compliance Portal (ais.insight.gov.in) -> 'AIS' tab -> Select F.Y. (e.g., F.Y. 2025-26) -> Click 'Annual Information Statement (AIS)' tile",
+          "tip": "Remember: Financial Year (FY) is always 1 year behind Assessment Year (AY). F.Y. 2025-26 = A.Y. 2026-27!"
         },
         {
           "step_number": 4,
-          "action": "Download the AIS JSON (and optional TIS PDF)",
-          "ui_location": "Blue 'Annual Information Statement (AIS)' card -> 'Download' button",
-          "detail": "Click the 'Download' icon inside the AIS card. Choose the 3rd option: 'Annual Information Statement (AIS) - JSON (For AIS Utility)' and click 'Download'. Also download the PDF from the TIS card if you want a summary sheet.",
-          "pro_tip": "Drop that downloaded `.json` file straight into TaxFiler—you don't even need a password to open the JSON!",
+          "action": "Click 'Download' and Choose From the 3 Modal Buttons",
+          "ui_location": "'Annual Information Statement (AIS)' tile -> Click 'Download' button -> 3-Option Download Popup",
+          "detail": "Clicking **'Download'** opens a popup with 3 exact buttons: (1) **'Annual Information Statement (AIS) - PDF'** — human-readable PDF unlocked with `lowercase PAN + DDMMYYYY`; (2) **'Annual Information Statement (AIS) - JSON (for AIS Utility)'** *(Recommended!)* — machine-readable file encrypted by CBDT with AES-256 (**looks like encrypted gibberish if opened in Notepad/VS Code**; TaxFiler natively decrypts and scans it automatically when you enter `lowercase PAN + DDMMYYYY`!); (3) **'AIS Consolidated Feedback (ACF) - PDF'** — feedback history only (skip unless reviewing past AIS disputes).",
+          "pro_tip": "Upload the downloaded `AIS.json` straight into TaxFiler and type `lowercase PAN + DDMMYYYY` (e.g., `abcde1234f15081995`) into TaxFiler's Unlock Password box—TaxFiler decrypts CBDT's AES-256 payload in milliseconds!",
           "step": 4,
-          "portal_path": "Blue 'Annual Information Statement (AIS)' card -> 'Download' button",
-          "tip": "Drop that downloaded `.json` file straight into TaxFiler—you don't even need a password to open the JSON!"
+          "portal_path": "'Annual Information Statement (AIS)' tile -> Click 'Download' button -> 3-Option Download Popup",
+          "tip": "Upload the downloaded `AIS.json` straight into TaxFiler and type `lowercase PAN + DDMMYYYY` (e.g., `abcde1234f15081995`) into TaxFiler's Unlock Password box—TaxFiler decrypts CBDT's AES-256 payload in milliseconds!"
         }
       ],
       "common_gotchas": [
-        "Confusing FY and AY: AIS uses Financial Year (FY), whereas ITR forms use Assessment Year (AY). For AY 2026-27 filing, pick FY 2025-26 in AIS.",
-        "Duplicate stock sale entries: Sometimes both your depository (CDSL/NSDL) and your broker/RTA report the same sale. Always check TIS 'Derived Value' vs 'Reported Value'.",
-        "Joint Bank FD Interest: If you are the primary holder on a joint FD with a parent/spouse, 100% of the interest appears in your AIS."
+        "AIS.json looks like encrypted gibberish in Notepad/VS Code: That is 100% normal! CBDT encrypts 'Annual Information Statement (AIS) - JSON (for AIS Utility)' with AES-256. Just upload it to TaxFiler with your `lowercase PAN + DDMMYYYY` password (e.g., `abcde1234f15081995`) and TaxFiler decrypts it natively.",
+        "Confusing FY and AY: AIS on `ais.insight.gov.in` uses Financial Year (FY), whereas ITR forms use Assessment Year (AY). For AY 2026-27 filing, pick F.Y. 2025-26.",
+        "Skipping 'AIS Consolidated Feedback (ACF) - PDF': Option 3 in the Download modal only shows dispute feedback logs, not your income/TDS—always pick Option 2 (`AIS - JSON (for AIS Utility)`) or Option 1 (`AIS - PDF`).",
+        "Duplicate stock/dividend entries & Joint FDs: Both TDS (`TDS-194`) and SFT (`SFT-015`) may report the same dividend, and primary holders on joint FDs see 100% of interest in AIS—TaxFiler automatically deduplicates AIS v15.0.0 rows!"
       ],
-      "why_needed": "Uploading the AIS JSON lets TaxFiler auto-fill your interest, dividends, stock trades, and TDS with zero typing—and during a Past Return Audit, catches forgotten income before you get a tax notice.",
+      "why_needed": "Uploading the official 'AIS - JSON (for AIS Utility)' (or AIS PDF) lets TaxFiler natively decrypt and auto-fill your salary, interest, dividends, stock trades, and TDS with zero typing—and during a Past Return Audit, catches forgotten income before you get a tax notice.",
       "file_formats": [
         "JSON",
         "PDF"
       ],
-      "password_hint": "lowercase PAN + Date of Birth in DDMMYYYY (e.g., abcde1234f15081995). AIS JSON is unencrypted."
+      "password_hint": "lowercase PAN + Date of Birth in DDMMYYYY (e.g., abcde1234f15081995) — unlocks BOTH AIS/TIS PDF and CBDT AES-256 encrypted 'AIS - JSON (for AIS Utility)' in TaxFiler!"
     },
     {
       "id": "form_26as",

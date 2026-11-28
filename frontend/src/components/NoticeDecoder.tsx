@@ -4,6 +4,7 @@ import {
   CheckCircle2,
   Clock,
   FileWarning,
+  KeyRound,
   ShieldCheck,
   Sparkles,
   UploadCloud,
@@ -40,11 +41,12 @@ export const NoticeDecoder: React.FC = () => {
   const [noticeText, setNoticeText] = useState<string>(SAMPLE_NOTICES[0].text);
   const [decoded, setDecoded] = useState<NoticeDecodeResponse>(() => fallbackDecodeNotice(SAMPLE_NOTICES[0].text));
   const [loading, setLoading] = useState<boolean>(false);
+  const [noticePassword, setNoticePassword] = useState<string>('');
 
   const runDecode = async (text: string, file?: File, sectionHint?: string) => {
     setLoading(true);
     try {
-      const res = await decodeNoticeApi(text, file, sectionHint);
+      const res = await decodeNoticeApi(text, file, sectionHint, noticePassword);
       setDecoded(res);
     } finally {
       setLoading(false);
@@ -107,6 +109,17 @@ export const NoticeDecoder: React.FC = () => {
             placeholder="Paste text from your Income Tax Notice email or PDF..."
             className="w-full rounded-2xl border border-stone-200 dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-950 p-3.5 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:border-emerald-500"
           />
+
+          <div className="flex items-center gap-2 rounded-xl border border-stone-200 dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-950/60 px-3 py-2">
+            <KeyRound className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+            <input
+              type="text"
+              value={noticePassword}
+              onChange={(e) => setNoticePassword(e.target.value)}
+              placeholder="143(1) PDF password (optional): pan + DDMMYYYY"
+              className="w-full text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
+            />
+          </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <label className="inline-flex items-center gap-2 rounded-full border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer">

@@ -27,6 +27,7 @@ router = APIRouter(prefix="/api", tags=["Document Scanner, Notices & Live Copilo
                             "file": {"type": "string", "format": "binary"},
                             "doc_type_hint": {"type": "string"},
                             "password": {"type": "string"},
+                            "pan_hint": {"type": "string"},
                         },
                     }
                 },
@@ -39,6 +40,7 @@ router = APIRouter(prefix="/api", tags=["Document Scanner, Notices & Live Copilo
                             "filename": {"type": "string"},
                             "doc_type_hint": {"type": "string"},
                             "password": {"type": "string"},
+                            "pan_hint": {"type": "string"},
                         },
                     }
                 },
@@ -55,6 +57,7 @@ async def parse_document_endpoint(request: Request) -> Dict[str, Any]:
         upload = form.get("file")
         hint = str(form.get("doc_type_hint") or "").strip() or None
         password = str(form.get("password") or "").strip() or None
+        pan_hint = str(form.get("pan_hint") or "").strip() or None
         raw_text_field = str(form.get("raw_text") or "").strip() or None
 
         if upload is not None and hasattr(upload, "read"):
@@ -68,9 +71,15 @@ async def parse_document_endpoint(request: Request) -> Dict[str, Any]:
                 raw_text=raw_text_field,
                 doc_type_hint=hint,
                 password=password,
+                pan_hint=pan_hint,
             )
         if raw_text_field:
-            return parse_tax_document(raw_text=raw_text_field, doc_type_hint=hint, password=password)
+            return parse_tax_document(
+                raw_text=raw_text_field,
+                doc_type_hint=hint,
+                password=password,
+                pan_hint=pan_hint,
+            )
         raise HTTPException(status_code=400, detail="Multipart request must include a 'file' upload or 'raw_text' field.")
 
     if "application/json" in ctype:
@@ -82,7 +91,7 @@ async def parse_document_endpoint(request: Request) -> Dict[str, Any]:
             raise HTTPException(status_code=400, detail="JSON body must be an object.")
 
         # Support direct official ITR/AIS JSON pasted at top level OR wrapped {raw_text, raw_json}
-        if any(k in body for k in ("ITR", "ITR1", "ITR2", "ITR4", "aisHeader", "tdsTcsInformation")):
+        if any(k in body for k in ("ITR", "ITR1", "ITR2", "ITR4", "aisHeader", "tdsTcsInformation", "partA", "jsonVersion")):
             return parse_tax_document(raw_json=body, filename="direct_portal.json")
 
         raw_text = body.get("raw_text")
@@ -96,6 +105,7 @@ async def parse_document_endpoint(request: Request) -> Dict[str, Any]:
             filename=str(body.get("filename") or ""),
             doc_type_hint=body.get("doc_type_hint"),
             password=body.get("password"),
+            pan_hint=body.get("pan_hint"),
         )
 
     # Plain-text body fallback

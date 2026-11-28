@@ -489,13 +489,13 @@ BUILTIN_PORTAL_GUIDES: List[Dict[str, Any]] = [
         "estimated_minutes": 3,
         "what_it_is": "AIS is the Income Tax Department's master passbook of every rupee reported against your PAN — salary, bank savings/FD interest, stock/mutual fund sales, dividends, rent, and foreign remittances.",
         "why_needed": "Matching your return with AIS prevents 95% of automated Section 143(1) & 133(6) mismatch notices.",
-        "file_formats": ["JSON (Best for TaxFiler instant scan)", "PDF"],
-        "password_hint": "Lowercase PAN + Date of Birth in DDMMYYYY without spaces (e.g., abcde1234f15081995).",
+        "file_formats": ["JSON (AES-256 encrypted by CBDT — unlocked natively by TaxFiler)", "PDF"],
+        "password_hint": "Lowercase PAN + Date of Birth in DDMMYYYY without spaces (e.g., abcde1234f15081995) — unlocks BOTH AIS PDF and encrypted AIS Utility JSON!",
         "steps": [
             {"step": 1, "action": "Log in to the official Income Tax e-Filing Portal", "portal_path": "https://eportal.incometax.gov.in -> Login (PAN / Aadhaar)", "tip": "Keep Aadhaar-linked mobile handy for OTP."},
-            {"step": 2, "action": "Open the AIS Compliance Portal", "portal_path": "Top Menu -> AIS (or Services -> Annual Information Statement -> Proceed)", "tip": "A new tab (ais.insight.gov.in) opens automatically."},
-            {"step": 3, "action": "Select the Financial Year & click AIS tab", "portal_path": "AIS tab -> Select FY 2025-26 (for AY 2026-27) -> Click Download icon", "tip": "Remember: FY 2025-26 corresponds to Assessment Year (AY) 2026-27!"},
-            {"step": 4, "action": "Download AIS Utility JSON (and PDF for reference)", "portal_path": "Choose 'AIS Consolidated Feedback/Utility JSON' -> Download", "tip": "Drop the JSON directly into TaxFiler — zero password needed for JSON!"},
+            {"step": 2, "action": "Open the AIS Compliance Portal", "portal_path": "Top Menu -> AIS -> Proceed (opens ais.insight.gov.in)", "tip": "Allow browser pop-ups if prompted."},
+            {"step": 3, "action": "Select Financial Year & click Annual Information Statement (AIS) tile", "portal_path": "AIS tab -> Select F.Y. 2025-26 (for AY 2026-27) -> Click AIS tile -> Click Download", "tip": "Remember: F.Y. 2025-26 corresponds to Assessment Year (AY) 2026-27!"},
+            {"step": 4, "action": "Download 'AIS - JSON (for AIS Utility)' or 'AIS - PDF'", "portal_path": "Download popup -> Option 2: 'AIS - JSON (for AIS Utility)' (or Option 1: 'AIS - PDF')", "tip": "CBDT AES-256 encrypts AIS.json (it looks like gibberish in Notepad) — enter lowercase PAN + DDMMYYYY in TaxFiler to decrypt & scan automatically!"},
         ],
     },
     {

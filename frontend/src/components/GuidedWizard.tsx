@@ -26,6 +26,7 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import type {
+  AssessmentYear,
   CalculateResponse,
   DocumentParseResponse,
   ExtractedField,
@@ -132,6 +133,8 @@ const PERSONAL_LOAN_OPTIONS: { id: 'none' | 'personal_spend' | 'home_renovation'
   { id: 'home_renovation', label: 'Used for Home Repair / Renovation / Purchase u/s 24(b)' },
 ];
 
+const VALID_AYS: AssessmentYear[] = ['2026-27', '2025-26', '2024-25', '2027-28'];
+
 export const GuidedWizard: React.FC<GuidedWizardProps> = ({
   payload,
   onChangePayload,
@@ -146,6 +149,9 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
   const [docParsing, setDocParsing] = useState<boolean>(false);
   const [parsedDoc, setParsedDoc] = useState<DocumentParseResponse | null>(null);
   const [pasteText, setPasteText] = useState<string>('');
+  const [docPassword, setDocPassword] = useState<string>('');
+  const [showDocPassword, setShowDocPassword] = useState<boolean>(false);
+  const [lastUploadedFile, setLastUploadedFile] = useState<File | undefined>(undefined);
   const [chosenRegimeOverride, setChosenRegimeOverride] = useState<'new' | 'old' | null>(null);
   const [exportingJson, setExportingJson] = useState<boolean>(false);
   const [jsonPreview, setJsonPreview] = useState<string | null>(null);
@@ -181,10 +187,18 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
   const unindexedTax = propSale > propCost ? Math.round((propSale - propCost) * 0.125) : 0;
   const indexedTax = propSale > indexedCost ? Math.round((propSale - indexedCost) * 0.2) : 0;
 
-  const handleFileDrop = async (file?: File, hint?: string, sampleText?: string) => {
+  const handleFileDrop = async (file?: File, hint?: string, sampleText?: string, overridePassword?: string) => {
+    if (file) setLastUploadedFile(file);
     setDocParsing(true);
     try {
-      const result = await parseDocumentApi(file, sampleText ?? pasteText, hint);
+      const effectivePwd = overridePassword !== undefined ? overridePassword : docPassword;
+      const result = await parseDocumentApi(
+        file,
+        sampleText ?? (file ? undefined : pasteText),
+        hint,
+        effectivePwd,
+        payload.taxpayer_profile.pan
+      );
       setParsedDoc(result);
     } finally {
       setDocParsing(false);
@@ -194,8 +208,12 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
   const applyExtractedFields = () => {
     if (!parsedDoc?.mapped_tax_payload) return;
     const mapped = parsedDoc.mapped_tax_payload;
+    const candidateAy = String(mapped.assessment_year || parsedDoc.assessment_year || '').replace(/^AY\s*/i, '');
+    const matchedAy = VALID_AYS.find((a: AssessmentYear) => a === candidateAy);
     onChangePayload((prev) => ({
       ...prev,
+      assessment_year: matchedAy || prev.assessment_year,
+      taxpayer_profile: { ...prev.taxpayer_profile, ...(mapped.taxpayer_profile || {}) },
       salary: { ...prev.salary, ...(mapped.salary || {}) },
       house_property: { ...prev.house_property, ...(mapped.house_property || {}) },
       business_profession: { ...prev.business_profession, ...(mapped.business_profession || {}) },
@@ -537,6 +555,37 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
                 </button>
               </div>
 
+              {/* Document Unlock Password Bar (CBDT AES-256 AIS JSON & Encrypted PDFs) */}
+              <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-950/60 p-4 space-y-2">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <KeyRound className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                  <label className="text-xs font-bold text-slate-800 dark:text-slate-200">
+                    Document Unlock Password (Optional):
+                  </label>
+                  <div className="flex-1 min-w-[230px] flex items-center gap-2">
+                    <input
+                      type={showDocPassword ? 'text' : 'password'}
+                      value={docPassword}
+                      onChange={(e) => setDocPassword(e.target.value)}
+                      placeholder="lowercase PAN + DDMMYYYY (e.g. abcde1234f15081995)"
+                      className="flex-1 rounded-xl border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-mono text-slate-900 dark:text-white focus:outline-none focus:border-emerald-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowDocPassword((v) => !v)}
+                      className="rounded-xl border border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2.5 py-1.5 text-[11px] font-semibold text-stone-600 dark:text-slate-300 hover:border-emerald-500 cursor-pointer"
+                    >
+                      {showDocPassword ? 'Hide' : 'Show'}
+                    </button>
+                  </div>
+                </div>
+                <p className="text-[11px] text-stone-500 dark:text-slate-400 leading-relaxed">
+                  Downloaded <strong>“AIS - JSON (for AIS Utility)”</strong> and saw encrypted gibberish? That’s normal
+                  — CBDT AES-256 encrypts it! Enter <code className="font-mono">lowercase PAN + DDMMYYYY</code> here and
+                  TaxFiler decrypts both AIS JSON & AIS PDF automatically.
+                </p>
+              </div>
+
               {/* Upload Box */}
               <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-stone-300 dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-950/60 p-6 text-center hover:border-emerald-500 transition-colors cursor-pointer">
                 <UploadCloud className="w-9 h-9 text-emerald-600 dark:text-emerald-400 mb-2" />
@@ -612,8 +661,52 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
                 </div>
               </details>
 
+              {/* Unlock Encrypted Tax File Prompt */}
+              {parsedDoc && parsedDoc.requires_password && (
+                <div className="rounded-2xl border border-amber-300 dark:border-amber-700/80 bg-amber-50/80 dark:bg-amber-950/40 p-5 space-y-3">
+                  <div className="flex items-start gap-3">
+                    <KeyRound className="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <div className="text-sm font-bold text-slate-900 dark:text-white">
+                        Unlock Encrypted Tax File ({parsedDoc.doc_type_label})
+                      </div>
+                      <p className="text-xs text-amber-950 dark:text-amber-200 leading-relaxed">
+                        {parsedDoc.warnings?.length > 0
+                          ? parsedDoc.warnings.join(' ')
+                          : 'This file is password-protected by the Income Tax Portal. Enter lowercase PAN + DDMMYYYY below to decrypt and scan in one click.'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="flex flex-wrap items-center gap-2 pt-1">
+                    <input
+                      type={showDocPassword ? 'text' : 'password'}
+                      value={docPassword}
+                      onChange={(e) => setDocPassword(e.target.value)}
+                      placeholder="e.g. abcde1234f15081995"
+                      className="flex-1 min-w-[220px] rounded-xl border border-amber-300 dark:border-amber-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-mono text-slate-900 dark:text-white"
+                    />
+                    <button
+                      type="button"
+                      disabled={!docPassword.trim() || docParsing}
+                      onClick={() =>
+                        handleFileDrop(
+                          lastUploadedFile,
+                          undefined,
+                          lastUploadedFile ? undefined : pasteText,
+                          docPassword
+                        )
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 text-xs font-bold shadow-sm disabled:opacity-40 cursor-pointer"
+                    >
+                      <KeyRound className="w-3.5 h-3.5" />
+                      <span>{docParsing ? 'Unlocking...' : 'Unlock & Scan Now'}</span>
+                    </button>
+                  </div>
+                </div>
+              )}
+
               {/* Extracted Results Panel */}
-              {parsedDoc && (
+              {parsedDoc && !parsedDoc.requires_password && (
                 <div className="rounded-2xl border border-emerald-300/80 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/30 p-4 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">

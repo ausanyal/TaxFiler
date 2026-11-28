@@ -101,10 +101,11 @@ export const PortalConcierge: React.FC<PortalConciergeProps> = ({ onNavigateTab 
             </div>
             <ul className="space-y-1.5 text-xs text-stone-700 dark:text-slate-300">
               <li>
-                • <strong>AIS / TIS PDF & 143(1) Intimation:</strong>{' '}
+                • <strong>AIS / TIS PDF, AIS JSON (for AIS Utility) & 143(1) Intimation:</strong>{' '}
                 <code className="font-mono bg-white/80 dark:bg-slate-900 px-1.5 py-0.5 rounded">
                   pan(lowercase) + DDMMYYYY
-                </code>
+                </code>{' '}
+                (TaxFiler decrypts CBDT’s AES-256 AIS JSON automatically!)
               </li>
               <li>
                 • <strong>TRACES Form 26AS PDF:</strong>{' '}

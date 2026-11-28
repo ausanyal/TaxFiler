@@ -1315,8 +1315,8 @@ export const FALLBACK_PORTAL_GUIDES: PortalGuide[] = [
       'Every rupee reported to the govt by your employer, banks (FD/Savings interest), mutual fund RTAs, stock brokers, and foreign remittance dealers.',
     why_needed:
       '90% of automated Income Tax Notices happen because filers forget a forgotten bank FD or dividend sitting inside AIS!',
-    file_formats: ['JSON (for instant TaxFiler import)', 'PDF (for human reading)'],
-    password_hint: 'PAN in lowercase + Date of Birth (DDMMYYYY) — e.g., abcde1234f15081995',
+    file_formats: ['AIS - JSON (for AIS Utility · AES-256 Encrypted)', 'AIS - PDF (Password Protected)'],
+    password_hint: 'Both AIS PDF & AIS JSON unlock with: lowercase PAN + Date of Birth DDMMYYYY (e.g., abcde1234f15081995)',
     steps: [
       {
         step: 1,
@@ -1326,15 +1326,15 @@ export const FALLBACK_PORTAL_GUIDES: PortalGuide[] = [
       },
       {
         step: 2,
-        action: 'Open the AIS Portal Redirect',
-        portal_path: 'Top Menu → AIS (or Services → Annual Information Statement)',
-        tip: 'Click "Proceed" on the popup to open compliance.insight.gov.in in a new tab.',
+        action: 'Open Compliance Portal (ais.insight.gov.in)',
+        portal_path: 'Top Menu → AIS → Click "Proceed"',
+        tip: 'Redirects securely to the official Compliance Portal (ais.insight.gov.in).',
       },
       {
         step: 3,
-        action: 'Select Financial Year & Download JSON/PDF',
-        portal_path: 'AIS Tab → Select FY 2025-26 → Download button on AIS card',
-        tip: 'Download the "AIS Utility JSON" to drop directly into TaxFiler without needing a password!',
+        action: 'Select F.Y. 2025-26 → Click AIS Tile → Download PDF or AIS Utility JSON',
+        portal_path: 'AIS Tab → F.Y. 2025-26 → Annual Information Statement (AIS) → Download',
+        tip: 'Option 1 (AIS - PDF) and Option 2 (AIS - JSON for AIS Utility) are BOTH encrypted by CBDT — enter lowercase PAN + DDMMYYYY in TaxFiler and we decrypt & scan either file automatically! (Skip Option 3 ACF PDF.)',
       },
     ],
   },
@@ -1799,15 +1799,36 @@ export function fallbackResidencyCheck(p: ResidencyCheckPayload): ResidencyCheck
   };
 }
 
-export function fallbackParseDocument(name: string, textHint = ''): DocumentParseResponse {
+export function fallbackParseDocument(name: string, textHint = '', password = ''): DocumentParseResponse {
+  const trimmedHint = textHint.trim();
+  const isEncryptedCbdtAis = /^[0-9a-fA-F]{64}[A-Za-z0-9+/=\s]{32,}$/.test(trimmedHint);
+  if (isEncryptedCbdtAis && !password.trim()) {
+    return {
+      detected_doc_type: 'ais',
+      doc_type_label: 'Encrypted CBDT AIS Utility JSON',
+      parser_used: 'cbdt_ais_aes256_detector',
+      ai_enhanced: false,
+      overall_confidence: 0,
+      requires_password: true,
+      is_encrypted: true,
+      assessment_year: '2026-27',
+      extracted_fields: [],
+      mapped_tax_payload: {},
+      warnings: [
+        'This "AIS - JSON (for AIS Utility)" file is AES-256 encrypted by CBDT (which is why it looks like gibberish in Notepad/VS Code). Enter lowercase PAN + DDMMYYYY (e.g. abcde1234f15081995) to unlock and scan it automatically!',
+      ],
+    };
+  }
   const lower = (name + ' ' + textHint).toLowerCase();
-  if (lower.includes('ais')) {
+  if (lower.includes('ais') || isEncryptedCbdtAis) {
     return {
       detected_doc_type: 'ais',
       doc_type_label: 'Annual Information Statement (AIS)',
       parser_used: 'deterministic_ais_scanner',
       ai_enhanced: false,
       overall_confidence: 0.97,
+      requires_password: false,
+      is_encrypted: isEncryptedCbdtAis,
       assessment_year: '2026-27',
       extracted_fields: [
         { field_key: 'salary.gross_salary', label: 'Salary Reported (SFT / 192)', value: 1850000, confidence: 0.99, source_snippet: 'Part B1 · Employer Salary u/s 192: ₹18,50,000' },
@@ -1830,6 +1851,8 @@ export function fallbackParseDocument(name: string, textHint = ''): DocumentPars
     parser_used: 'deterministic_form16_scanner',
     ai_enhanced: false,
     overall_confidence: 0.98,
+    requires_password: false,
+    is_encrypted: false,
     assessment_year: '2026-27',
     extracted_fields: [
       { field_key: 'salary.gross_salary', label: 'Gross Salary u/s 17(1)', value: 1650000, confidence: 0.99, source_snippet: 'Part B · Gross Salary (a+b+c): ₹16,50,000' },

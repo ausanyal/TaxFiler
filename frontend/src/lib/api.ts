@@ -268,18 +268,22 @@ export async function exportItrJsonApi(
 export async function parseDocumentApi(
   file?: File,
   rawText?: string,
-  docTypeHint?: string
+  docTypeHint?: string,
+  password?: string,
+  panHint?: string
 ): Promise<DocumentParseResponse> {
   try {
     if (file) {
       const form = new FormData();
       form.append('file', file);
       if (docTypeHint) form.append('doc_type_hint', docTypeHint);
+      if (password && password.trim()) form.append('password', password.trim());
+      if (panHint && panHint.trim()) form.append('pan_hint', panHint.trim());
       const res = await fetchJson<DocumentParseResponse>('/api/documents/parse', {
         method: 'POST',
         body: form,
       });
-      if (res && Array.isArray(res.extracted_fields)) return res;
+      if (res && (res.requires_password || Array.isArray(res.extracted_fields))) return res;
     } else if (rawText) {
       let parsedJson: Record<string, unknown> | undefined;
       try {
@@ -294,14 +298,16 @@ export async function parseDocumentApi(
           raw_text: rawText,
           raw_json: parsedJson,
           doc_type_hint: docTypeHint,
+          password: password?.trim() || undefined,
+          pan_hint: panHint?.trim() || undefined,
         }),
       });
-      if (res && Array.isArray(res.extracted_fields)) return res;
+      if (res && (res.requires_password || Array.isArray(res.extracted_fields))) return res;
     }
   } catch {
     // Fallback
   }
-  return fallbackParseDocument(file?.name || docTypeHint || 'form16', rawText || '');
+  return fallbackParseDocument(file?.name || docTypeHint || 'form16', rawText || '', password || '');
 }
 
 export async function auditPastReturnApi(payload: AuditPayload): Promise<AuditResponse> {
@@ -346,12 +352,14 @@ export async function fetchPortalGuidesApi(): Promise<PortalGuide[]> {
 export async function decodeNoticeApi(
   noticeText: string,
   file?: File,
-  sectionHint?: string
+  sectionHint?: string,
+  password?: string
 ): Promise<NoticeDecodeResponse> {
   try {
     if (file) {
       const form = new FormData();
       form.append('file', file);
+      if (password && password.trim()) form.append('password', password.trim());
       const res = await fetchJson<NoticeDecodeResponse>('/api/notices/decode', {
         method: 'POST',
         body: form,
@@ -360,7 +368,11 @@ export async function decodeNoticeApi(
     } else {
       const res = await fetchJson<NoticeDecodeResponse>('/api/notices/decode', {
         method: 'POST',
-        body: JSON.stringify({ notice_text: noticeText, section_hint: sectionHint }),
+        body: JSON.stringify({
+          notice_text: noticeText,
+          section_hint: sectionHint,
+          password: password?.trim() || undefined,
+        }),
       });
       if (res && res.detected_section) return res;
     }

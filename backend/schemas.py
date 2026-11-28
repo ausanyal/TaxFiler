@@ -160,6 +160,7 @@ class DocumentParseJsonRequest(BaseModel):
     filename: Optional[str] = None
     doc_type_hint: Optional[str] = None
     password: Optional[str] = None
+    pan_hint: Optional[str] = None
 
 
 class FiledItrInput(BaseModel):

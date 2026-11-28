@@ -1,6 +1,10 @@
 """Deterministic + Multimodal Gemini AI Tax Document Scanner & Parser.
 
 Supports:
+- Native AES-256-CBC + PBKDF2-HMAC-SHA256 decryption of official CBDT encrypted `AIS.json`
+  (`Annual Information Statement (AIS) - JSON (for AIS Utility)` v15.0.0+)
+- Real CBDT AIS v15.0.0 schema (`header`, `partA`, `partB.sections` across `tdsTcs`, `sft`,
+  `other-info` Annexure II Salary/RSU perquisites, `paymentOfTaxes`, `demandAndRefund`)
 - PDF files via pypdf (Form 16 Part A & B, Form 26AS, AIS/TIS PDF, 143(1) Intimation, Broker CG, Notices)
 - JSON files/objects (Official Income Tax Portal ITR-1..4 JSON & AIS Utility JSON)
 - CSV files/text (Broker Tax P&L / Capital Gains / VDA Crypto statements with July 23, 2024 split)
@@ -11,10 +15,13 @@ from __future__ import annotations
 
 import base64
 import csv
+import datetime as dt
+import hashlib
 import io
 import json
 import os
 import re
+import subprocess
 from typing import Any, Dict, List, Optional, Tuple
 
 
@@ -28,17 +35,19 @@ DOC_TYPE_LABELS: Dict[str, str] = {
     "notice": "Income Tax Department Notice / Communication",
 }
 
+_ENCRYPTED_AIS_RE = re.compile(r"^[0-9a-fA-F]{64}[A-Za-z0-9+/=\s]{32,}$")
+
 
 def parse_indian_number(val: Any) -> float:
-    """Parse rupee strings like 'Rs. 12,75,000.00', '₹ 42,000', '(15,000)' into float."""
-    if val is None:
+    """Parse rupee strings like 'Rs. 12,75,000.00', '3,38,17,047', '₹ 42,000', '(15,000)' into float."""
+    if val is None or isinstance(val, bool):
         return 0.0
     if isinstance(val, (int, float)):
         return float(val)
     s = str(val).strip()
-    if not s:
+    if not s or s.upper() in ("NA", "N/A", "NIL", "-", "--", "NULL", "NONE"):
         return 0.0
-    negative = s.startswith("(") and s.endswith(")")
+    negative = (s.startswith("(") and s.endswith(")")) or s.startswith("-")
     cleaned = re.sub(r"(?i)(rs\.?|inr|₹|,|\s)", "", s.strip("()"))
     match = re.search(r"-?\d+(?:\.\d+)?", cleaned)
     if not match:
@@ -47,16 +56,142 @@ def parse_indian_number(val: Any) -> float:
     return -abs(num) if negative else num
 
 
-def _extract_pdf_streams_stdlib(file_bytes: bytes) -> Tuple[str, List[str]]:
+def is_encrypted_cbdt_ais_payload(raw_str: str) -> bool:
+    """Detect CBDT AES-256-CBC encrypted AIS Utility JSON (32 hex IV + 32 hex Salt + Base64 ciphertext)."""
+    if not raw_str:
+        return False
+    s = raw_str.lstrip("\ufeff").strip()
+    if len(s) < 96 or s.startswith(("{", "[", "%PDF")):
+        return False
+    if not _ENCRYPTED_AIS_RE.match(s):
+        return False
+    b64_clean = re.sub(r"\s+", "", s[64:])
+    if len(b64_clean) < 24 or (len(b64_clean) % 4) != 0:
+        return False
+    try:
+        ct = base64.b64decode(b64_clean, validate=True)
+        return len(ct) >= 16 and (len(ct) % 16) == 0
+    except Exception:
+        return False
+
+
+def _aes256_cbc_decrypt_pkcs7(ciphertext: bytes, key: bytes, iv: bytes) -> Optional[bytes]:
+    """Decrypt AES-256-CBC + PKCS#7 ciphertext via `cryptography` (primary) or `openssl` CLI (macOS fallback)."""
+    try:
+        from cryptography.hazmat.primitives import padding as sym_padding  # type: ignore
+        from cryptography.hazmat.primitives.ciphers import Cipher, algorithms, modes  # type: ignore
+
+        cipher = Cipher(algorithms.AES(key), modes.CBC(iv))
+        decryptor = cipher.decryptor()
+        padded = decryptor.update(ciphertext) + decryptor.finalize()
+        unpadder = sym_padding.PKCS7(128).unpadder()
+        return unpadder.update(padded) + unpadder.finalize()
+    except ImportError:
+        pass
+    except Exception:
+        return None
+
+    try:
+        proc = subprocess.run(
+            ["openssl", "enc", "-d", "-aes-256-cbc", "-K", key.hex(), "-iv", iv.hex()],
+            input=ciphertext,
+            capture_output=True,
+            timeout=5.0,
+            check=False,
+        )
+        if proc.returncode == 0 and proc.stdout:
+            return proc.stdout
+    except Exception:
+        return None
+    return None
+
+
+def decrypt_cbdt_ais_json(
+    encrypted_str: str,
+    password: Optional[str] = None,
+    pan_hint: Optional[str] = None,
+) -> Tuple[Optional[Dict[str, Any]], str]:
+    """Decrypt official CBDT AES-256-CBC encrypted AIS Utility JSON using PAN + DDMMYYYY."""
+    s = encrypted_str.lstrip("\ufeff").strip()
+    if not is_encrypted_cbdt_ais_payload(s):
+        return None, "Payload is not a valid CBDT encrypted AIS JSON string."
+
+    if not password or not password.strip():
+        return (
+            None,
+            (
+                "This official CBDT 'AIS - JSON (for AIS Utility)' file is AES-256 encrypted by the Income Tax Portal "
+                "(that's why it looks like encrypted gibberish in a text editor!). Enter your unlock password as "
+                "lowercase PAN + Date of Birth in DDMMYYYY format (e.g. abcde1234f15081995) to decrypt and scan it automatically."
+            ),
+        )
+
+    iv = bytes.fromhex(s[:32])
+    salt = bytes.fromhex(s[32:64])
+    ct = base64.b64decode(re.sub(r"\s+", "", s[64:]))
+
+    pw_raw = password.strip()
+    pw_norm = re.sub(r"[\s/\-\.]", "", pw_raw)
+
+    candidates: List[str] = []
+
+    def _add(cand: str) -> None:
+        if cand and cand not in candidates:
+            candidates.append(cand)
+
+    m_pan_dob = re.fullmatch(r"([A-Za-z]{5}[0-9]{4}[A-Za-z])(\d{8})", pw_norm)
+    if m_pan_dob:
+        pan_l = m_pan_dob.group(1).lower()
+        dob = m_pan_dob.group(2)
+        _add(f"{pan_l}GQ39%*g{dob}")
+        _add(f"{pan_l}{dob}")
+        _add(f"{pan_l}gq39%*g{dob}")
+        _add(f"{pan_l.upper()}GQ39%*g{dob}")
+
+    if pan_hint:
+        ph_clean = pan_hint.strip()
+        if re.fullmatch(r"[A-Za-z]{5}[0-9]{4}[A-Za-z]", ph_clean) and re.fullmatch(r"\d{8}", pw_norm):
+            ph_l = ph_clean.lower()
+            _add(f"{ph_l}GQ39%*g{pw_norm}")
+            _add(f"{ph_l}{pw_norm}")
+            _add(f"{ph_l.upper()}GQ39%*g{pw_norm}")
+
+    _add(pw_raw)
+    _add(pw_norm)
+
+    for cand in candidates:
+        key = hashlib.pbkdf2_hmac("sha256", cand.encode("utf-8"), salt, 1000, 32)
+        plain_bytes = _aes256_cbc_decrypt_pkcs7(ct, key, iv)
+        if not plain_bytes:
+            continue
+        try:
+            plain_str = plain_bytes.decode("utf-8").lstrip("\ufeff").strip()
+            if plain_str.startswith("{"):
+                parsed = json.loads(plain_str)
+                if isinstance(parsed, dict):
+                    return parsed, ""
+        except Exception:
+            continue
+
+    return (
+        None,
+        (
+            "Incorrect unlock password for encrypted CBDT AIS JSON. Please enter your 10-character PAN in lowercase "
+            "immediately followed by your Date of Birth in DDMMYYYY format without spaces (e.g. abcde1234f15081995)."
+        ),
+    )
+
+
+def _extract_pdf_streams_stdlib(file_bytes: bytes) -> Tuple[str, List[str], bool, bool]:
     """Pure-Python stdlib PDF stream & text operator extractor (supports uncompressed & FlateDecode)."""
     import zlib
 
     warnings: List[str] = []
     if b"/Encrypt" in file_bytes[:4096] or b"/Encrypt" in file_bytes[-4096:]:
         warnings.append(
-            "PDF is password-protected. Provide password (usually lowercase PAN + DDMMYYYY, e.g. abcde1234f15081995)."
+            "This PDF is password-protected. Enter your unlock password (usually lowercase PAN + DDMMYYYY, e.g. abcde1234f15081995)."
         )
-        return "", warnings
+        return "", warnings, True, True
 
     extracted_chunks: List[str] = []
     for m in re.finditer(rb"stream\r?\n(.*?)\r?\nendstream", file_bytes, flags=re.DOTALL):
@@ -69,7 +204,6 @@ def _extract_pdf_streams_stdlib(file_bytes: bytes) -> Tuple[str, List[str]]:
             except Exception:
                 continue
         text_latin = decoded_stream.decode("latin-1", errors="ignore")
-        # Extract PDF string literals inside (...) before Tj / TJ
         for lit in re.finditer(r"\((?:\\.|[^\\)])*\)", text_latin):
             s = lit.group(0)[1:-1]
             s = s.replace(r"\(", "(").replace(r"\)", ")").replace(r"\\", "\\")
@@ -77,12 +211,14 @@ def _extract_pdf_streams_stdlib(file_bytes: bytes) -> Tuple[str, List[str]]:
                 extracted_chunks.append(s)
 
     if extracted_chunks:
-        return "\n".join(extracted_chunks), warnings
-    return file_bytes.decode("utf-8", errors="ignore"), warnings
+        return "\n".join(extracted_chunks), warnings, False, False
+    return file_bytes.decode("utf-8", errors="ignore"), warnings, False, False
 
 
-def extract_pdf_text(file_bytes: bytes, password: Optional[str] = None) -> Tuple[str, List[str]]:
-    """Extract text and AcroForm fields from PDF bytes using pypdf (with stdlib stream fallback)."""
+def _extract_pdf_text_ex(
+    file_bytes: bytes, password: Optional[str] = None
+) -> Tuple[str, List[str], bool, bool]:
+    """Extract text from PDF bytes, returning (text, warnings, is_encrypted, is_locked_pdf)."""
     warnings: List[str] = []
     try:
         from pypdf import PdfReader  # type: ignore
@@ -91,9 +227,16 @@ def extract_pdf_text(file_bytes: bytes, password: Optional[str] = None) -> Tuple
 
     try:
         reader = PdfReader(io.BytesIO(file_bytes))
-        if reader.is_encrypted:
+        is_enc = bool(reader.is_encrypted)
+        if is_enc:
             unlocked = False
-            for candidate in ([password] if password else []) + [""]:
+            pw_cands: List[str] = []
+            if password:
+                for p in (password, password.strip(), password.strip().lower(), password.strip().upper()):
+                    if p not in pw_cands:
+                        pw_cands.append(p)
+            pw_cands.append("")
+            for candidate in pw_cands:
                 try:
                     if reader.decrypt(candidate) > 0:
                         unlocked = True
@@ -102,9 +245,9 @@ def extract_pdf_text(file_bytes: bytes, password: Optional[str] = None) -> Tuple
                     continue
             if not unlocked:
                 warnings.append(
-                    "PDF is password-protected. Provide password (usually lowercase PAN + DDMMYYYY, e.g. abcde1234f15081995)."
+                    "PDF is password-protected. Enter lowercase PAN + DDMMYYYY (e.g. abcde1234f15081995) for AIS/143(1), or DDMMYYYY for Form 26AS."
                 )
-                return "", warnings
+                return "", warnings, True, True
 
         pages_text: List[str] = []
         for page in reader.pages:
@@ -124,10 +267,16 @@ def extract_pdf_text(file_bytes: bytes, password: Optional[str] = None) -> Tuple
         except Exception:
             pass
 
-        return "\n".join(pages_text), warnings
+        return "\n".join(pages_text), warnings, is_enc, False
     except Exception as exc:
         warnings.append(f"PDF text extraction encountered an issue ({exc}); attempted plain-text fallback.")
-        return file_bytes.decode("utf-8", errors="ignore"), warnings
+        return file_bytes.decode("utf-8", errors="ignore"), warnings, False, False
+
+
+def extract_pdf_text(file_bytes: bytes, password: Optional[str] = None) -> Tuple[str, List[str]]:
+    """Extract text and AcroForm fields from PDF bytes using pypdf (backward-compatible tuple)."""
+    txt, warns, _, _ = _extract_pdf_text_ex(file_bytes, password=password)
+    return txt, warns
 
 
 def detect_document_type(
@@ -162,7 +311,17 @@ def detect_document_type(
             return "itr_json"
         if str(raw_json.get("formType") or "").upper() == "AIS" or any(
             k in raw_json
-            for k in ("aisHeader", "tdsTcsInformation", "sftInformation", "ais_data", "tisSummary", "partB", "assesseeDetails")
+            for k in (
+                "aisHeader",
+                "tdsTcsInformation",
+                "sftInformation",
+                "ais_data",
+                "tisSummary",
+                "partA",
+                "partB",
+                "jsonVersion",
+                "assesseeDetails",
+            )
         ):
             return "ais"
 
@@ -177,7 +336,21 @@ def detect_document_type(
         return "form16"
     if "FORM 26AS" in upper or "SECTION 203AA" in upper or ("TRACES" in upper and ("PART A" in upper or "PART I" in upper)):
         return "form26as"
-    if "ANNUAL INFORMATION STATEMENT" in upper or "TAXPAYER INFORMATION SUMMARY" in upper or "SFT-005" in upper or "TDS-194A" in upper:
+    if any(
+        tok in upper
+        for tok in (
+            "ANNUAL INFORMATION STATEMENT",
+            "TAXPAYER INFORMATION SUMMARY",
+            "SFT-005",
+            "SFT-015",
+            "SFT-016",
+            "SFT-17",
+            "SFT-18",
+            "TDS-194A",
+            "SALARY RECEIVED (SECTION 192)",
+            "DIVIDEND RECEIVED (SECTION 194)",
+        )
+    ):
         return "ais"
     if (
         fname.endswith(".csv")
@@ -214,6 +387,14 @@ def _regex_amount(text: str, patterns: List[str]) -> Tuple[Optional[float], str]
     return None, ""
 
 
+def _fy_to_ay(fy_str: str, default_ay: str = "2026-27") -> str:
+    m = re.search(r"(20\d{2})", str(fy_str or ""))
+    if m:
+        yr = int(m.group(1)) + 1
+        return f"{yr}-{str(yr + 1)[2:]}"
+    return default_ay
+
+
 def _extract_ay(text: str, default_ay: str = "2026-27") -> str:
     m = re.search(r"Assessment\s*Year\s*[:\-]?\s*(20\d{2}\s*-\s*\d{2,4})", text, re.IGNORECASE)
     if m:
@@ -232,6 +413,25 @@ def _extract_ay(text: str, default_ay: str = "2026-27") -> str:
 def _extract_pan(text: str) -> Optional[str]:
     m = re.search(r"\b([A-Z]{5}[0-9]{4}[A-Z])\b", text.upper())
     return m.group(1) if m else None
+
+
+def _parse_flexible_date(dt_str: Any) -> Optional[dt.date]:
+    if not dt_str:
+        return None
+    s = str(dt_str).strip()[:10]
+    for fmt in ("%d/%m/%Y", "%d-%m-%Y", "%Y-%m-%d", "%Y/%m/%d"):
+        try:
+            return dt.datetime.strptime(s, fmt).date()
+        except ValueError:
+            continue
+    return None
+
+
+def _is_before_jul23_2024(dt_str: Any) -> bool:
+    parsed = _parse_flexible_date(dt_str)
+    if parsed is None:
+        return False
+    return parsed < dt.date(2024, 7, 23)
 
 
 def _parse_form16_text(text: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any], str]:
@@ -345,9 +545,554 @@ def _parse_form16_text(text: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any],
     return fields, mapped, ay
 
 
+def _zip_label_row(labels: List[Any], row: List[Any]) -> Dict[str, Any]:
+    """Map CBDT AIS columnLabel (strings or {field, name, infoCode} dicts) to a row's values."""
+    out: Dict[str, Any] = {}
+    for idx, col in enumerate(labels):
+        val = row[idx] if idx < len(row) else None
+        if isinstance(col, dict):
+            f_key = str(col.get("field") or col.get("key") or "").strip()
+            n_key = str(col.get("name") or col.get("label") or "").strip()
+            if f_key:
+                out[f_key] = val
+                out[f_key.lower()] = val
+            if n_key:
+                out[n_key] = val
+                out[n_key.lower()] = val
+        else:
+            s_key = str(col).strip()
+            if s_key:
+                out[s_key] = val
+                out[s_key.lower()] = val
+    return out
+
+
+def _normalize_table_rows(column_data: Any) -> List[List[Any]]:
+    if not isinstance(column_data, list) or not column_data:
+        return []
+    if isinstance(column_data[0], list):
+        return [r for r in column_data if isinstance(r, list)]
+    return [column_data]
+
+
+def _iter_cbdt_section_elements(sec: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Yield {l2, l1} element dicts inside a CBDT AIS v15.0.0 `partB.sections[]` entry."""
+    elements: List[Dict[str, Any]] = []
+    for k in ("data", "items", "elements", "information", "rows", "subSections", "categories"):
+        val = sec.get(k)
+        if isinstance(val, list) and val and all(isinstance(x, dict) for x in val):
+            elements.extend(val)
+    if not elements:
+        for k, val in sec.items():
+            if k == "columnLabel" or k == "columnData":
+                continue
+            if isinstance(val, list) and val and all(isinstance(x, dict) and ("l2" in x or "l1" in x or "columnData" in x) for x in val):
+                elements.extend(val)
+    if "l2" in sec or "l1" in sec or "columnData" in sec:
+        elements.append(sec)
+    return elements
+
+
+def _is_inactive_ais_row(row_map: Dict[str, Any]) -> bool:
+    status_val = str(
+        row_map.get("status")
+        or row_map.get("information status")
+        or row_map.get("rowstatus")
+        or ""
+    ).strip().lower()
+    return status_val in ("inactive", "duplicate", "rejected", "deleted", "cancelled")
+
+
+def _parse_cbdt_ais_v15(raw_json: Dict[str, Any]) -> Tuple[List[Dict[str, Any]], Dict[str, Any], str]:
+    """Parse real CBDT AIS Utility v15.0.0 JSON (`header`, `partA`, `partB.sections`)."""
+    fields: List[Dict[str, Any]] = []
+    ay = "2026-27"
+
+    # 1. Header -> Financial Year -> Assessment Year
+    hdr = raw_json.get("header")
+    if isinstance(hdr, dict) and "columnLabel" in hdr:
+        hdr_rows = _normalize_table_rows(hdr.get("columnData"))
+        if hdr_rows:
+            hdr_map = _zip_label_row(hdr.get("columnLabel") or [], hdr_rows[0])
+            fy_val = hdr_map.get("financial year") or hdr_map.get("fy")
+            ay_val = hdr_map.get("assessment year") or hdr_map.get("ay")
+            if ay_val:
+                ay = _extract_ay(f"Assessment Year: {ay_val}", "2026-27")
+            elif fy_val:
+                ay = _fy_to_ay(str(fy_val), "2026-27")
+
+    # 2. Part A -> PAN, Name, Date of Birth -> Age & Age Category
+    profile: Dict[str, Any] = {}
+    part_a = raw_json.get("partA")
+    if isinstance(part_a, dict) and "columnLabel" in part_a:
+        pa_rows = _normalize_table_rows(part_a.get("columnData"))
+        if pa_rows:
+            pa_map = _zip_label_row(part_a.get("columnLabel") or [], pa_rows[0])
+            for k_low, v in pa_map.items():
+                if not v:
+                    continue
+                if "pan" in k_low or "permanent account number" in k_low:
+                    pan_s = str(v).strip().upper()
+                    if re.fullmatch(r"[A-Z]{5}[0-9]{4}[A-Z]", pan_s):
+                        profile["pan"] = pan_s
+                elif "name of assessee" in k_low or k_low == "name":
+                    profile["name"] = str(v).strip()
+                elif "date of birth" in k_low or k_low == "dob":
+                    dob_dt = _parse_flexible_date(v)
+                    if dob_dt:
+                        fy_end_yr = int(ay[:4])
+                        ref_dt = dt.date(fy_end_yr, 3, 31)
+                        age = ref_dt.year - dob_dt.year - ((ref_dt.month, ref_dt.day) < (dob_dt.month, dob_dt.day))
+                        age = max(0, min(120, age))
+                        profile["age"] = age
+                        profile["age_category"] = (
+                            "super_senior_80_plus"
+                            if age >= 80
+                            else ("senior_60_79" if age >= 60 else "below_60")
+                        )
+
+    if profile.get("pan"):
+        fields.append({
+            "field_key": "taxpayer_profile.pan",
+            "label": "Assessee PAN (AIS Part A)",
+            "value": profile["pan"],
+            "confidence": 1.0,
+            "source_snippet": f"PAN: {profile['pan']}",
+        })
+    if profile.get("name"):
+        fields.append({
+            "field_key": "taxpayer_profile.name",
+            "label": "Name of Assessee (AIS Part A)",
+            "value": profile["name"],
+            "confidence": 1.0,
+            "source_snippet": f"Assessee: {profile['name']}",
+        })
+
+    # 3. Part B Sections
+    tds192_sal = 0.0
+    ann2_gross_salary = 0.0
+    rsu_perquisites_172 = 0.0
+    tds194_div = 0.0
+    sft015_div = 0.0
+    tds194a_fd = 0.0
+    sft_td_amt = 0.0
+    sav_int = 0.0
+    prof_receipts = 0.0
+    other_taxable_inc = 0.0
+    emp_nps_80ccd2 = 0.0
+
+    tds_sal = 0.0
+    tds_other = 0.0
+    tcs_total = 0.0
+    adv_tax = 0.0
+    sat_tax = 0.0
+
+    stcg_pre = 0.0
+    stcg_post = 0.0
+    ltcg_pre = 0.0
+    ltcg_post = 0.0
+    debt_mf_gains = 0.0
+
+    part_b = raw_json.get("partB") if isinstance(raw_json.get("partB"), dict) else {}
+    sections = part_b.get("sections") if isinstance(part_b.get("sections"), list) else []
+
+    for sec in sections:
+        if not isinstance(sec, dict):
+            continue
+        sec_key = str(sec.get("sectionKey") or sec.get("key") or sec.get("type") or "").strip()
+        sec_key_low = sec_key.lower()
+
+        for elem in _iter_cbdt_section_elements(sec):
+            l2 = elem.get("l2") if isinstance(elem.get("l2"), dict) else {}
+            l2_labels = l2.get("columnLabel") or []
+            l2_rows = _normalize_table_rows(l2.get("columnData"))
+            l2_map = _zip_label_row(l2_labels, l2_rows[0]) if l2_rows else {}
+
+            l1 = elem.get("l1") if isinstance(elem.get("l1"), dict) else (elem if "columnData" in elem and "l2" not in elem else {})
+            l1_labels = l1.get("columnLabel") or []
+            l1_raw_rows = l1.get("columnData") or []
+
+            info_code = str(
+                l2_map.get("information code")
+                or elem.get("infoCode")
+                or elem.get("informationCode")
+                or ""
+            ).strip()
+            if not info_code and l1_labels:
+                for col_item in l1_labels:
+                    if isinstance(col_item, dict) and col_item.get("infoCode"):
+                        info_code = str(col_item["infoCode"]).strip()
+                        break
+
+            cat_code = str(l2_map.get("information category code") or elem.get("categoryCode") or "").strip().upper()
+            info_desc = str(
+                l2_map.get("information description")
+                or l2_map.get("information category")
+                or elem.get("description")
+                or ""
+            ).strip()
+
+            derived_raw = l2_map.get("derived amount")
+            l2_amt = (
+                parse_indian_number(derived_raw)
+                if (derived_raw is not None and str(derived_raw).strip() != "")
+                else parse_indian_number(l2_map.get("amount"))
+            )
+
+            active_l1: List[Dict[str, Any]] = []
+            if isinstance(l1_raw_rows, list) and l1_raw_rows:
+                if isinstance(l1_raw_rows[0], dict):
+                    for rd in l1_raw_rows:
+                        low_rd = {**rd, **{str(k).lower(): v for k, v in rd.items()}}
+                        if not _is_inactive_ais_row(low_rd):
+                            active_l1.append(low_rd)
+                else:
+                    for row_vals in _normalize_table_rows(l1_raw_rows):
+                        rmap = _zip_label_row(l1_labels, row_vals)
+                        if not _is_inactive_ais_row(rmap):
+                            active_l1.append(rmap)
+
+            code_up = info_code.upper()
+            desc_up = info_desc.upper()
+
+            if sec_key_low == "tdstcs" or (not sec_key_low and (code_up.startswith("TDS") or code_up.startswith("TCS"))):
+                paid_sum = 0.0
+                ded_sum = 0.0
+                if active_l1:
+                    for r in active_l1:
+                        paid_sum += parse_indian_number(
+                            r.get("amtpaid")
+                            or r.get("amountpaid")
+                            or r.get("amountcredited")
+                            or r.get("amountpaidorcredited")
+                            or r.get("amount paid/credited")
+                            or r.get("amount")
+                            or 0
+                        )
+                        ded_sum += parse_indian_number(
+                            r.get("amountdeducted")
+                            or r.get("taxdeducted")
+                            or r.get("tdsamount")
+                            or r.get("tcsamount")
+                            or r.get("tax deducted/collected")
+                            or r.get("tds")
+                            or 0
+                        )
+                elif not l1_raw_rows:
+                    paid_sum = l2_amt
+
+                if code_up.startswith("TCS") or "206C" in code_up or "TAX COLLECTED" in desc_up:
+                    tcs_total += ded_sum
+                elif "192" in code_up or cat_code == "SAL" or "SALARY" in desc_up:
+                    tds192_sal += paid_sum
+                    tds_sal += ded_sum
+                elif "194A" in code_up or cat_code == "IND" or "DEPOSIT" in desc_up:
+                    tds194a_fd += paid_sum
+                    tds_other += ded_sum
+                elif "194J" in code_up or "PROFESSION" in desc_up or "TECHNICAL" in desc_up:
+                    prof_receipts += paid_sum
+                    tds_other += ded_sum
+                elif "194LBB" in code_up or cat_code == "IDI" or "INVESTMENT FUND" in desc_up:
+                    other_taxable_inc += paid_sum
+                    tds_other += ded_sum
+                elif code_up in ("TDS-194", "194", "TDS-194K") or cat_code == "DIV" or "DIVIDEND" in desc_up:
+                    tds194_div += paid_sum
+                    tds_other += ded_sum
+                else:
+                    tds_other += ded_sum
+
+            elif sec_key_low in ("other-info", "otherinfo", "other_info") or "ANN.II" in code_up or "ANN-II" in code_up:
+                if "SAL" in code_up or "ANN.II" in code_up or "SALARY" in desc_up:
+                    if active_l1:
+                        for r in active_l1:
+                            g_tot = parse_indian_number(r.get("grosssalary") or r.get("totalgrosssalary") or 0)
+                            g_171 = parse_indian_number(r.get("grosssalary171") or r.get("salary171") or 0)
+                            p_172 = parse_indian_number(r.get("valueofperquisites172") or r.get("perquisites172") or 0)
+                            p_173 = parse_indian_number(r.get("profitsinlieuofsalary173") or r.get("profitsinlieu173") or 0)
+                            ann2_gross_salary += g_tot if g_tot > 0 else (g_171 + p_172 + p_173)
+                            rsu_perquisites_172 += p_172
+                    elif not l1_raw_rows:
+                        ann2_gross_salary += l2_amt
+
+            elif sec_key_low == "sft" or code_up.startswith("SFT"):
+                if (
+                    (any(tok in code_up for tok in ("SFT-17", "SFT-18", "SFT-017", "SFT-018")) or cat_code == "SOS")
+                    and "(PUR)" not in code_up
+                    and cat_code != "PMF"
+                ):
+                    for r in active_l1:
+                        sale_v = parse_indian_number(
+                            r.get("salesconsideration")
+                            or r.get("saleconsideration")
+                            or r.get("salevalue")
+                            or r.get("sales consideration")
+                            or 0
+                        )
+                        cost_raw = parse_indian_number(
+                            r.get("costofacquisition")
+                            or r.get("costvalue")
+                            or r.get("purchasecost")
+                            or r.get("cost of acquisition")
+                            or 0
+                        )
+                        fmv_v = parse_indian_number(
+                            r.get("fmvvalue") or r.get("fairmarketvalue") or r.get("fmv") or 0
+                        )
+                        if sale_v == 0 and cost_raw == 0:
+                            continue
+                        asset_type = str(
+                            r.get("assettype") or r.get("holdingperiod") or r.get("asset type") or ""
+                        ).strip().lower()
+                        sec_class = str(
+                            r.get("securityclass") or r.get("assetclass") or r.get("security class") or ""
+                        ).strip().lower()
+                        tx_date = (
+                            r.get("transferdate")
+                            or r.get("dateoftransfer")
+                            or r.get("selldate")
+                            or r.get("transfer date")
+                        )
+
+                        is_lt = "long" in asset_type or "ltcg" in asset_type or ("sft-18" in code_up.lower() and "short" not in asset_type)
+                        eff_cost = max(cost_raw, fmv_v) if (is_lt and fmv_v > 0) else cost_raw
+                        gain = sale_v - eff_cost
+                        pre_jul23 = _is_before_jul23_2024(tx_date)
+
+                        if "other" in sec_class or "debt" in sec_class:
+                            debt_mf_gains += gain
+                        elif is_lt:
+                            if pre_jul23:
+                                ltcg_pre += gain
+                            else:
+                                ltcg_post += gain
+                        else:
+                            if pre_jul23:
+                                stcg_pre += gain
+                            else:
+                                stcg_post += gain
+                else:
+                    row_amt_sum = 0.0
+                    has_amt_key = False
+                    if active_l1:
+                        amt_keys = (
+                            "amtpaid",
+                            "amountpaid",
+                            "amount paid/credited",
+                            "derivedamount",
+                            "amount",
+                            "interestamount",
+                            "dividendamount",
+                            "reportedamount",
+                        )
+                        for r in active_l1:
+                            if any(k in r for k in amt_keys):
+                                has_amt_key = True
+                            row_amt_sum += parse_indian_number(
+                                r.get("amtpaid")
+                                or r.get("amountpaid")
+                                or r.get("amount paid/credited")
+                                or r.get("derivedamount")
+                                or r.get("amount")
+                                or r.get("interestamount")
+                                or r.get("dividendamount")
+                                or r.get("reportedamount")
+                                or 0
+                            )
+                        if row_amt_sum == 0 and l2_amt > 0 and not has_amt_key:
+                            row_amt_sum = l2_amt
+                    elif not l1_raw_rows:
+                        row_amt_sum = l2_amt
+
+                    if "SFT-015" in code_up or cat_code == "DIV" or "DIVIDEND" in desc_up:
+                        sft015_div += row_amt_sum
+                    elif "(TD)" in code_up or "TERM DEPOSIT" in desc_up or "FIXED DEPOSIT" in desc_up or "TIME DEPOSIT" in desc_up:
+                        sft_td_amt += row_amt_sum
+                    elif "SFT-016" in code_up or "(SB)" in code_up or cat_code == "INS" or "SAVINGS" in desc_up:
+                        sav_int += row_amt_sum
+                    elif "80CCD" in code_up or "NPS" in desc_up:
+                        emp_nps_80ccd2 = max(emp_nps_80ccd2, row_amt_sum)
+
+            elif sec_key_low in ("paymentoftaxes", "payment_of_taxes"):
+                for r in active_l1:
+                    row_blob = " ".join(str(v) for v in r.values() if v is not None).upper()
+                    amt = parse_indian_number(
+                        r.get("totalamount")
+                        or r.get("amount")
+                        or r.get("taxpaid")
+                        or r.get("total tax")
+                        or 0
+                    )
+                    if "ADVANCE" in row_blob or "(100)" in row_blob or " 100 " in f" {row_blob} ":
+                        adv_tax += amt
+                    elif "SELF" in row_blob or "(300)" in row_blob or " 300 " in f" {row_blob} ":
+                        sat_tax += amt
+
+    salary_amt = max(tds192_sal, ann2_gross_salary)
+    fd_int = max(tds194a_fd, sft_td_amt)
+    dividends = max(tds194_div, sft015_div)
+
+    mapped: Dict[str, Any] = {"country": "IN", "assessment_year": ay}
+    if profile:
+        mapped["taxpayer_profile"] = profile
+
+    if salary_amt > 0 or rsu_perquisites_172 > 0:
+        sal_dict: Dict[str, Any] = {"gross_salary": salary_amt}
+        if rsu_perquisites_172 > 0:
+            sal_dict["perquisites"] = rsu_perquisites_172
+        if emp_nps_80ccd2 > 0:
+            sal_dict["employer_nps_80ccd2"] = emp_nps_80ccd2
+            mapped["deductions"] = {"sec_80ccd_2": emp_nps_80ccd2}
+        mapped["salary"] = sal_dict
+        if salary_amt > 0:
+            fields.append({
+                "field_key": "salary.gross_salary",
+                "label": "Gross Salary (AIS Sec 192 / Annexure II)",
+                "value": salary_amt,
+                "confidence": 0.99,
+                "source_snippet": f"AIS Verified Gross Salary: ₹{salary_amt:,.0f}",
+            })
+        if rsu_perquisites_172 > 0:
+            fields.append({
+                "field_key": "salary.perquisites",
+                "label": "Perquisites / RSUs u/s 17(2) (AIS Annexure II)",
+                "value": rsu_perquisites_172,
+                "confidence": 0.98,
+                "source_snippet": f"Annexure II Sec 17(2) Perquisites/RSUs: ₹{rsu_perquisites_172:,.0f} (included in Gross Salary)",
+            })
+
+    if prof_receipts > 0:
+        mapped["business_profession"] = {"sec_44ada_gross_receipts": prof_receipts}
+        fields.append({
+            "field_key": "business_profession.sec_44ada_gross_receipts",
+            "label": "Professional / Technical Receipts (TDS-194J)",
+            "value": prof_receipts,
+            "confidence": 0.98,
+            "source_snippet": f"TDS-194J Receipts: ₹{prof_receipts:,.0f}",
+        })
+
+    other_inc: Dict[str, Any] = {}
+    if sav_int > 0:
+        other_inc["savings_interest"] = sav_int
+        fields.append({
+            "field_key": "other_income.savings_interest",
+            "label": "Savings Bank Interest (SFT-016 SB)",
+            "value": sav_int,
+            "confidence": 0.99,
+            "source_snippet": f"SFT-016(SB) Savings Interest: ₹{sav_int:,.0f}",
+        })
+    if fd_int > 0:
+        other_inc["fd_interest"] = fd_int
+        fields.append({
+            "field_key": "other_income.fd_interest",
+            "label": "Fixed / Term Deposit Interest (TDS-194A / SFT-016 TD)",
+            "value": fd_int,
+            "confidence": 0.99,
+            "source_snippet": f"Deduplicated FD/Term Deposit Interest: ₹{fd_int:,.0f}",
+        })
+    if dividends > 0:
+        other_inc["dividends"] = dividends
+        fields.append({
+            "field_key": "other_income.dividends",
+            "label": "Dividends Received (Deduplicated TDS-194 & SFT-015)",
+            "value": dividends,
+            "confidence": 0.99,
+            "source_snippet": f"Deduplicated Dividends: ₹{dividends:,.0f}",
+        })
+    if other_taxable_inc > 0:
+        other_inc["other_taxable_income"] = other_taxable_inc
+        fields.append({
+            "field_key": "other_income.other_taxable_income",
+            "label": "Investment Fund / Other Taxable Income (TDS-194LBB)",
+            "value": other_taxable_inc,
+            "confidence": 0.97,
+            "source_snippet": f"TDS-194LBB Income: ₹{other_taxable_inc:,.0f}",
+        })
+    if other_inc:
+        mapped["other_income"] = other_inc
+
+    cg_dict: Dict[str, Any] = {}
+    for cg_k, cg_val, cg_lbl in [
+        ("stcg_111a_pre_jul23", stcg_pre, "AIS Equity/MF STCG (Pre-23 Jul 2024)"),
+        ("stcg_111a_post_jul23", stcg_post, "AIS Equity/MF STCG u/s 111A (On/After 23 Jul 2024)"),
+        ("ltcg_112a_pre_jul23", ltcg_pre, "AIS Equity/MF LTCG (Pre-23 Jul 2024)"),
+        ("ltcg_112a_post_jul23", ltcg_post, "AIS Equity/MF LTCG u/s 112A (On/After 23 Jul 2024)"),
+        ("debt_mf_gains", debt_mf_gains, "AIS Debt / Other Security Gains"),
+    ]:
+        if round(cg_val, 2) != 0:
+            cg_dict[cg_k] = round(cg_val, 2)
+            fields.append({
+                "field_key": f"capital_gains.{cg_k}",
+                "label": cg_lbl,
+                "value": round(cg_val, 2),
+                "confidence": 0.96,
+                "source_snippet": f"{cg_lbl}: ₹{cg_val:,.0f}",
+            })
+    if cg_dict:
+        mapped["capital_gains"] = cg_dict
+
+    taxes_paid: Dict[str, Any] = {}
+    if tds_sal > 0:
+        taxes_paid["tds_salary"] = tds_sal
+        fields.append({
+            "field_key": "taxes_paid.tds_salary",
+            "label": "Salary TDS Deducted (Sec 192)",
+            "value": tds_sal,
+            "confidence": 0.99,
+            "source_snippet": f"TDS-192 Tax Deducted: ₹{tds_sal:,.0f}",
+        })
+    if tds_other > 0:
+        taxes_paid["tds_other"] = tds_other
+        fields.append({
+            "field_key": "taxes_paid.tds_other",
+            "label": "Non-Salary TDS Deducted (194 / 194A / 194J / 194LBB / 195)",
+            "value": tds_other,
+            "confidence": 0.99,
+            "source_snippet": f"Non-Salary TDS: ₹{tds_other:,.0f}",
+        })
+    if tcs_total > 0:
+        taxes_paid["tcs"] = tcs_total
+        fields.append({
+            "field_key": "taxes_paid.tcs",
+            "label": "Tax Collected at Source (TCS u/s 206C)",
+            "value": tcs_total,
+            "confidence": 0.99,
+            "source_snippet": f"TCS Collected: ₹{tcs_total:,.0f}",
+        })
+    if adv_tax > 0:
+        taxes_paid["advance_tax"] = adv_tax
+        fields.append({
+            "field_key": "taxes_paid.advance_tax",
+            "label": "Advance Tax Paid (AIS Part B)",
+            "value": adv_tax,
+            "confidence": 0.99,
+            "source_snippet": f"Advance Tax Challans: ₹{adv_tax:,.0f}",
+        })
+    if sat_tax > 0:
+        taxes_paid["self_assessment_tax"] = sat_tax
+        fields.append({
+            "field_key": "taxes_paid.self_assessment_tax",
+            "label": "Self-Assessment Tax Paid (AIS Part B)",
+            "value": sat_tax,
+            "confidence": 0.99,
+            "source_snippet": f"Self-Assessment Tax: ₹{sat_tax:,.0f}",
+        })
+    if taxes_paid:
+        mapped["taxes_paid"] = taxes_paid
+
+    return fields, mapped, ay
+
+
 def _parse_ais_json_or_text(
     text: str = "", raw_json: Optional[Dict[str, Any]] = None
 ) -> Tuple[List[Dict[str, Any]], Dict[str, Any], str]:
+    # Route real CBDT AIS v15.0.0 schema directly to dedicated structural parser
+    if isinstance(raw_json, dict) and raw_json:
+        part_b_check = raw_json.get("partB")
+        if (isinstance(part_b_check, dict) and isinstance(part_b_check.get("sections"), list)) or (
+            isinstance(raw_json.get("partA"), dict) and "columnLabel" in raw_json["partA"]
+        ):
+            return _parse_cbdt_ais_v15(raw_json)
+
     fields: List[Dict[str, Any]] = []
     ay = _extract_ay(text, "2026-27")
     salary_amt = 0.0
@@ -360,7 +1105,6 @@ def _parse_ais_json_or_text(
     stcg = 0.0
     ltcg = 0.0
     pan = _extract_pan(text)
-
     emp_nps_80ccd2 = 0.0
 
     if isinstance(raw_json, dict) and raw_json:
@@ -370,10 +1114,7 @@ def _parse_ais_json_or_text(
         if ay_val:
             ay = str(ay_val)
         elif fy_val:
-            fy_m = re.match(r"(20\d{2})", str(fy_val))
-            if fy_m:
-                yr = int(fy_m.group(1)) + 1
-                ay = f"{yr}-{str(yr + 1)[2:]}"
+            ay = _fy_to_ay(str(fy_val), ay)
         if header.get("pan"):
             pan = str(header["pan"]).upper()
 
@@ -447,7 +1188,6 @@ def _parse_ais_json_or_text(
             ltcg = ltcg or parse_indian_number(tis.get("ltcg112A"))
             emp_nps_80ccd2 = emp_nps_80ccd2 or parse_indian_number(tis.get("employerNps80CCD2"))
 
-        # Also attempt tax_engine.parse_itr_or_ais_json enrichment if present
         try:
             from tax_engine import parse_itr_or_ais_json  # type: ignore
 
@@ -458,16 +1198,30 @@ def _parse_ais_json_or_text(
         except Exception:
             pass
     else:
-        g_sal, _ = _regex_amount(text, [r"(?:TDS-192|Salary)[^\d\n]{0,50}((?:Rs\.?|₹)?\s*[\d,]+)"])
+        # Enhanced unlocked AIS PDF / TIS PDF text parser (handles Indian comma amounts like 3,38,17,047)
+        g_sal, _ = _regex_amount(text, [
+            r"Salary\s*received\s*\(Section\s*192\)[^\d\n]{0,60}((?:Rs\.?|₹|INR)?\s*[\d,]+(?:\.\d+)?)",
+            r"(?:TDS-192|Section\s*192\b|Salary)[^\d\n]{0,60}((?:Rs\.?|₹|INR)?\s*[\d,]+(?:\.\d+)?)",
+        ])
         if g_sal:
             salary_amt = g_sal
-        s_int, _ = _regex_amount(text, [r"(?:SFT-005|Savings\s*Bank\s*Interest)[^\d\n]{0,50}((?:Rs\.?|₹)?\s*[\d,]+)"])
+
+        s_int, _ = _regex_amount(text, [
+            r"SFT-016\s*\(SB\)[^\d\n]{0,60}((?:Rs\.?|₹|INR)?\s*[\d,]+(?:\.\d+)?)",
+            r"(?:SFT-016|SFT-005|Savings\s*Bank\s*Interest|Interest\s*from\s*savings\s*bank)[^\d\n]{0,60}((?:Rs\.?|₹|INR)?\s*[\d,]+(?:\.\d+)?)",
+        ])
         if s_int:
             sav_int = s_int
-        f_int, _ = _regex_amount(text, [r"(?:TDS-194A|FD\s*Interest|Term\s*Deposit\s*Interest)[^\d\n]{0,50}((?:Rs\.?|₹)?\s*[\d,]+)"])
+
+        f_int, _ = _regex_amount(text, [
+            r"(?:Interest\s*(?:other\s*than\s*securities|from\s*deposit)\s*\(Section\s*194A\)|SFT-016\s*\(TD\)|TDS-194A|Section\s*194A|FD\s*Interest|Term\s*Deposit\s*Interest)[^\d\n]{0,65}((?:Rs\.?|₹|INR)?\s*[\d,]+(?:\.\d+)?)",
+        ])
         if f_int:
             fd_int = f_int
-        div_amt, _ = _regex_amount(text, [r"(?:TDS-194\b|Dividend)[^\d\n]{0,50}((?:Rs\.?|₹)?\s*[\d,]+)"])
+
+        div_amt, _ = _regex_amount(text, [
+            r"(?:Dividend\s*received\s*\(Section\s*194\)|SFT-015|TDS-194\b|Section\s*194\b|Dividend)[^\d\n]{0,60}((?:Rs\.?|₹|INR)?\s*[\d,]+(?:\.\d+)?)",
+        ])
         if div_amt:
             dividends = div_amt
 
@@ -476,7 +1230,7 @@ def _parse_ais_json_or_text(
         mapped["taxpayer_profile"] = {"pan": pan}
         fields.append({"field_key": "taxpayer_profile.pan", "label": "PAN", "value": pan, "confidence": 0.99, "source_snippet": f"PAN: {pan}"})
     if salary_amt > 0:
-        sal_dict: Dict[str, Any] = {"gross_salary": salary_amt}
+        sal_dict = {"gross_salary": salary_amt}
         if emp_nps_80ccd2 > 0:
             sal_dict["employer_nps_80ccd2"] = emp_nps_80ccd2
             mapped["deductions"] = {"sec_80ccd_2": emp_nps_80ccd2}
@@ -487,18 +1241,18 @@ def _parse_ais_json_or_text(
         mapped["business_profession"] = {"sec_44ada_gross_receipts": prof_receipts}
         fields.append({"field_key": "business_profession.sec_44ada_gross_receipts", "label": "Professional Receipts (TDS-194J)", "value": prof_receipts, "confidence": 0.97, "source_snippet": f"TDS-194J Receipts: ₹{prof_receipts:,.0f}"})
 
-    other_inc: Dict[str, Any] = {}
+    other_inc_legacy: Dict[str, Any] = {}
     if sav_int > 0:
-        other_inc["savings_interest"] = sav_int
-        fields.append({"field_key": "other_income.savings_interest", "label": "Savings Bank Interest (SFT-005)", "value": sav_int, "confidence": 0.98, "source_snippet": f"SFT-005 Savings Interest: ₹{sav_int:,.0f}"})
+        other_inc_legacy["savings_interest"] = sav_int
+        fields.append({"field_key": "other_income.savings_interest", "label": "Savings Bank Interest", "value": sav_int, "confidence": 0.98, "source_snippet": f"Savings Interest: ₹{sav_int:,.0f}"})
     if fd_int > 0:
-        other_inc["fd_interest"] = fd_int
-        fields.append({"field_key": "other_income.fd_interest", "label": "Fixed Deposit Interest (TDS-194A)", "value": fd_int, "confidence": 0.99, "source_snippet": f"TDS-194A FD Interest: ₹{fd_int:,.0f}"})
+        other_inc_legacy["fd_interest"] = fd_int
+        fields.append({"field_key": "other_income.fd_interest", "label": "Fixed Deposit Interest (194A)", "value": fd_int, "confidence": 0.99, "source_snippet": f"FD Interest: ₹{fd_int:,.0f}"})
     if dividends > 0:
-        other_inc["dividends"] = dividends
+        other_inc_legacy["dividends"] = dividends
         fields.append({"field_key": "other_income.dividends", "label": "Dividends Reported in AIS", "value": dividends, "confidence": 0.97, "source_snippet": f"Dividends: ₹{dividends:,.0f}"})
-    if other_inc:
-        mapped["other_income"] = other_inc
+    if other_inc_legacy:
+        mapped["other_income"] = other_inc_legacy
 
     if stcg > 0 or ltcg > 0:
         mapped["capital_gains"] = {"stcg_111a_post_jul23": stcg, "ltcg_112a_post_jul23": ltcg}
@@ -507,15 +1261,15 @@ def _parse_ais_json_or_text(
         if ltcg > 0:
             fields.append({"field_key": "capital_gains.ltcg_112a_post_jul23", "label": "AIS Long-Term Capital Gains", "value": ltcg, "confidence": 0.92, "source_snippet": f"SFT LTCG: ₹{ltcg:,.0f}"})
 
-    taxes_paid: Dict[str, Any] = {}
+    taxes_paid_legacy: Dict[str, Any] = {}
     if tds_sal > 0:
-        taxes_paid["tds_salary"] = tds_sal
+        taxes_paid_legacy["tds_salary"] = tds_sal
         fields.append({"field_key": "taxes_paid.tds_salary", "label": "Salary TDS in AIS", "value": tds_sal, "confidence": 0.99, "source_snippet": f"Salary TDS: ₹{tds_sal:,.0f}"})
     if tds_other > 0:
-        taxes_paid["tds_other"] = tds_other
+        taxes_paid_legacy["tds_other"] = tds_other
         fields.append({"field_key": "taxes_paid.tds_other", "label": "Non-Salary TDS (194A/194J/194)", "value": tds_other, "confidence": 0.99, "source_snippet": f"Other TDS: ₹{tds_other:,.0f}"})
-    if taxes_paid:
-        mapped["taxes_paid"] = taxes_paid
+    if taxes_paid_legacy:
+        mapped["taxes_paid"] = taxes_paid_legacy
 
     return fields, mapped, ay
 
@@ -724,7 +1478,6 @@ def _parse_capital_gains_csv_or_text(text: str) -> Tuple[List[Dict[str, Any]], D
     vda_gains = 0.0
     vda_losses = 0.0
 
-    # Try CSV parsing if comma-separated header exists
     lines = [ln for ln in text.strip().splitlines() if ln.strip()]
     parsed_csv_rows = 0
     if len(lines) >= 2 and "," in lines[0]:
@@ -748,13 +1501,11 @@ def _parse_capital_gains_csv_or_text(text: str) -> Tuple[List[Dict[str, Any]], D
                     pnl = parse_indian_number(sell_v) - parse_indian_number(buy_v)
 
                 asset = (
-                    norm.get("section")
-                    + " "
-                    + (norm.get("asset_type") or norm.get("category") or norm.get("symbol") or "")
+                    norm["section"] + " " + (norm.get("asset_type") or norm.get("category") or norm.get("symbol") or "")
                 ).upper() if norm.get("section") else (norm.get("asset_type") or norm.get("category") or norm.get("symbol") or "").upper()
                 term = (norm.get("holding_period") or norm.get("term") or asset).upper()
                 sell_date = norm.get("sell_date") or norm.get("transfer_date") or "2025-12-01"
-                is_pre_jul23 = bool(sell_date and sell_date < "2024-07-23")
+                is_pre_jul23 = _is_before_jul23_2024(sell_date)
 
                 parsed_csv_rows += 1
                 if "VDA" in asset or "CRYPTO" in asset or "BTC" in asset or "ETH" in asset or "VDA" in term:
@@ -875,7 +1626,6 @@ def _try_gemini_multimodal_extract(
         "mapped_tax_payload (partial TaxFiler calculate payload)."
     )
 
-    # 1) Try official google-genai SDK first
     try:
         from google import genai  # type: ignore
         from google.genai import types  # type: ignore
@@ -897,7 +1647,6 @@ def _try_gemini_multimodal_extract(
     except Exception:
         pass
 
-    # 2) Clean httpx REST fallback for Python 3.9 or environments without google-genai wheel
     try:
         import httpx
 
@@ -945,46 +1694,108 @@ def parse_tax_document(
     raw_json: Optional[Dict[str, Any]] = None,
     doc_type_hint: Optional[str] = None,
     password: Optional[str] = None,
+    pan_hint: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Unified deterministic + optional Gemini multimodal tax document scanner."""
+    """Unified deterministic + encrypted CBDT AIS + optional Gemini multimodal tax document scanner."""
     warnings: List[str] = []
     parser_used = "deterministic_text"
     text = raw_text or ""
     fname_lower = (filename or "").lower()
     mime = (content_type or "").lower()
+    is_encrypted = False
 
     if file_bytes is not None:
-        if fname_lower.endswith(".json") or "json" in mime:
-            parser_used = "deterministic_json"
-            try:
-                decoded = json.loads(file_bytes.decode("utf-8", errors="replace"))
-                if isinstance(decoded, dict):
-                    raw_json = decoded
-                else:
-                    text = json.dumps(decoded)
-            except Exception as exc:
-                warnings.append(f"Invalid JSON syntax ({exc}); falling back to text parser.")
-                text = file_bytes.decode("utf-8", errors="replace")
-        elif fname_lower.endswith(".pdf") or "pdf" in mime or file_bytes[:4] == b"%PDF":
+        if fname_lower.endswith(".pdf") or "pdf" in mime or file_bytes[:4] == b"%PDF":
             parser_used = "deterministic_pdf"
-            pdf_text, pdf_warns = extract_pdf_text(file_bytes, password=password)
+            pdf_text, pdf_warns, pdf_enc, pdf_locked = _extract_pdf_text_ex(file_bytes, password=password)
             text = pdf_text
+            is_encrypted = pdf_enc
             warnings.extend(pdf_warns)
-        elif fname_lower.endswith(".csv") or "csv" in mime:
-            parser_used = "deterministic_csv"
-            text = file_bytes.decode("utf-8", errors="replace")
+            if pdf_locked:
+                locked_type = detect_document_type(text="", filename=filename, hint=doc_type_hint)
+                return {
+                    "detected_doc_type": locked_type,
+                    "doc_type_label": DOC_TYPE_LABELS.get(locked_type, "Tax Document"),
+                    "parser_used": "deterministic_pdf_locked",
+                    "ai_enhanced": False,
+                    "is_encrypted": True,
+                    "requires_password": True,
+                    "overall_confidence": 0.0,
+                    "assessment_year": "2026-27",
+                    "extracted_fields": [],
+                    "mapped_tax_payload": {"country": "IN", "assessment_year": "2026-27"},
+                    "warnings": warnings,
+                }
         elif fname_lower.endswith((".png", ".jpg", ".jpeg", ".webp")) or mime.startswith("image/"):
             parser_used = "multimodal_image"
             if not mime:
                 mime = "image/png" if fname_lower.endswith(".png") else "image/jpeg"
         else:
-            parser_used = "deterministic_text"
-            text = file_bytes.decode("utf-8", errors="replace")
+            decoded_str = file_bytes.decode("utf-8", errors="replace")
+            if is_encrypted_cbdt_ais_payload(decoded_str):
+                is_encrypted = True
+                decrypted_obj, err_warn = decrypt_cbdt_ais_json(
+                    decoded_str, password=password, pan_hint=pan_hint
+                )
+                if decrypted_obj is None:
+                    return {
+                        "detected_doc_type": "ais",
+                        "doc_type_label": DOC_TYPE_LABELS["ais"],
+                        "parser_used": "cbdt_ais_aes256_locked",
+                        "ai_enhanced": False,
+                        "is_encrypted": True,
+                        "requires_password": True,
+                        "overall_confidence": 0.0,
+                        "assessment_year": "2026-27",
+                        "extracted_fields": [],
+                        "mapped_tax_payload": {"country": "IN", "assessment_year": "2026-27"},
+                        "warnings": [err_warn],
+                    }
+                raw_json = decrypted_obj
+                parser_used = "deterministic_cbdt_ais_aes256"
+            elif fname_lower.endswith(".json") or "json" in mime:
+                parser_used = "deterministic_json"
+                try:
+                    decoded = json.loads(decoded_str.lstrip("\ufeff"))
+                    if isinstance(decoded, dict):
+                        raw_json = decoded
+                    else:
+                        text = json.dumps(decoded)
+                except Exception as exc:
+                    warnings.append(f"Invalid JSON syntax ({exc}); falling back to text parser.")
+                    text = decoded_str
+            elif fname_lower.endswith(".csv") or "csv" in mime:
+                parser_used = "deterministic_csv"
+                text = decoded_str
+            else:
+                parser_used = "deterministic_text"
+                text = decoded_str
     elif raw_json is not None:
         parser_used = "deterministic_json"
-    elif text.strip().startswith("{"):
+    elif is_encrypted_cbdt_ais_payload(text):
+        is_encrypted = True
+        decrypted_obj, err_warn = decrypt_cbdt_ais_json(
+            text, password=password, pan_hint=pan_hint
+        )
+        if decrypted_obj is None:
+            return {
+                "detected_doc_type": "ais",
+                "doc_type_label": DOC_TYPE_LABELS["ais"],
+                "parser_used": "cbdt_ais_aes256_locked",
+                "ai_enhanced": False,
+                "is_encrypted": True,
+                "requires_password": True,
+                "overall_confidence": 0.0,
+                "assessment_year": "2026-27",
+                "extracted_fields": [],
+                "mapped_tax_payload": {"country": "IN", "assessment_year": "2026-27"},
+                "warnings": [err_warn],
+            }
+        raw_json = decrypted_obj
+        parser_used = "deterministic_cbdt_ais_aes256"
+    elif text.lstrip("\ufeff").strip().startswith("{"):
         try:
-            maybe_json = json.loads(text)
+            maybe_json = json.loads(text.lstrip("\ufeff"))
             if isinstance(maybe_json, dict):
                 raw_json = maybe_json
                 parser_used = "deterministic_json"
@@ -1042,6 +1853,8 @@ def parse_tax_document(
         "doc_type_label": DOC_TYPE_LABELS.get(detected_type, "Tax Document"),
         "parser_used": parser_used,
         "ai_enhanced": ai_enhanced,
+        "is_encrypted": is_encrypted,
+        "requires_password": False,
         "overall_confidence": overall_conf,
         "assessment_year": ay,
         "extracted_fields": fields,
