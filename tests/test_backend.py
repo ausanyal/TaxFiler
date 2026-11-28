@@ -520,6 +520,114 @@ class BackendApiTestSuite(unittest.TestCase):
     def test_13_all_disk_sample_documents_upload_cleanly(self) -> None:
         test_all_disk_sample_documents_upload_cleanly()
 
+    def test_14_simultaneous_hra_homeloan_and_all_loan_shields(self) -> None:
+        test_simultaneous_hra_homeloan_and_all_loan_shields()
+
+
+def test_simultaneous_hra_homeloan_and_all_loan_shields() -> None:
+    # 1) Simultaneous Rent (HRA u/s 10(13A)) + Self-Occupied Home Loan (Sec 24b) + Pre-Construction + Loans (80E, 80EEB, 80EEA, Renovation)
+    r_combo = client.post(
+        "/api/calculate",
+        json={
+            "country": "IN",
+            "assessment_year": "2026-27",
+            "salary": {
+                "gross_salary": 2800000,
+                "basic_plus_da": 1400000,
+                "hra_received": 560000,
+                "rent_paid": 480000,
+                "is_metro": True,
+                "professional_tax": 2400,
+            },
+            "house_property": {
+                "type": "self_occupied",
+                "home_loan_interest": 160000,
+                "pre_construction_interest_total": 100000,  # 1/5th = ₹20,000
+                "renovation_loan_interest": 45000,          # Capped at ₹30,000 -> total capped at ₹2,00,000
+            },
+            "deductions": {
+                "sec_80c": 150000,
+                "sec_80e": 180000,        # Uncapped Education Loan interest
+                "sec_80eeb": 190000,      # EV Loan capped at ₹1,50,000
+                "sec_80ee_80eea": 175000, # First-time home buyer extra interest capped at ₹1,50,000
+            },
+        },
+    )
+    assert r_combo.status_code == 200
+    d_combo = r_combo.json()
+    exp_ids = {item["id"] for item in d_combo["line_item_explanations"]}
+    assert "hra_plus_homeloan" in exp_ids
+    assert "sec_80e_loan" in exp_ids
+    assert "sec_80eeb_ev_loan" in exp_ids
+    assert "sec_80ee_80eea_home_loan" in exp_ids
+    assert "pre_construction_and_renovation_24b" in exp_ids
+
+    # Verify Old Regime got HRA exemption (480k - 140k = 340k) AND ₹2,00,000 Sec 24(b) AND 80C (150k) + 80E (180k) + 80EEB (150k) + 80EEA (150k) = 630k Chapter VI-A!
+    assert d_combo["old_regime"]["salary_breakdown"]["hra_exemption"] == 340000
+    assert d_combo["old_regime"]["house_property_breakdown"]["self_occupied_interest_allowed"] == 200000
+    assert d_combo["old_regime"]["chapter_via_deductions"] == 630000
+    assert d_combo["recommended_regime"] == "old"
+
+    # 2) Let-Out Property + HRA Rent Paid (Let-out interest shields rental income in BOTH New & Old Regimes!)
+    r_letout = client.post(
+        "/api/calculate",
+        json={
+            "country": "IN",
+            "assessment_year": "2026-27",
+            "salary": {
+                "gross_salary": 2000000,
+                "basic_plus_da": 1000000,
+                "hra_received": 400000,
+                "rent_paid": 300000,
+                "is_metro": False,
+            },
+            "house_property": {
+                "type": "let_out",
+                "gross_rent_received": 360000,
+                "municipal_taxes_paid": 10000,
+                "home_loan_interest": 215000,
+                "pre_construction_interest_total": 150000,  # +30,000 -> 245,000 = exact NAV after 30% std ded (350k * 0.7 = 245k) -> ₹0 net rent in New Regime!
+            },
+        },
+    )
+    assert r_letout.status_code == 200
+    d_letout = r_letout.json()
+    assert d_letout["new_regime"]["income_heads"]["house_property"] == 0
+
+    # 3) Auto Section 80GG when rent_paid > 0, hra_received == 0, and NO self-occupied home loan
+    r_80gg = client.post(
+        "/api/calculate",
+        json={
+            "country": "IN",
+            "assessment_year": "2026-27",
+            "salary": {
+                "gross_salary": 1050000,
+                "basic_plus_da": 600000,
+                "hra_received": 0,
+                "rent_paid": 240000,
+            },
+            "house_property": {
+                "type": "self_occupied",
+                "home_loan_interest": 0,
+            },
+        },
+    )
+    assert r_80gg.status_code == 200
+    d_80gg = r_80gg.json()
+    assert d_80gg["old_regime"]["deduction_breakdown"].get("sec_80gg", 0) == 60000
+
+    # 4) Copilot answers loan & simultaneous HRA+HomeLoan question cleanly
+    r_ask = client.post(
+        "/api/assistant/ask",
+        json={
+            "question": "Can I claim both HRA rent and home loan together, and is a car loan or EV loan deductible?",
+            "assessment_year": "2026-27",
+            "include_live_web": False,
+        },
+    )
+    assert r_ask.status_code == 200
+    assert "24(b)" in r_ask.json()["answer_markdown"] or "80EEB" in r_ask.json()["answer_markdown"]
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

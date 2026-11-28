@@ -93,6 +93,9 @@ def export_itr(payload: dict[str, Any] | Any) -> dict[str, Any]:
         "Section80CCD2": ded_b["sec_80ccd_2"],
         "Section80D": ded_b["sec_80d"],
         "Section80E": ded_b["sec_80e"],
+        "Section80EEB": ded_b.get("sec_80eeb", 0),
+        "Section80EEA": ded_b.get("sec_80ee_80eea", 0),
+        "Section80GG": ded_b.get("sec_80gg", 0),
         "Section80G": ded_b["sec_80g"],
         "Section80TTA": ded_b["sec_80tta"],
         "Section80TTB": ded_b["sec_80ttb"],
@@ -358,6 +361,10 @@ def _parse_itr_node(form_key: str, body: dict[str, Any]) -> dict[str, Any]:
     s80ccd1b = _non_neg(via.get("Section80CCD1B", 0.0))
     s80ccd2 = _non_neg(via.get("Section80CCD2", 0.0))
     s80d = _non_neg(via.get("Section80D", 0.0))
+    s80e = _non_neg(via.get("Section80E", 0.0))
+    s80eeb = _non_neg(via.get("Section80EEB", 0.0))
+    s80eea = _non_neg(via.get("Section80EEA", 0.0))
+    s80gg = _non_neg(via.get("Section80GG", 0.0))
     s80tta = _non_neg(via.get("Section80TTA", 0.0))
     s80ttb = _non_neg(via.get("Section80TTB", 0.0))
 
@@ -415,6 +422,10 @@ def _parse_itr_node(form_key: str, body: dict[str, Any]) -> dict[str, Any]:
             "sec_80ccd_1b": s80ccd1b,
             "sec_80ccd_2": s80ccd2,
             "sec_80d_self": s80d,
+            "sec_80e": s80e,
+            "sec_80eeb": s80eeb,
+            "sec_80ee_80eea": s80eea,
+            "sec_80gg": s80gg if s80gg > 0 else None,
             "sec_80tta": s80tta if s80tta > 0 else None,
             "sec_80ttb": s80ttb if s80ttb > 0 else None,
         },

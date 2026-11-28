@@ -290,6 +290,107 @@ def test_e2e_live_http_spa_and_api_server():
     assert us_body["old_regime"]["total_tax_liability"] < us_body["new_regime"]["total_tax_liability"]
 
 
+def test_e2e_simultaneous_rent_homeloan_80gg_and_all_loans():
+    """Verify simultaneous Rent (HRA / auto 80GG) + Home Loan (Self-Occupied & Let-Out) + 80E / 80EEB / 80EEA / Renovation."""
+    # 1. Simultaneous HRA + Self-Occupied Home Loan (with 1/5th pre-construction + ₹30k renovation sub-cap) + 80C + 80E + 80EEB + 80EEA
+    both_so = client.post(
+        "/api/calculate",
+        json={
+            "country": "IN",
+            "assessment_year": "2026-27",
+            "salary": {
+                "gross_salary": 3_200_000,
+                "basic_plus_da": 1_600_000,
+                "hra_received": 640_000,
+                "rent_paid": 520_000,  # HRA exempt = min(6.4L, 5.2L - 1.6L = 3.6L, 8.0L) = ₹3,60,000
+                "is_metro": True,
+            },
+            "house_property": {
+                "type": "self_occupied",
+                "home_loan_interest": 160_000,
+                "pre_construction_interest_total": 100_000,  # +20% = ₹20,000 -> 1.80L
+                "renovation_loan_interest": 50_000,          # ₹30k sub-cap, overall ₹2L cap -> +₹20,000 = ₹2,00,000!
+            },
+            "deductions": {
+                "sec_80c": 150_000,
+                "sec_80e": 320_000,         # 100% uncapped education loan interest
+                "sec_80eeb": 180_000,       # Capped at ₹1,50,000 EV loan interest
+                "sec_80ee_80eea": 190_000,  # Capped at ₹1,50,000 first-time home buyer extra interest
+            },
+        },
+    ).json()
+    old_so = both_so["old_regime"]
+    assert old_so["salary_breakdown"]["hra_exemption"] == 360_000
+    assert old_so["house_property_breakdown"]["pre_construction_annual_slice"] == 20_000
+    assert old_so["house_property_breakdown"]["self_occupied_interest_allowed"] == 200_000
+    assert old_so["deduction_breakdown"]["sec_80c"] == 150_000
+    assert old_so["deduction_breakdown"]["sec_80e"] == 320_000
+    assert old_so["deduction_breakdown"]["sec_80eeb"] == 150_000
+    assert old_so["deduction_breakdown"]["sec_80ee_80eea"] == 150_000
+    assert old_so["deduction_breakdown"]["sec_80gg"] == 0
+    assert both_so["recommended_regime"] == "old"
+
+    # Standalone renovation personal/gold loan on self-occupied flat -> strictly capped at ₹30,000 u/s 24(b)
+    renov_only = client.post(
+        "/api/calculate",
+        json={
+            "country": "IN",
+            "assessment_year": "2026-27",
+            "salary": {"gross_salary": 1_800_000},
+            "house_property": {"type": "self_occupied", "renovation_loan_interest": 75_000},
+        },
+    ).json()
+    assert renov_only["old_regime"]["house_property_breakdown"]["renovation_interest_allowed"] == 30_000
+    assert renov_only["old_regime"]["house_property_breakdown"]["self_occupied_interest_allowed"] == 30_000
+
+    # 2. Simultaneous HRA + Let-Out Home Loan -> reduces rental income in New Regime too!
+    both_lo = client.post(
+        "/api/calculate",
+        json={
+            "country": "IN",
+            "assessment_year": "2026-27",
+            "salary": {
+                "gross_salary": 2_200_000,
+                "basic_plus_da": 1_100_000,
+                "hra_received": 440_000,
+                "rent_paid": 360_000,
+                "is_metro": True,
+            },
+            "house_property": {
+                "type": "let_out",
+                "gross_rent_received": 320_000,
+                "municipal_taxes_paid": 20_000,  # NAV = ₹3L -> after 30% std ded = ₹2,10,000
+                "home_loan_interest": 260_000,
+            },
+        },
+    ).json()
+    assert both_lo["new_regime"]["house_property_breakdown"]["let_out_interest_allowed"] == 210_000
+    assert both_lo["new_regime"]["house_property_breakdown"]["net_hp_income"] == 0
+    assert both_lo["old_regime"]["salary_breakdown"]["hra_exemption"] == 250_000
+    assert both_lo["old_regime"]["house_property_breakdown"]["net_hp_income"] == -50_000
+
+    # 3. Auto Sec 80GG when paying rent with ₹0 HRA and no self-occupied property
+    auto_80gg = client.post(
+        "/api/calculate",
+        json={
+            "country": "IN",
+            "assessment_year": "2026-27",
+            "salary": {"gross_salary": 1_050_000, "hra_received": 0, "rent_paid": 240_000},
+            "deductions": {"sec_80c": 150_000},
+        },
+    ).json()
+    assert auto_80gg["old_regime"]["deduction_breakdown"]["sec_80gg"] == 60_000
+    assert auto_80gg["new_regime"]["deduction_breakdown"]["sec_80gg"] == 0
+
+    # 4. Verify compiled SPA bundle contains the upgraded Rent + Home Loan + Loans Checkup UI when dist is present
+    dist_js = ROOT_DIR / "frontend" / "dist" / "assets" / "index.js"
+    if dist_js.is_file():
+        js_txt = dist_js.read_text(encoding="utf-8")
+        assert "Claiming BOTH Rent (HRA) & Home Loan? 100% Allowed!" in js_txt
+        assert "Loans & EMIs Tax Shield Checkup" in js_txt
+        assert "Electric Vehicle u/s 80EEB" in js_txt
+
+
 class TestE2EIntegrationSuite(unittest.TestCase):
     """Unittest wrapper so `python3 -m unittest` runs all E2E functions alongside `pytest`."""
 
@@ -302,6 +403,7 @@ class TestE2EIntegrationSuite(unittest.TestCase):
         test_e2e_edge_case_6_rohan_verma_past_return_audit_accuracy()
         test_e2e_all_sample_documents_and_roundtrip_wizard_journey()
         test_e2e_live_http_spa_and_api_server()
+        test_e2e_simultaneous_rent_homeloan_80gg_and_all_loans()
 
 
 if __name__ == "__main__":

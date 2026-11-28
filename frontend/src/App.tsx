@@ -136,10 +136,10 @@ export const App: React.FC = () => {
     };
     setTaxPayload(mergedTax);
     if (Array.isArray(full.life_situations) && full.life_situations.length > 0) {
-      const normalized = full.life_situations.map((s) => {
+      const normalized = full.life_situations.map((s: string) => {
         if (s === 'bank_interest') return 'interest';
         if (s === 'stocks_mf') return 'stocks';
-        if (s === 'home_loan' || s === 'rent') return 'homeloan';
+        if (s === 'home_loan') return 'homeloan';
         if (s === 'foreign_rsu') return 'foreign';
         if (s === 'senior_parents') return 'parents';
         return s;

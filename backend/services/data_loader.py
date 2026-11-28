@@ -705,6 +705,23 @@ BUILTIN_TAX_KNOWLEDGE_BASE: List[Dict[str, Any]] = [
         "official_url": "https://www.incometax.gov.in/",
     },
     {
+        "id": "loans_and_hra_plus_homeloan",
+        "section": "Sections 10(13A), 80GG, 24(b), 80E, 80EEB & 80EE/80EEA",
+        "title": "Claiming BOTH Rent (HRA) & Home Loan Together + Complete Loans Tax Guide (Education, EV, Car & Personal Loans)",
+        "assessment_years": ["2024-25", "2025-26", "2026-27", "2027-28"],
+        "keywords": ["both hra and home loan", "rent and home loan", "car loan", "ev loan", "80eeb", "80e", "education loan", "personal loan", "gold loan", "80gg", "80ee", "80eea", "pre-construction", "renovation loan"],
+        "eli5": "YES — you can 100% legally claim BOTH House Rent (HRA u/s 10(13A)) AND Home Loan Interest (Sec 24(b)) + Principal (Sec 80C) in the same year (e.g., own home in another city, far from office, or rented out)! Education loans (80E) have an uncapped 8-year interest deduction, EV loans (80EEB) get up to ₹1.5L, Personal/Gold loans get Sec 24(b) ONLY if used for home purchase/renovation (₹30k repair cap), and salaried personal petrol/diesel car loans get ₹0.",
+        "details": (
+            "1. **Both Rent (HRA) + Home Loan Together**: Fully permitted in Old Regime when you live in a rented home near work while owning a self-occupied/family home in another city (or let-out property, where let-out loan interest ALSO offsets rent in the New Regime!).\n"
+            "2. **Rent Paid Without HRA (Sec 80GG)**: Up to ₹5,000/month (₹60,000/year; min of ₹60k, 25% of adjusted income, or Rent - 10% of income) in Old Regime ONLY if neither you, spouse, nor minor child owns a self-occupied home.\n"
+            "3. **Education Loan (Sec 80E)**: 100% uncapped interest deduction for up to 8 years (Old Regime).\n"
+            "4. **Car / EV Loan (Sec 80EEB vs Petrol/Diesel)**: EV loan sanctioned 2019–2023 gets up to ₹1,50,000 interest u/s 80EEB (Old Regime). Regular petrol/diesel car loans get ₹0 for salaried employees (deductible only as business expense + 15% depreciation in ITR-3; already baked into 50% deemed profit u/s 44ADA).\n"
+            "5. **Personal / Gold / Top-Up Loan**: Tax law looks at **End-Use of Funds**, not loan label! Personal spend = ₹0; used for home repair/renovation = up to ₹30,000 u/s 24(b) within ₹2L Old Regime cap.\n"
+            "6. **Pre-Construction Interest & 80EE/80EEA**: Pre-construction interest is deductible in 5 equal annual 20% slices from possession FY; first-time affordable home buyers get up to ₹1,50,000 extra u/s 80EE/80EEA."
+        ),
+        "official_url": "https://www.incometax.gov.in/iec/foportal/help/deductions-on-which-you-can-get-tax-benefit",
+    },
+    {
         "id": "income_tax_act_2025",
         "section": "Income-tax Act, 2025 (Effective 1 April 2026 — Tax Year 2026-27)",
         "title": "New Income-tax Act, 2025 — 'Tax Year' Replaces FY/AY Confusion",

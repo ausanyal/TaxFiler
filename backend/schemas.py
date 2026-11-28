@@ -40,6 +40,8 @@ class HousePropertyInput(BaseModel):
     municipal_taxes_paid: float = 0.0
     home_loan_interest: float = 0.0
     pre_construction_interest: float = 0.0
+    pre_construction_interest_total: float = 0.0
+    renovation_loan_interest: float = 0.0
 
 
 class BusinessProfessionInput(BaseModel):
@@ -96,6 +98,9 @@ class DeductionsInput(BaseModel):
     self_senior_citizen: bool = False
     parents_senior_citizen: bool = False
     sec_80e: float = 0.0
+    sec_80eeb: float = 0.0
+    sec_80ee_80eea: float = 0.0
+    sec_80gg: Optional[float] = None
     sec_80g: float = 0.0
     sec_80tta_ttb: float = 0.0
     other_chapter_via: float = 0.0
@@ -120,6 +125,9 @@ class WhatIfInput(BaseModel):
     extra_nps_80ccd1b: float = 0.0
     employer_nps_80ccd2: float = 0.0
     extra_hra_rent_paid: float = 0.0
+    extra_80e: float = 0.0
+    extra_80eeb: float = 0.0
+    extra_home_loan_interest: float = 0.0
     unrealized_ltcg_equity: float = 0.0
     unrealized_stcg_loss: float = 0.0
 

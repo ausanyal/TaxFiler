@@ -49,6 +49,8 @@ export function createDefaultTaxPayload(
       gross_rent_received: 0,
       municipal_taxes_paid: 0,
       home_loan_interest: 0,
+      pre_construction_interest_total: 0,
+      renovation_loan_interest: 0,
     },
     business_profession: {
       sec_44ada_gross_receipts: 0,
@@ -86,6 +88,8 @@ export function createDefaultTaxPayload(
       sec_80d_parents: 0,
       parents_senior_citizen: false,
       sec_80e: 0,
+      sec_80eeb: 0,
+      sec_80ee_80eea: 0,
       sec_80g: 0,
       sec_80tta_ttb: 10000,
       us_itemized_deductions: 0,
@@ -587,7 +591,9 @@ export function fallbackCalculateTaxes(payload: TaxPayload): CalculateResponse {
   const stdDedNew = grossSalary > 0 ? (ay === '2024-25' ? Math.min(50000, grossSalary) : Math.min(75000, grossSalary)) : 0;
   const stdDedOld = grossSalary > 0 ? Math.min(50000, Math.max(0, grossSalary - hraExemptOld - otherExemptOld)) : 0;
 
-  // House Property
+  // House Property (supports pre-construction 1/5th = 20% + renovation ₹30k sub-cap u/s 24b)
+  const preConstAnnual = Math.round((payload.house_property.pre_construction_interest_total || 0) * 0.2);
+  const renoRaw = payload.house_property.renovation_loan_interest || 0;
   let hpNew = 0;
   let hpOld = 0;
   if (payload.house_property.type === 'let_out') {
@@ -595,12 +601,15 @@ export function fallbackCalculateTaxes(payload: TaxPayload): CalculateResponse {
       0,
       (payload.house_property.gross_rent_received || 0) - (payload.house_property.municipal_taxes_paid || 0)
     );
-    const netRent = Math.round(nav * 0.7) - (payload.house_property.home_loan_interest || 0);
-    hpNew = Math.max(0, netRent); // New regime restricts HP loss offset against salary
+    const totalLetOutInt = (payload.house_property.home_loan_interest || 0) + preConstAnnual + renoRaw;
+    const netRent = Math.round(nav * 0.7) - totalLetOutInt;
+    hpNew = Math.max(0, netRent); // Let-out interest reduces rental income in New Regime up to ₹0 loss!
     hpOld = Math.max(-200000, netRent);
   } else {
     hpNew = 0;
-    hpOld = -Math.min(200000, payload.house_property.home_loan_interest || 0);
+    const totalSelfInt =
+      (payload.house_property.home_loan_interest || 0) + preConstAnnual + Math.min(30000, renoRaw);
+    hpOld = -Math.min(200000, totalSelfInt);
   }
 
   // Presumptive Business
@@ -690,13 +699,17 @@ export function fallbackCalculateTaxes(payload: TaxPayload): CalculateResponse {
     sec80ttaCap,
     Math.max(payload.deductions.sec_80tta_ttb || 0, eligibleInterestForTta)
   );
-  const totalOldVia =
+  const sec80eeb = Math.min(150000, payload.deductions.sec_80eeb || 0);
+  const sec80ee80eea = Math.min(150000, payload.deductions.sec_80ee_80eea || 0);
+  const baseOldVia =
     sec80c +
     sec80ccd1b +
     ded80ccd2Old +
     sec80dSelf +
     sec80dParents +
     (payload.deductions.sec_80e || 0) +
+    sec80eeb +
+    sec80ee80eea +
     (payload.deductions.sec_80g || 0) +
     sec80tta;
 
@@ -721,6 +734,15 @@ export function fallbackCalculateTaxes(payload: TaxPayload): CalculateResponse {
       Math.max(0, familyPension - famPensionDedOld) +
       debtMfGains
   );
+  const hasSelfOccupiedLoan =
+    payload.house_property.type === 'self_occupied' &&
+    ((payload.house_property.home_loan_interest || 0) > 0 || preConstAnnual > 0 || renoRaw > 0);
+  const atiBefore80gg = Math.max(0, normalGtiOld - baseOldVia);
+  const autoSec80gg =
+    rentPaid > 0 && hraReceived === 0 && !hasSelfOccupiedLoan
+      ? Math.max(0, Math.min(60000, rentPaid - Math.round(atiBefore80gg * 0.1), Math.round(atiBefore80gg * 0.25)))
+      : 0;
+  const totalOldVia = baseOldVia + autoSec80gg;
   const normalTaxableOld = Math.max(0, normalGtiOld - totalOldVia);
 
   const rawGti =

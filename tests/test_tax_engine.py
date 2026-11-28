@@ -657,6 +657,153 @@ def test_usa_federal_calculator_optimizer_and_spt_residency():
     assert spt["status"] == "RESIDENT_ALIEN"
 
 
+# ---------------------------------------------------------------------------
+# 9. Simultaneous Rent (HRA / Auto 80GG) + Home Loan + Education / EV / Renovation Loans
+# ---------------------------------------------------------------------------
+
+
+def test_simultaneous_hra_and_home_loan_self_occupied_and_let_out_stacking():
+    """Verify Sec 10(13A) HRA stacks 100% legally alongside Sec 24(b) Home Loan (Self-Occupied & Let-Out) + Sec 80C."""
+    # Case A: Paying rent in work city (HRA) + Self-Occupied Home Loan in hometown + 80C principal
+    res_so = calculate_taxes(
+        {
+            "assessment_year": "2026-27",
+            "salary": {
+                "gross_salary": 2_400_000,
+                "basic_plus_da": 1_200_000,
+                "hra_received": 480_000,
+                "rent_paid": 420_000,  # HRA exempt = min(4.8L, 4.2L - 1.2L = 3.0L, 50% of 12L = 6.0L) = ₹3,00,000
+                "is_metro": True,
+            },
+            "house_property": {
+                "type": "self_occupied",
+                "home_loan_interest": 180_000,
+                "pre_construction_interest_total": 150_000,  # 20% = ₹30,000 -> 1.8L + 30k = 2.1L -> capped at ₹2,00,000!
+            },
+            "deductions": {
+                "sec_80c": 150_000,  # Home loan principal + EPF
+            },
+        }
+    )
+    old_so = res_so["old_regime"]
+    assert old_so["salary_breakdown"]["hra_exemption"] == 300_000
+    assert old_so["house_property_breakdown"]["pre_construction_annual_slice"] == 30_000
+    assert old_so["house_property_breakdown"]["self_occupied_interest_allowed"] == 200_000
+    assert old_so["house_property_breakdown"]["net_hp_income"] == -200_000
+    assert old_so["deductions_breakdown"]["sec_80c"] == 150_000
+    assert old_so["deductions_breakdown"]["sec_80gg"] == 0  # HRA received -> 80GG must not double-apply!
+    assert any(e["id"] == "hra_plus_homeloan_stack" for e in res_so["explanations"])
+
+    # Case B: Paying rent in work city (HRA) + Let-Out flat EMI (reduces rent in New Regime too!)
+    res_lo = calculate_taxes(
+        {
+            "assessment_year": "2026-27",
+            "salary": {
+                "gross_salary": 2_400_000,
+                "basic_plus_da": 1_200_000,
+                "hra_received": 480_000,
+                "rent_paid": 420_000,
+                "is_metro": True,
+            },
+            "house_property": {
+                "type": "let_out",
+                "gross_rent_received": 360_000,
+                "municipal_taxes_paid": 10_000,  # NAV = ₹3,50,000 -> after 30% = ₹2,45,000
+                "home_loan_interest": 300_000,
+                "pre_construction_interest_total": 100_000,  # +20% = ₹20,000 -> total let-out int = ₹3,20,000
+            },
+        }
+    )
+    # New Regime: let-out interest allowed up to ₹2,45,000 -> net HP income = ₹0!
+    assert res_lo["new_regime"]["house_property_breakdown"]["let_out_interest_allowed"] == 245_000
+    assert res_lo["new_regime"]["house_property_breakdown"]["net_hp_income"] == 0
+    # Old Regime: HRA ₹3L + net HP loss ₹2,45,000 - ₹3,20,000 = -₹75,000 both apply simultaneously!
+    assert res_lo["old_regime"]["salary_breakdown"]["hra_exemption"] == 300_000
+    assert res_lo["old_regime"]["house_property_breakdown"]["net_hp_income"] == -75_000
+
+
+def test_auto_sec_80gg_when_rent_paid_without_hra_and_no_self_occupied_home():
+    """Verify automatic Sec 80GG = min(60000, rent - 10% ATI, 25% ATI) and guards when HRA or self-occupied home exists."""
+    # Freelancer or salaried without HRA paying ₹2,40,000 rent, ₹0 home loan:
+    # Gross salary ₹10,50,000 -> Old Regime std ded ₹50k -> ₹10,00,000 GTI - ₹1,50,000 80C = ₹8,50,000 ATI
+    # 80GG = min(60,000, 2,40,000 - 85,000 = 1,55,000, 0.25 * 8,50,000 = 2,12,500) = ₹60,000!
+    r_80gg = calculate_taxes(
+        {
+            "assessment_year": "2026-27",
+            "salary": {"gross_salary": 1_050_000, "hra_received": 0, "rent_paid": 240_000},
+            "deductions": {"sec_80c": 150_000},
+        }
+    )
+    assert r_80gg["old_regime"]["deductions_breakdown"]["sec_80gg"] == 60_000
+    assert r_80gg["new_regime"]["deductions_breakdown"]["sec_80gg"] == 0
+    assert r_80gg["old_regime"]["normal_taxable_income"] == 790_000  # 8,50,000 - 60,000
+
+    # Lower rent test: ₹1,10,000 rent on ₹8,50,000 ATI -> 1,10,000 - 85,000 = ₹25,000 (< ₹60,000)
+    r_80gg_partial = calculate_taxes(
+        {
+            "assessment_year": "2026-27",
+            "salary": {"gross_salary": 1_050_000, "hra_received": 0, "rent_paid": 110_000},
+            "deductions": {"sec_80c": 150_000},
+        }
+    )
+    assert r_80gg_partial["old_regime"]["deductions_breakdown"]["sec_80gg"] == 25_000
+
+    # Disqualified if taxpayer claims a self-occupied home property u/s 23(2)(a) / 24(b)
+    r_no_80gg = calculate_taxes(
+        {
+            "assessment_year": "2026-27",
+            "salary": {"gross_salary": 1_050_000, "hra_received": 0, "rent_paid": 240_000},
+            "house_property": {"type": "self_occupied", "home_loan_interest": 120_000},
+        }
+    )
+    assert r_no_80gg["old_regime"]["deductions_breakdown"]["sec_80gg"] == 0
+
+
+def test_loans_checkup_80e_uncapped_80eeb_ev_80eea_and_renovation_30k_subcap():
+    """Verify Sec 80E uncapped education loan, Sec 80EEB EV (₹1.5L cap), Sec 80EE/80EEA (₹1.5L cap), & ₹30k renovation sub-cap."""
+    # 1. Standalone renovation/repair personal loan of ₹65,000 on self-occupied home -> capped at ₹30,000 u/s 24(b)
+    r_renov_only = calculate_taxes(
+        {
+            "assessment_year": "2026-27",
+            "salary": {"gross_salary": 1_850_000},
+            "house_property": {"type": "self_occupied", "renovation_loan_interest": 65_000},
+        }
+    )
+    assert r_renov_only["old_regime"]["house_property_breakdown"]["renovation_interest_allowed"] == 30_000
+    assert r_renov_only["old_regime"]["house_property_breakdown"]["self_occupied_interest_allowed"] == 30_000
+    assert r_renov_only["new_regime"]["house_property_breakdown"]["self_occupied_interest_allowed"] == 0
+
+    # 2. Combined ₹1,85,000 home purchase interest + ₹50,000 renovation loan + Education 80E + EV 80EEB + 80EEA
+    r_all_loans = calculate_taxes(
+        {
+            "assessment_year": "2026-27",
+            "salary": {"gross_salary": 3_050_000},
+            "house_property": {
+                "type": "self_occupied",
+                "home_loan_interest": 185_000,
+                "renovation_loan_interest": 50_000,  # ₹30k sub-cap, then overall ₹2L 24(b) cap leaves ₹15k room!
+            },
+            "deductions": {
+                "sec_80e": 280_000,       # 100% uncapped education loan interest!
+                "sec_80eeb": 190_000,     # Capped at ₹1,50,000 EV loan interest
+                "sec_80ee_80eea": 175_000,  # Capped at ₹1,50,000 affordable housing extra interest
+            },
+        }
+    )
+    old_hp = r_all_loans["old_regime"]["house_property_breakdown"]
+    old_ded = r_all_loans["old_regime"]["deductions_breakdown"]
+    assert old_hp["self_occupied_interest_allowed"] == 200_000
+    assert old_hp["renovation_interest_allowed"] == 15_000
+    assert old_ded["sec_80e"] == 280_000
+    assert old_ded["sec_80eeb"] == 150_000
+    assert old_ded["sec_80ee_80eea"] == 150_000
+    # None of 80E / 80EEB / 80EEA apply in New Regime
+    new_ded = r_all_loans["new_regime"]["deductions_breakdown"]
+    assert new_ded["sec_80e"] == 0
+    assert new_ded["sec_80eeb"] == 0
+    assert new_ded["sec_80ee_80eea"] == 0
+
+
 if __name__ == "__main__":
     test_fns = [obj for name, obj in sorted(globals().items()) if name.startswith("test_") and callable(obj)]
     for fn in test_fns:

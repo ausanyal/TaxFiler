@@ -35,6 +35,8 @@ export interface HousePropertyInput {
   gross_rent_received: number;
   municipal_taxes_paid: number;
   home_loan_interest: number;
+  pre_construction_interest_total?: number;
+  renovation_loan_interest?: number;
 }
 
 export interface BusinessProfessionInput {
@@ -76,6 +78,8 @@ export interface DeductionsInput {
   sec_80d_parents: number;
   parents_senior_citizen: boolean;
   sec_80e: number;
+  sec_80eeb?: number;
+  sec_80ee_80eea?: number;
   sec_80g: number;
   sec_80tta_ttb: number;
   us_itemized_deductions: number;

@@ -83,10 +83,19 @@ def to_engine_calc_payload(raw: Dict[str, Any]) -> Dict[str, Any]:
     sal["employer_nps_80ccd2"] = emp_nps
     ded["sec_80ccd_2"] = emp_nps
 
-    # House Property mapping
+    # House Property mapping (supports Self-Occupied + Let-Out + Pre-Construction 1/5th + Renovation u/s 24(b))
     hp_type = str(hp.get("type") or hp.get("property_type") or "self_occupied").lower()
+    hp["type"] = hp_type
+    hp["property_type"] = hp_type
     rent_rec = max(_f(hp.get("annual_rent_received")), _f(hp.get("gross_rent_received")))
     loan_int = _f(hp.get("home_loan_interest"))
+    hp["pre_construction_interest"] = _f(hp.get("pre_construction_interest", data.get("pre_construction_interest")))
+    hp["pre_construction_interest_total"] = _f(
+        hp.get("pre_construction_interest_total", data.get("pre_construction_interest_total"))
+    )
+    hp["renovation_loan_interest"] = _f(
+        hp.get("renovation_loan_interest", data.get("renovation_loan_interest"))
+    )
     if hp_type == "let_out" or rent_rec > 0:
         hp["annual_rent_received"] = rent_rec
         if _f(hp.get("let_out_interest")) == 0 and loan_int > 0:
@@ -135,9 +144,16 @@ def to_engine_calc_payload(raw: Dict[str, Any]) -> Dict[str, Any]:
         flags["has_foreign_assets"] = True
         flags["foreign_income"] = foreign_inr
 
-    # Deductions mapping
+    # Deductions mapping (including 80E education, 80EEB EV, 80EE/80EEA home buyer, and 80GG rent)
     if "parents_senior" not in ded and "parents_senior_citizen" in ded:
         ded["parents_senior"] = bool(ded["parents_senior_citizen"])
+    ded["sec_80e"] = _f(ded.get("sec_80e", data.get("sec_80e")))
+    ded["sec_80eeb"] = _f(ded.get("sec_80eeb", data.get("sec_80eeb")))
+    ded["sec_80ee_80eea"] = _f(ded.get("sec_80ee_80eea", data.get("sec_80ee_80eea")))
+    if _f(ded.get("sec_80gg", data.get("sec_80gg"))) > 0:
+        ded["sec_80gg"] = _f(ded.get("sec_80gg", data.get("sec_80gg")))
+    else:
+        ded.pop("sec_80gg", None)
     tta_ttb = _f(ded.get("sec_80tta_ttb"))
     if tta_ttb > 0:
         if age >= 60 and ded.get("sec_80ttb") is None:
@@ -294,6 +310,109 @@ def run_calculate(raw_payload: Dict[str, Any]) -> Dict[str, Any]:
             },
         ]
 
+    # Append contextual Loan & Simultaneous HRA + Home Loan ELI5 insights when applicable
+    if eng_in.get("country") == "IN":
+        existing_ids = {str(e.get("id", "")).lower() for e in line_explanations}
+        sal_in = eng_in.get("salary") or {}
+        hp_in = eng_in.get("house_property") or {}
+        ded_in = eng_in.get("deductions") or {}
+        old_sal_bd = old_reg.get("salary_breakdown") or {}
+        old_hp_bd = old_reg.get("house_property_breakdown") or {}
+        new_hp_bd = new_reg.get("house_property_breakdown") or {}
+        old_ded_bd = old_reg.get("deduction_breakdown") or {}
+
+        rent_paid_val = _f(sal_in.get("rent_paid"))
+        hra_rec_val = _f(sal_in.get("hra_received"))
+        has_home_loan = any(
+            _f(hp_in.get(k)) > 0
+            for k in (
+                "home_loan_interest",
+                "self_occupied_interest",
+                "let_out_interest",
+                "pre_construction_interest",
+                "pre_construction_interest_total",
+                "renovation_loan_interest",
+            )
+        )
+
+        if rent_paid_val > 0 and has_home_loan and "hra_plus_homeloan" not in existing_ids:
+            old_hra = _f(old_sal_bd.get("hra_exemption"))
+            old_hp_shield = _f(
+                old_hp_bd.get("self_occupied_interest_allowed"),
+                _f(old_hp_bd.get("let_out_interest_allowed", _f(hp_in.get("home_loan_interest")))),
+            )
+            new_hp_shield = _f(new_hp_bd.get("let_out_interest_allowed"))
+            line_explanations.append({
+                "id": "hra_plus_homeloan",
+                "label": "Simultaneous Rent (HRA) + Home Loan Shield (Sec 10(13A) + Sec 24(b))",
+                "eli5": (
+                    "100% Legal to Claim BOTH! Indian tax law allows claiming HRA rent exemption u/s 10(13A) "
+                    "alongside Home Loan Interest u/s 24(b) and Principal u/s 80C when your owned home is in another city, "
+                    "far from your workplace, or let out on rent."
+                ),
+                "amount_new": new_hp_shield,
+                "amount_old": old_hra + old_hp_shield,
+            })
+
+        sec_80gg_allowed = _f(old_ded_bd.get("sec_80gg", old_ded_bd.get("80GG")))
+        if (sec_80gg_allowed > 0 or (rent_paid_val > 0 and hra_rec_val == 0 and not has_home_loan)) and "sec_80gg" not in existing_ids:
+            line_explanations.append({
+                "id": "sec_80gg",
+                "label": "House Rent Deduction Without HRA u/s 80GG",
+                "eli5": (
+                    "Paying house rent without receiving employer HRA (e.g., freelancer or non-HRA CTC) and own no self-occupied house? "
+                    "Old Regime grants up to ₹5,000/month (₹60,000/year) u/s 80GG via Form 10BA."
+                ),
+                "amount_new": 0.0,
+                "amount_old": sec_80gg_allowed,
+            })
+
+        pre_tot = _f(hp_in.get("pre_construction_interest_total"))
+        renov_int = _f(hp_in.get("renovation_loan_interest"))
+        if (pre_tot > 0 or renov_int > 0) and "pre_construction_and_renovation_24b" not in existing_ids:
+            annual_pre = round(pre_tot * 0.20, 2)
+            renov_cap = min(30000.0, renov_int)
+            line_explanations.append({
+                "id": "pre_construction_and_renovation_24b",
+                "label": "Pre-Construction (1/5th) & Home Renovation Loan u/s 24(b)",
+                "eli5": (
+                    "Pre-construction interest is deductible in 5 equal annual slices (20%/year) after possession, and "
+                    "Personal/Gold/Top-up loans used for home repair or renovation qualify u/s 24(b) up to ₹30,000 within the ₹2L Old Regime cap."
+                ),
+                "amount_new": annual_pre if str(hp_in.get("type", "")).lower() == "let_out" else 0.0,
+                "amount_old": min(200000.0, annual_pre + renov_cap) if str(hp_in.get("type", "")).lower() != "let_out" else (annual_pre + renov_int),
+            })
+
+        if _f(ded_in.get("sec_80e")) > 0 and "sec_80e_loan" not in existing_ids:
+            amt_80e = _f(old_ded_bd.get("sec_80e"), _f(ded_in.get("sec_80e")))
+            line_explanations.append({
+                "id": "sec_80e_loan",
+                "label": "Education Loan Interest u/s 80E (100% Uncapped)",
+                "eli5": "100% of interest paid on an education loan for higher studies (self, spouse, or children) is deductible with NO rupee ceiling for 8 years in the Old Regime.",
+                "amount_new": 0.0,
+                "amount_old": amt_80e,
+            })
+
+        if _f(ded_in.get("sec_80eeb")) > 0 and "sec_80eeb_ev_loan" not in existing_ids:
+            amt_80eeb = _f(old_ded_bd.get("sec_80eeb"), min(150000.0, _f(ded_in.get("sec_80eeb"))))
+            line_explanations.append({
+                "id": "sec_80eeb_ev_loan",
+                "label": "Electric Vehicle (EV) Loan Interest u/s 80EEB",
+                "eli5": "EV car or 2-wheeler loans sanctioned between Apr 2019 and Mar 2023 get up to ₹1,50,000 deduction u/s 80EEB in the Old Regime (petrol/diesel personal car loans get ₹0 for salaried).",
+                "amount_new": 0.0,
+                "amount_old": amt_80eeb,
+            })
+
+        if _f(ded_in.get("sec_80ee_80eea")) > 0 and "sec_80ee_80eea_home_loan" not in existing_ids:
+            amt_80eea = _f(old_ded_bd.get("sec_80ee_80eea"), min(150000.0, _f(ded_in.get("sec_80ee_80eea"))))
+            line_explanations.append({
+                "id": "sec_80ee_80eea_home_loan",
+                "label": "First-Time Affordable Home Buyer Extra Interest u/s 80EE / 80EEA",
+                "eli5": "Stacks up to ₹1,50,000 extra home loan interest ON TOP of the ₹2,00,000 Section 24(b) limit for eligible first-time affordable home buyers in the Old Regime.",
+                "amount_new": 0.0,
+                "amount_old": amt_80eea,
+            })
+
     savings = _f(
         res.get("net_savings", res.get("tax_savings_by_switching")),
         abs(_f(old_reg.get("total_tax_liability")) - _f(new_reg.get("total_tax_liability"))),
@@ -347,9 +466,17 @@ def run_optimize(raw_payload: Dict[str, Any]) -> Dict[str, Any]:
         s_ded = dict(scenario_payload.get("deductions") or {})
         s_sal = dict(scenario_payload.get("salary") or {})
         s_cg = dict(scenario_payload.get("capital_gains") or {})
+        s_hp = dict(scenario_payload.get("house_property") or {})
         s_ded["sec_80c"] = _f(s_ded.get("sec_80c")) + _f(what_if.get("extra_80c"))
         s_ded["sec_80d_self"] = _f(s_ded.get("sec_80d_self")) + _f(what_if.get("extra_80d"))
         s_ded["sec_80ccd_1b"] = _f(s_ded.get("sec_80ccd_1b")) + _f(what_if.get("extra_nps_80ccd1b"))
+        if _f(what_if.get("extra_80e")) > 0:
+            s_ded["sec_80e"] = _f(s_ded.get("sec_80e")) + _f(what_if.get("extra_80e"))
+        if _f(what_if.get("extra_80eeb")) > 0:
+            s_ded["sec_80eeb"] = _f(s_ded.get("sec_80eeb")) + _f(what_if.get("extra_80eeb"))
+        if _f(what_if.get("extra_home_loan_interest")) > 0:
+            s_hp["home_loan_interest"] = _f(s_hp.get("home_loan_interest")) + _f(what_if.get("extra_home_loan_interest"))
+            scenario_payload["house_property"] = s_hp
         if _f(what_if.get("employer_nps_80ccd2")) > 0:
             s_ded["sec_80ccd_2"] = _f(s_ded.get("sec_80ccd_2")) + _f(what_if.get("employer_nps_80ccd2"))
             s_sal["employer_nps_80ccd2"] = s_ded["sec_80ccd_2"]

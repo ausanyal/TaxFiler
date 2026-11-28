@@ -6,14 +6,17 @@ import {
   Award,
   Briefcase,
   Building2,
+  Car,
   CheckCircle2,
   Coins,
   Download,
   FileCheck2,
   FileSpreadsheet,
   Globe2,
+  GraduationCap,
   HeartPulse,
   Home,
+  KeyRound,
   Landmark,
   Layers,
   Printer,
@@ -59,6 +62,24 @@ const LIFE_SITUATIONS = [
     icon: Landmark,
   },
   {
+    id: 'rent',
+    title: 'Paying House Rent (HRA / 80GG)',
+    subtitle: 'Monthly rent to landlord or parents (can be claimed WITH a Home Loan!)',
+    icon: KeyRound,
+  },
+  {
+    id: 'homeloan',
+    title: 'Home Loan / Property (Sec 24b & 80C)',
+    subtitle: 'Self-occupied or Let-Out flat EMI & pre-construction interest',
+    icon: Home,
+  },
+  {
+    id: 'loans',
+    title: 'Education, Car / EV, or Personal Loans',
+    subtitle: 'Uncapped 80E Education loan, ₹1.5L 80EEB EV loan & Car/Personal loan check',
+    icon: GraduationCap,
+  },
+  {
     id: 'stocks',
     title: 'Stocks & Mutual Funds',
     subtitle: 'Zerodha/Groww/CAMS STCG 20% & ₹1.25L tax-free LTCG',
@@ -69,12 +90,6 @@ const LIFE_SITUATIONS = [
     title: 'Crypto / Web3 (VDA)',
     subtitle: 'Flat 30% u/s 115BBH + 1% 194S TDS reconciliation',
     icon: Coins,
-  },
-  {
-    id: 'homeloan',
-    title: 'Home Loan or Rent Paid',
-    subtitle: 'HRA rent calculation, Self-Occupied / Rental property',
-    icon: Home,
   },
   {
     id: 'freelance',
@@ -104,6 +119,19 @@ const WIZARD_STEPS = [
   { num: 5, title: 'Regime Showdown', sub: 'Export ITR JSON' },
 ];
 
+const CAR_LOAN_OPTIONS: { id: 'none' | 'ev_80eeb' | 'petrol_salaried' | 'business_car'; label: string }[] = [
+  { id: 'none', label: 'None' },
+  { id: 'ev_80eeb', label: 'Electric Vehicle u/s 80EEB (Up to ₹1.5L)' },
+  { id: 'petrol_salaried', label: 'Petrol/Diesel Car — Salaried Personal Use' },
+  { id: 'business_car', label: 'Car for Freelance / Business' },
+];
+
+const PERSONAL_LOAN_OPTIONS: { id: 'none' | 'personal_spend' | 'home_renovation'; label: string }[] = [
+  { id: 'none', label: 'None' },
+  { id: 'personal_spend', label: 'Personal Spend (Travel / Wedding / Credit Card)' },
+  { id: 'home_renovation', label: 'Used for Home Repair / Renovation / Purchase u/s 24(b)' },
+];
+
 export const GuidedWizard: React.FC<GuidedWizardProps> = ({
   payload,
   onChangePayload,
@@ -122,8 +150,16 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
   const [exportingJson, setExportingJson] = useState<boolean>(false);
   const [jsonPreview, setJsonPreview] = useState<string | null>(null);
   const [checkedSteps, setCheckedSteps] = useState<Record<number, boolean>>({ 0: true });
+  const [carLoanKind, setCarLoanKind] = useState<'none' | 'ev_80eeb' | 'petrol_salaried' | 'business_car'>('none');
+  const [personalLoanUse, setPersonalLoanUse] = useState<'none' | 'personal_spend' | 'home_renovation'>('none');
 
   const country = payload.country;
+  const bothRentAndHomeLoan =
+    country === 'IN' &&
+    ((selectedSituations.includes('rent') && selectedSituations.includes('homeloan')) ||
+      (payload.salary.rent_paid > 0 &&
+        (payload.house_property.home_loan_interest > 0 ||
+          (payload.house_property.pre_construction_interest_total || 0) > 0)));
   const activeRegimeChoice: 'new' | 'old' =
     chosenRegimeOverride ||
     (calculation.recommended_regime === 'old' || calculation.recommended_regime === 'itemized' ? 'old' : 'new');
@@ -350,6 +386,24 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
                   );
                 })}
               </div>
+
+              {bothRentAndHomeLoan && (
+                <div className="rounded-2xl border border-emerald-300/90 dark:border-emerald-700/80 bg-emerald-50/70 dark:bg-emerald-950/40 p-4 flex items-start gap-3">
+                  <CheckCircle2 className="w-5 h-5 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
+                  <div className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed space-y-1">
+                    <div className="font-bold text-emerald-900 dark:text-emerald-300">
+                      Claiming BOTH Rent (HRA) & Home Loan? 100% Allowed!
+                    </div>
+                    <p>
+                      Under Indian tax law, <strong>Sec 10(13A) HRA</strong>, <strong>Sec 24(b) Home Loan Interest</strong>, and{' '}
+                      <strong>Sec 80C Principal</strong> operate under completely separate sections and stack together legally when you
+                      live on rent due to workplace distance/city, while your owned flat is in another city, Let-Out, or newly handed over!
+                      {payload.salary.hra_received === 0 &&
+                        ' (Note: When HRA received is ₹0, Section 80GG applies only if you do not own a self-occupied home.)'}
+                    </p>
+                  </div>
+                </div>
+              )}
 
               {/* Taxpayer Basics */}
               <div className="pt-4 border-t border-stone-200/80 dark:border-slate-800">
@@ -690,15 +744,27 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
                     />
                     <CurrencyInput
                       label="Annual Rent Paid to Landlord"
+                      section={payload.salary.hra_received > 0 ? 'Sec 10(13A)' : 'Sec 80GG'}
                       value={payload.salary.rent_paid}
                       hint={
                         computedHraExemption > 0
-                          ? `Auto-computed Old Regime HRA Exemption: ${formatMoney(computedHraExemption)}`
+                          ? `Auto-computed Old Regime HRA Exemption: ${formatMoney(computedHraExemption)} (stacks 100% legally with Home Loan u/s 24b!)`
+                          : payload.salary.rent_paid > 0 && payload.salary.hra_received === 0
+                          ? 'No HRA in salary? TaxFiler auto-evaluates Sec 80GG (up to ₹60,000/yr in Old Regime if no self-occupied home)!'
                           : 'Landlord PAN mandatory if annual rent > ₹1,00,000'
                       }
-                      eli5="HRA exemption is the lowest of: (1) HRA received, (2) Rent paid minus 10% of Basic, or (3) 50% of Basic in Metro (40% Non-Metro)."
+                      eli5="HRA exemption is the lowest of: (1) HRA received, (2) Rent paid minus 10% of Basic, or (3) 50% of Basic in Metro (40% Non-Metro). If you get ₹0 HRA in salary and own no self-occupied property, Sec 80GG gives up to ₹5,000/mo deduction!"
                       onChange={(v) => onChangePayload((p) => ({ ...p, salary: { ...p.salary, rent_paid: v } }))}
                     />
+                  </div>
+                )}
+
+                {bothRentAndHomeLoan && (
+                  <div className="rounded-2xl border border-emerald-300/80 dark:border-emerald-800/70 bg-emerald-50/60 dark:bg-emerald-950/30 p-3.5 text-xs text-emerald-950 dark:text-emerald-200">
+                    <strong>Simultaneous Rent + Home Loan Active:</strong> Your Old Regime computation stacks{' '}
+                    <span className="font-mono font-semibold">{formatMoney(computedHraExemption)}</span> HRA exemption
+                    alongside your <span className="font-mono font-semibold">Sec 24(b)</span> home loan interest &{' '}
+                    <span className="font-mono font-semibold">Sec 80C</span> principal repayment!
                   </div>
                 )}
               </div>
@@ -850,12 +916,130 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
                 )}
               </div>
 
-              {/* 3C: Presumptive Freelance (44ADA), House Property & Other Income */}
-              <div className="space-y-3 pt-4 border-t border-stone-200/80 dark:border-slate-800">
-                <h3 className="text-sm font-bold uppercase tracking-wider text-stone-500 dark:text-slate-400">
-                  3. Freelance (44ADA), Home Loan & Bank Interest
-                </h3>
+              {/* 3C: House Property (Self-Occupied vs Let-Out), Presumptive Freelance (44ADA) & Bank Interest */}
+              <div className="space-y-4 pt-4 border-t border-stone-200/80 dark:border-slate-800">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold uppercase tracking-wider text-stone-500 dark:text-slate-400">
+                    3. Home Loan / Property (Sec 24b), Freelance (44ADA) & Bank Interest
+                  </h3>
+                  {country === 'IN' && (
+                    <div className="inline-flex rounded-full border border-stone-200 dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-900 p-0.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChangePayload((p) => ({
+                            ...p,
+                            house_property: { ...p.house_property, type: 'self_occupied' },
+                          }))
+                        }
+                        className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                          payload.house_property.type === 'self_occupied'
+                            ? 'bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950'
+                            : 'text-stone-600 dark:text-slate-400'
+                        }`}
+                      >
+                        Self-Occupied Property
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          onChangePayload((p) => ({
+                            ...p,
+                            house_property: { ...p.house_property, type: 'let_out' },
+                          }))
+                        }
+                        className={`rounded-full px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                          payload.house_property.type === 'let_out'
+                            ? 'bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950'
+                            : 'text-stone-600 dark:text-slate-400'
+                        }`}
+                      >
+                        Let-Out (Rented Out)
+                      </button>
+                    </div>
+                  )}
+                </div>
+
+                {country === 'IN' && payload.house_property.type === 'let_out' && (
+                  <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/50 dark:bg-emerald-950/30 p-4 space-y-3">
+                    <div className="text-xs text-emerald-900 dark:text-emerald-200 font-medium">
+                      <strong>New Regime Perk for Let-Out Property:</strong> Standard 30% repair deduction + Home Loan
+                      Interest u/s 24(b) reduce your taxable rental income in <strong>BOTH New & Old Regimes</strong> (in
+                      New Regime net loss is capped at ₹0; in Old Regime up to ₹2L loss offsets salary)!
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                      <CurrencyInput
+                        label="Annual Gross Rent Received"
+                        section="Sec 23"
+                        value={payload.house_property.gross_rent_received}
+                        eli5="Total annual rent received from your tenant before deducting municipal taxes or the automatic 30% standard maintenance allowance."
+                        onChange={(v) =>
+                          onChangePayload((p) => ({
+                            ...p,
+                            house_property: { ...p.house_property, gross_rent_received: v },
+                          }))
+                        }
+                      />
+                      <CurrencyInput
+                        label="Municipal / Property Taxes Paid"
+                        section="Sec 23(1)"
+                        value={payload.house_property.municipal_taxes_paid}
+                        eli5="Local municipal/corporation property tax actually paid by you during the financial year."
+                        onChange={(v) =>
+                          onChangePayload((p) => ({
+                            ...p,
+                            house_property: { ...p.house_property, municipal_taxes_paid: v },
+                          }))
+                        }
+                      />
+                    </div>
+                  </div>
+                )}
+
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
+                  <CurrencyInput
+                    label={country === 'US' ? 'Mortgage Interest Paid' : 'Home Loan Interest Paid (Sec 24b)'}
+                    section={country === 'US' ? 'Sched A' : 'Sec 24(b)'}
+                    country={country}
+                    maxCap={
+                      country === 'IN' && payload.house_property.type === 'self_occupied' ? 200000 : undefined
+                    }
+                    badge={
+                      country === 'IN' && payload.house_property.type === 'let_out'
+                        ? 'Works in New Regime!'
+                        : undefined
+                    }
+                    value={payload.house_property.home_loan_interest}
+                    eli5="For self-occupied homes in India, up to ₹2,00,000 of annual home loan interest reduces taxable income under the Old Regime (and stacks with HRA if you rent near work!). For Let-Out homes, interest reduces rental income in BOTH regimes."
+                    onChange={(v) =>
+                      onChangePayload((p) => ({
+                        ...p,
+                        house_property: { ...p.house_property, home_loan_interest: v },
+                      }))
+                    }
+                  />
+                  {country === 'IN' && (
+                    <CurrencyInput
+                      label="Pre-Construction Total Interest (Auto 1/5th per yr)"
+                      section="Sec 24(b)"
+                      badge="20% Added / Yr"
+                      value={payload.house_property.pre_construction_interest_total || 0}
+                      hint={
+                        (payload.house_property.pre_construction_interest_total || 0) > 0
+                          ? `1/5th Annual Deduction Added: ${formatMoney(
+                              Math.round((payload.house_property.pre_construction_interest_total || 0) * 0.2)
+                            )} (for 5 yrs from possession FY)`
+                          : 'Paid EMI before flat handover? Claim 20% every year for 5 years!'
+                      }
+                      eli5="Total interest paid while your flat was under construction can be claimed in 5 equal annual installments (20% per year) starting from the year construction completes, within the ₹2L self-occupied cap (or uncapped against Let-Out rent)."
+                      onChange={(v) =>
+                        onChangePayload((p) => ({
+                          ...p,
+                          house_property: { ...p.house_property, pre_construction_interest_total: v },
+                        }))
+                      }
+                    />
+                  )}
                   {country === 'IN' && (
                     <CurrencyInput
                       label="Freelance / Consulting Receipts (Sec 44ADA)"
@@ -878,20 +1062,6 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
                       }
                     />
                   )}
-                  <CurrencyInput
-                    label={country === 'US' ? 'Mortgage Interest Paid' : 'Home Loan Interest Paid (Sec 24b)'}
-                    section={country === 'US' ? 'Sched A' : 'Sec 24(b)'}
-                    country={country}
-                    maxCap={country === 'IN' ? 200000 : undefined}
-                    value={payload.house_property.home_loan_interest}
-                    eli5="For self-occupied homes in India, up to ₹2,00,000 of annual home loan interest reduces taxable income under the Old Regime."
-                    onChange={(v) =>
-                      onChangePayload((p) => ({
-                        ...p,
-                        house_property: { ...p.house_property, home_loan_interest: v },
-                      }))
-                    }
-                  />
                   <CurrencyInput
                     label="Savings Account Interest"
                     section={country === 'IN' ? 'Sec 80TTA' : '1099-INT'}
@@ -1047,6 +1217,183 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
                     }))
                   }
                 />
+              )}
+
+              {/* DEDICATED LOANS & EMIs TAX SHIELD CHECKUP */}
+              {country === 'IN' && (
+                <div className="pt-4 border-t border-stone-200/80 dark:border-slate-800 space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-2">
+                      <Car className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                      <h3 className="text-sm font-bold uppercase tracking-wider text-stone-600 dark:text-slate-300">
+                        Loans & EMIs Tax Shield Checkup (Education, Car / EV, Personal & 80EE)
+                      </h3>
+                    </div>
+                    <span className="text-[11px] text-stone-500 dark:text-slate-400">
+                      Every loan type checked for statutory deductibility
+                    </span>
+                  </div>
+
+                  {/* 1. Education Loan Interest u/s 80E */}
+                  <CurrencyInput
+                    label="Education Loan Interest Paid (Self, Spouse, or Children)"
+                    section="Sec 80E"
+                    badge="100% Uncapped · 8 Yrs"
+                    value={payload.deductions.sec_80e}
+                    hint="Old Regime deduction on interest component only (principal is not deductible u/s 80E)."
+                    eli5="Every rupee of interest paid to a bank or notified financial institution for higher education (in India or abroad) is 100% deductible with NO upper rupee cap for up to 8 consecutive years in the Old Regime!"
+                    onChange={(v) =>
+                      onChangePayload((p) => ({
+                        ...p,
+                        deductions: { ...p.deductions, sec_80e: v },
+                      }))
+                    }
+                  />
+
+                  {/* 2. Car / Two-Wheeler Loan Selector */}
+                  <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-950/50 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                        Do you have a Car or Two-Wheeler Loan?
+                      </span>
+                      <Eli5Tooltip
+                        term="Car & EV Loan Tax Rules"
+                        section="Sec 80EEB / 37"
+                        explanation="Personal petrol/diesel car loans have ₹0 tax benefit for salaried employees. Electric Vehicle loans sanctioned between Apr 2019 & Mar 2023 get up to ₹1.5L u/s 80EEB, and business vehicles get expense/depreciation under regular ITR-3!"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {CAR_LOAN_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setCarLoanKind(opt.id);
+                            if (opt.id !== 'ev_80eeb') {
+                              onChangePayload((p) => ({ ...p, deductions: { ...p.deductions, sec_80eeb: 0 } }));
+                            }
+                          }}
+                          className={`rounded-full px-3 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
+                            carLoanKind === opt.id
+                              ? 'border-emerald-600 bg-emerald-600 text-white'
+                              : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-stone-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {carLoanKind === 'ev_80eeb' && (
+                      <CurrencyInput
+                        label="Electric Vehicle (EV) Loan Interest u/s 80EEB"
+                        section="Sec 80EEB"
+                        maxCap={150000}
+                        value={payload.deductions.sec_80eeb || 0}
+                        hint="Applicable in Old Regime for EV loans sanctioned between 1 Apr 2019 and 31 Mar 2023."
+                        onChange={(v) =>
+                          onChangePayload((p) => ({ ...p, deductions: { ...p.deductions, sec_80eeb: v } }))
+                        }
+                      />
+                    )}
+                    {carLoanKind === 'petrol_salaried' && (
+                      <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-3 text-xs text-amber-950 dark:text-amber-200">
+                        <strong>Myth-Buster — ₹0 Deduction (No ITR Entry Needed):</strong> Personal petrol/diesel car or
+                        bike loan EMIs are treated as personal consumption for salaried taxpayers and cannot be deducted
+                        under either Old or New Regime. Leaving it out keeps your ITR 100% compliant!
+                      </div>
+                    )}
+                    {carLoanKind === 'business_car' && (
+                      <div className="rounded-xl bg-emerald-50/80 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60 p-3 text-xs text-emerald-950 dark:text-emerald-200">
+                        <strong>Freelance / Business Vehicle Rule:</strong> If you opt for{' '}
+                        <strong>Sec 44ADA / 44AD Presumptive Taxation</strong>, all car loan interest, fuel, and
+                        depreciation are already deemed covered inside your flat 50% expense allowance. If filing regular
+                        books under <strong>ITR-3</strong>, actual business-use loan interest & 15% vehicle depreciation
+                        are deductible u/s 36/32!
+                      </div>
+                    )}
+                  </div>
+
+                  {/* 3. Personal / Gold / Top-Up Loan End-Use Selector */}
+                  <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-950/50 p-4 space-y-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <span className="text-sm font-semibold text-slate-800 dark:text-slate-100">
+                        Do you have a Personal, Gold, or Top-Up Loan? (End-Use Check)
+                      </span>
+                      <Eli5Tooltip
+                        term="End-Use of Borrowed Funds Rule"
+                        section="Sec 24(b)"
+                        explanation="Tax law cares about WHERE the loan money was spent, not what the bank called the loan! A Personal/Gold loan used with bank proof to renovate or buy your house qualifies under Section 24(b)!"
+                      />
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {PERSONAL_LOAN_OPTIONS.map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() => {
+                            setPersonalLoanUse(opt.id);
+                            if (opt.id !== 'home_renovation') {
+                              onChangePayload((p) => ({
+                                ...p,
+                                house_property: { ...p.house_property, renovation_loan_interest: 0 },
+                              }));
+                            }
+                          }}
+                          className={`rounded-full px-3 py-1.5 text-xs font-semibold border transition-colors cursor-pointer ${
+                            personalLoanUse === opt.id
+                              ? 'border-emerald-600 bg-emerald-600 text-white'
+                              : 'border-stone-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-stone-700 dark:text-slate-300'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+
+                    {personalLoanUse === 'personal_spend' && (
+                      <div className="rounded-xl bg-amber-50/80 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-800/60 p-3 text-xs text-amber-950 dark:text-amber-200">
+                        <strong>₹0 Tax Deduction:</strong> Personal, gold, or credit-card EMIs spent on travel, weddings,
+                        medical emergencies, or gadgets have zero income tax deduction.
+                      </div>
+                    )}
+                    {personalLoanUse === 'home_renovation' && (
+                      <CurrencyInput
+                        label="Personal / Gold / Top-Up Loan Interest Used for Home Repair / Renovation"
+                        section="Sec 24(b)"
+                        badge="End-Use Allowed!"
+                        maxCap={payload.house_property.type === 'self_occupied' ? 30000 : undefined}
+                        value={payload.house_property.renovation_loan_interest || 0}
+                        hint="Capped at ₹30,000/yr for Self-Occupied home repair within the overall ₹2,00,000 Sec 24(b) Old Regime cap (keep invoices & bank trail!)."
+                        onChange={(v) =>
+                          onChangePayload((p) => ({
+                            ...p,
+                            house_property: { ...p.house_property, renovation_loan_interest: v },
+                          }))
+                        }
+                      />
+                    )}
+                  </div>
+
+                  {/* 4. Collapsible First-Time Affordable Home Buyer Extra Interest u/s 80EE / 80EEA */}
+                  <details className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-950/40 p-4">
+                    <summary className="text-xs font-semibold text-slate-800 dark:text-slate-200 cursor-pointer">
+                      First-Time Affordable Home Buyer Extra Interest u/s 80EE / 80EEA (Over & Above ₹2L Sec 24b)?
+                    </summary>
+                    <div className="mt-3">
+                      <CurrencyInput
+                        label="Additional Home Loan Interest u/s 80EE / 80EEA"
+                        section="Sec 80EEA"
+                        maxCap={150000}
+                        value={payload.deductions.sec_80ee_80eea || 0}
+                        hint="Up to ₹1,50,000 extra Old Regime deduction over ₹2L Sec 24(b) for eligible affordable housing loans sanctioned up to Mar 2022."
+                        onChange={(v) =>
+                          onChangePayload((p) => ({ ...p, deductions: { ...p.deductions, sec_80ee_80eea: v } }))
+                        }
+                      />
+                    </div>
+                  </details>
+                </div>
               )}
 
               {/* Taxes Already Paid (TDS / TCS / Advance Tax) */}

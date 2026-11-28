@@ -156,6 +156,9 @@ class HousePropertyInput:
     municipal_taxes_paid: float = 0.0
     let_out_interest: float = 0.0
     pre_construction_interest: float = 0.0
+    pre_construction_interest_total: float = 0.0
+    renovation_loan_interest: float = 0.0
+    property_type: str = "self_occupied"
     property_count: int = 1
 
 
@@ -225,6 +228,9 @@ class DeductionsInput:
     parents_senior: bool = False
     preventive_health_checkup: float = 0.0
     sec_80e: float = 0.0
+    sec_80eeb: float = 0.0
+    sec_80ee_80eea: float = 0.0
+    sec_80gg: float | None = None
     sec_80g: float = 0.0
     sec_80tta: float | None = None
     sec_80ttb: float | None = None
@@ -400,6 +406,13 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
         ),
         let_out_interest=let_out_int,
         pre_construction_interest=_non_neg(hp_raw.get("pre_construction_interest", 0.0)),
+        pre_construction_interest_total=_non_neg(
+            hp_raw.get("pre_construction_interest_total", raw.get("pre_construction_interest_total", 0.0))
+        ),
+        renovation_loan_interest=_non_neg(
+            hp_raw.get("renovation_loan_interest", raw.get("renovation_loan_interest", 0.0))
+        ),
+        property_type="let_out" if (hp_type == "let_out" or rent_rec > 0.0) else "self_occupied",
         property_count=max(1, int(_num(hp_raw.get("property_count", 1), 1))),
     )
 
@@ -604,6 +617,21 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
         ),
         preventive_health_checkup=_non_neg(ded_raw.get("preventive_health_checkup", 0.0)),
         sec_80e=_non_neg(ded_raw.get("sec_80e", raw.get("sec_80e", ded_raw.get("80E", 0.0)))),
+        sec_80eeb=_non_neg(ded_raw.get("sec_80eeb", raw.get("sec_80eeb", ded_raw.get("80EEB", 0.0)))),
+        sec_80ee_80eea=_non_neg(
+            ded_raw.get(
+                "sec_80ee_80eea",
+                raw.get(
+                    "sec_80ee_80eea",
+                    ded_raw.get("sec_80eea", ded_raw.get("sec_80ee", ded_raw.get("80EEA", 0.0))),
+                ),
+            )
+        ),
+        sec_80gg=(
+            _non_neg(ded_raw.get("sec_80gg", raw.get("sec_80gg")))
+            if ded_raw.get("sec_80gg", raw.get("sec_80gg")) is not None
+            else None
+        ),
         sec_80g=_non_neg(ded_raw.get("sec_80g", raw.get("sec_80g", ded_raw.get("80G", 0.0)))),
         sec_80tta=_non_neg(tta_raw) if tta_raw is not None else None,
         sec_80ttb=_non_neg(ttb_raw) if ttb_raw is not None else None,

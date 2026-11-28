@@ -524,26 +524,43 @@ def _compute_single_regime(
 
     # 2. Income from House Property (Sec 22-24 & Sec 71(3A))
     hp = inp.house_property
+    is_let_out = hp.property_type == "let_out" or hp.annual_rent_received > 0.0
+    pre_const_annual_slice = hp.pre_construction_interest + (0.20 * hp.pre_construction_interest_total)
+
     let_out_nav = max(0.0, hp.annual_rent_received - hp.municipal_taxes_paid)
     let_out_std_30 = let_out_nav * 0.30 if hp.annual_rent_received > 0.0 else 0.0
     let_out_before_int = let_out_nav - let_out_std_30
-    total_let_out_int = hp.let_out_interest + (
-        hp.pre_construction_interest if hp.annual_rent_received > 0 else 0.0
-    )
+
+    if is_let_out and hp.self_occupied_interest == 0.0:
+        total_let_out_int = hp.let_out_interest + pre_const_annual_slice + hp.renovation_loan_interest
+        self_occ_purchase_and_pre = 0.0
+        self_occ_renov_capped = 0.0
+    else:
+        total_let_out_int = hp.let_out_interest + (pre_const_annual_slice if hp.annual_rent_received > 0 else 0.0)
+        self_occ_purchase_and_pre = hp.self_occupied_interest + (
+            pre_const_annual_slice if hp.annual_rent_received == 0 else 0.0
+        )
+        # First proviso to Sec 24(b): self-occupied repair/renovation loan interest capped at ₹30,000
+        self_occ_renov_capped = min(hp.renovation_loan_interest, 30_000.0)
+
+    self_occ_raw_eligible = self_occ_purchase_and_pre + self_occ_renov_capped
 
     if regime == "new":
         # u/s 115BAC(2): Self-occupied 24(b) interest NOT allowed;
         # Let-out interest IS allowed up to Net Annual Value after 30% deduction,
         # but net HP loss CANNOT be set off against other heads!
         self_occ_allowed = 0.0
+        renov_allowed = 0.0
         let_out_int_allowed = min(let_out_before_int, total_let_out_int)
         net_hp_income = max(0.0, let_out_before_int - let_out_int_allowed)
         unabsorbed_hp_loss = max(0.0, total_let_out_int - let_out_before_int)
     else:
-        self_occ_raw = hp.self_occupied_interest + (
-            hp.pre_construction_interest if hp.annual_rent_received == 0 else 0.0
+        self_occ_allowed = min(self_occ_raw_eligible, 200_000.0)
+        renov_allowed = (
+            min(hp.renovation_loan_interest, total_let_out_int)
+            if (is_let_out and hp.self_occupied_interest == 0.0)
+            else min(self_occ_renov_capped, max(0.0, 200_000.0 - min(200_000.0, self_occ_purchase_and_pre)))
         )
-        self_occ_allowed = min(self_occ_raw, 200_000.0)
         let_out_int_allowed = total_let_out_int
         raw_hp_net = (let_out_before_int - let_out_int_allowed) - self_occ_allowed
         # Sec 71(3A): Inter-head HP loss set-off capped at ₹2,00,000; excess carried forward 8 AYs
@@ -736,6 +753,9 @@ def _compute_single_regime(
         d_80ccd_1b = 0.0
         d_80d = 0.0
         d_80e = 0.0
+        d_80eeb = 0.0
+        d_80ee_80eea = 0.0
+        d_80gg = 0.0
         d_80g = 0.0
         d_80tta = 0.0
         d_80ttb = 0.0
@@ -751,6 +771,8 @@ def _compute_single_regime(
             ded.sec_80d_parents, parents_80d_cap
         )
         d_80e = ded.sec_80e
+        d_80eeb = min(ded.sec_80eeb, 150_000.0)
+        d_80ee_80eea = min(ded.sec_80ee_80eea, 150_000.0)
         d_80g = ded.sec_80g
         if is_resident and prof.age >= 60:
             eligible_int_ttb = os_in.savings_interest + os_in.fd_interest
@@ -764,8 +786,39 @@ def _compute_single_regime(
             d_80ttb = 0.0
         d_other = ded.sec_80dd_80u + ded.other_deductions
 
+        # Automatic Section 80GG (Rent Paid when no HRA received and no self-occupied home property claim)
+        ded_before_80gg = (
+            d_80c + d_80ccd_1b + d_80ccd_2 + d_80d + d_80e + d_80eeb + d_80ee_80eea + d_80g + d_80tta + d_80ttb + d_other
+        )
+        adj_ti_80gg = max(0.0, gross_normal_income - min(gross_normal_income, ded_before_80gg))
+        has_self_occ_property_claim = self_occ_raw_eligible > 0.0
+        if sal.hra_received == 0.0 and not has_self_occ_property_claim:
+            if sal.rent_paid > 0.0:
+                computed_80gg = max(
+                    0.0,
+                    min(60_000.0, sal.rent_paid - 0.10 * adj_ti_80gg, 0.25 * adj_ti_80gg),
+                )
+                d_80gg = min(ded.sec_80gg, computed_80gg) if ded.sec_80gg is not None else computed_80gg
+            elif ded.sec_80gg is not None and ded.sec_80gg > 0.0:
+                d_80gg = min(ded.sec_80gg, 60_000.0, 0.25 * adj_ti_80gg)
+            else:
+                d_80gg = 0.0
+        else:
+            d_80gg = 0.0
+
     raw_total_deductions = (
-        d_80c + d_80ccd_1b + d_80ccd_2 + d_80d + d_80e + d_80g + d_80tta + d_80ttb + d_other
+        d_80c
+        + d_80ccd_1b
+        + d_80ccd_2
+        + d_80d
+        + d_80e
+        + d_80eeb
+        + d_80ee_80eea
+        + d_80gg
+        + d_80g
+        + d_80tta
+        + d_80ttb
+        + d_other
     )
     allowed_deductions = min(gross_normal_income, raw_total_deductions)
     normal_taxable_unrounded = max(0.0, gross_normal_income - allowed_deductions)
@@ -944,6 +997,9 @@ def _compute_single_regime(
         "sec_80ccd_2": round_rupee(d_80ccd_2),
         "sec_80d": round_rupee(d_80d),
         "sec_80e": round_rupee(d_80e),
+        "sec_80eeb": round_rupee(d_80eeb),
+        "sec_80ee_80eea": round_rupee(d_80ee_80eea),
+        "sec_80gg": round_rupee(d_80gg),
         "sec_80g": round_rupee(d_80g),
         "sec_80tta": round_rupee(d_80tta),
         "sec_80ttb": round_rupee(d_80ttb),
@@ -975,6 +1031,8 @@ def _compute_single_regime(
         },
         "house_property_breakdown": {
             "self_occupied_interest_allowed": round_rupee(self_occ_allowed),
+            "pre_construction_annual_slice": round_rupee(pre_const_annual_slice),
+            "renovation_interest_allowed": round_rupee(renov_allowed),
             "let_out_nav": round_rupee(let_out_nav),
             "standard_deduction_30pct": round_rupee(let_out_std_30),
             "let_out_interest_allowed": round_rupee(let_out_int_allowed),
@@ -1201,6 +1259,64 @@ def _build_explanations(
                 "amount_old": old_res["salary_breakdown"]["hra_exemption"],
                 "eli5": "Exempts the lowest of actual HRA, rent minus 10% of Basic+DA, or 50% (metro)/40% (non-metro) of Basic+DA in Old Regime only.",
                 "plain_english": f"HRA exemption saves tax on ₹{old_res['salary_breakdown']['hra_exemption']:,} in Old Regime (₹0 in New Regime).",
+            }
+        )
+    old_hp = old_res["house_property_breakdown"]
+    new_hp = new_res["house_property_breakdown"]
+    if old_res["salary_breakdown"]["hra_exemption"] > 0 and (
+        old_hp["self_occupied_interest_allowed"] > 0 or old_hp["let_out_interest_allowed"] > 0
+    ):
+        items.append(
+            {
+                "id": "hra_plus_homeloan_stack",
+                "head": "Salary + House Property",
+                "section": "Section 10(13A) + Section 24(b)",
+                "label": "Simultaneous Rent (HRA) + Home Loan Interest Stack",
+                "amount_new": new_hp["let_out_interest_allowed"],
+                "amount_old": old_res["salary_breakdown"]["hra_exemption"]
+                + old_hp["self_occupied_interest_allowed"]
+                + old_hp["let_out_interest_allowed"],
+                "eli5": "100% legally permitted! There is no restriction against claiming HRA u/s 10(13A) for a rented home near work while also claiming Sec 24(b) Home Loan interest (+ 80C principal) on a property in another city, let-out flat, or family-occupied home.",
+                "plain_english": "Both HRA rent exemption and Section 24(b) home loan interest are stacked together in Old Regime (and Let-Out interest reduces rental income in New Regime too).",
+            }
+        )
+    if old_res["deductions_breakdown"]["sec_80gg"] > 0:
+        items.append(
+            {
+                "id": "sec_80gg_rent",
+                "head": "Deductions",
+                "section": "Section 80GG",
+                "label": "Rent Deduction Without HRA (Section 80GG)",
+                "amount_new": 0,
+                "amount_old": old_res["deductions_breakdown"]["sec_80gg"],
+                "eli5": "Automatically unlocked when paying rent without receiving HRA from an employer (and owning no self-occupied house): lowest of ₹5,000/month (₹60,000/yr), rent minus 10% of adjusted total income, or 25% of adjusted total income (Form 10BA required).",
+                "plain_english": f"Auto Section 80GG rent deduction of ₹{old_res['deductions_breakdown']['sec_80gg']:,} applied in Old Regime.",
+            }
+        )
+    old_ded_b = old_res["deductions_breakdown"]
+    if (
+        old_ded_b["sec_80e"] > 0
+        or old_ded_b["sec_80eeb"] > 0
+        or old_ded_b["sec_80ee_80eea"] > 0
+        or old_hp["renovation_interest_allowed"] > 0
+        or old_hp["pre_construction_annual_slice"] > 0
+    ):
+        loan_total_old = (
+            old_ded_b["sec_80e"]
+            + old_ded_b["sec_80eeb"]
+            + old_ded_b["sec_80ee_80eea"]
+            + old_hp["renovation_interest_allowed"]
+        )
+        items.append(
+            {
+                "id": "loans_and_emis_shield",
+                "head": "Loans & House Property",
+                "section": "Sec 80E / 80EEB / 80EEA / 24(b)",
+                "label": "Education, EV, Affordable Housing & Renovation Loan Deductions",
+                "amount_new": 0,
+                "amount_old": loan_total_old,
+                "eli5": "Education loan interest u/s 80E is 100% uncapped for 8 years; EV loan u/s 80EEB & first-time buyer u/s 80EEA each allow up to ₹1.5L; personal/top-up loans used for home repair qualify up to ₹30,000 u/s 24(b); pre-construction interest is allowed at 1/5th (20%) per year.",
+                "plain_english": f"Additional loan interest deductions in Old Regime: 80E ₹{old_ded_b['sec_80e']:,}, 80EEB EV ₹{old_ded_b['sec_80eeb']:,}, 80EE/80EEA ₹{old_ded_b['sec_80ee_80eea']:,}, Renovation 24(b) ₹{old_hp['renovation_interest_allowed']:,}.",
             }
         )
     if new_res["deductions_breakdown"]["sec_80ccd_2"] > 0 or old_res["deductions_breakdown"]["sec_80ccd_2"] > 0:
