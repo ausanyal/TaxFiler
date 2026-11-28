@@ -913,6 +913,31 @@ def test_e2e_official_itr2_encrypted_ais_and_traces_26as_audit_reconciliation():
     assert "659590000123456.json" in guides_by_id["past_filed_itr"]
 
 
+def test_e2e_frontend_upload_label_and_ref_contracts():
+    """Guard against HTML5 `<label>` + nested `<button>` bugs that hijack `<input type='file'>` clicks."""
+    import re
+
+    tsx_files = sorted((ROOT_DIR / "frontend" / "src").rglob("*.tsx"))
+    assert len(tsx_files) >= 10
+    for fpath in tsx_files:
+        txt = fpath.read_text(encoding="utf-8")
+        for match in re.finditer(r"<label\b[^>]*>(.*?)</label>", txt, flags=re.DOTALL):
+            assert "<button" not in match.group(1), (
+                f"HTML5 violation in {fpath.name}: <button> nested inside <label> steals labelable control!"
+            )
+
+    pta_txt = (ROOT_DIR / "frontend" / "src" / "components" / "PastTaxAuditor.tsx").read_text(encoding="utf-8")
+    assert "fileInputRefs" in pta_txt
+    assert "onDrop=" in pta_txt and "onDragOver=" in pta_txt
+    assert "e.currentTarget.value = ''" in pta_txt
+
+    wiz_txt = (ROOT_DIR / "frontend" / "src" / "components" / "GuidedWizard.tsx").read_text(encoding="utf-8")
+    assert 'htmlFor="wizard-doc-upload"' in wiz_txt and 'id="wizard-doc-upload"' in wiz_txt
+
+    nd_txt = (ROOT_DIR / "frontend" / "src" / "components" / "NoticeDecoder.tsx").read_text(encoding="utf-8")
+    assert 'htmlFor="notice-pdf-upload"' in nd_txt and 'id="notice-pdf-upload"' in nd_txt
+
+
 class TestE2EIntegrationSuite(unittest.TestCase):
     """Unittest wrapper so `python3 -m unittest` runs all E2E functions alongside `pytest`."""
 
@@ -928,6 +953,7 @@ class TestE2EIntegrationSuite(unittest.TestCase):
         test_e2e_simultaneous_rent_homeloan_80gg_and_all_loans()
         test_e2e_encrypted_cbdt_ais_v15_to_calculate_and_audit()
         test_e2e_official_itr2_encrypted_ais_and_traces_26as_audit_reconciliation()
+        test_e2e_frontend_upload_label_and_ref_contracts()
 
 
 if __name__ == "__main__":

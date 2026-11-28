@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertOctagon,
   AlertTriangle,
@@ -138,6 +138,8 @@ export const PastTaxAuditor: React.FC<PastTaxAuditorProps> = ({ initialAuditPayl
   const [realSlotsLoaded, setRealSlotsLoaded] = useState<Record<string, boolean>>({});
   const [showKnowHow, setShowKnowHow] = useState<boolean>(false);
   const [knowHowDoc, setKnowHowDoc] = useState<KnowHowDocId>('form26as');
+  const [dragOverSlot, setDragOverSlot] = useState<string | null>(null);
+  const fileInputRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
   useEffect(() => {
     if (initialAuditPayload) {
@@ -473,9 +475,33 @@ export const PastTaxAuditor: React.FC<PastTaxAuditorProps> = ({ initialAuditPayl
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {AUDIT_SLOTS.map((slot) => (
-            <label
+            <div
               key={slot.key}
-              className="rounded-2xl border border-dashed border-stone-300 dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-950/50 p-3.5 hover:border-emerald-500 transition-colors cursor-pointer flex flex-col justify-between"
+              role="button"
+              tabIndex={0}
+              onClick={() => fileInputRefs.current[slot.key]?.click()}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  fileInputRefs.current[slot.key]?.click();
+                }
+              }}
+              onDragOver={(e) => {
+                e.preventDefault();
+                setDragOverSlot(slot.key);
+              }}
+              onDragLeave={() => setDragOverSlot((prev) => (prev === slot.key ? null : prev))}
+              onDrop={(e) => {
+                e.preventDefault();
+                setDragOverSlot(null);
+                const f = e.dataTransfer.files?.[0];
+                if (f) handleSlotUpload(slot.key, f);
+              }}
+              className={`rounded-2xl border border-dashed p-3.5 transition-colors cursor-pointer flex flex-col justify-between ${
+                dragOverSlot === slot.key
+                  ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40'
+                  : 'border-stone-300 dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-950/50 hover:border-emerald-500'
+              }`}
             >
               <div>
                 <div className="flex items-start justify-between gap-1.5">
@@ -483,7 +509,6 @@ export const PastTaxAuditor: React.FC<PastTaxAuditorProps> = ({ initialAuditPayl
                   <button
                     type="button"
                     onClick={(e) => {
-                      e.preventDefault();
                       e.stopPropagation();
                       setKnowHowDoc(slot.knowHowId);
                       setShowKnowHow(true);
@@ -513,20 +538,28 @@ export const PastTaxAuditor: React.FC<PastTaxAuditorProps> = ({ initialAuditPayl
                     <span className="truncate">{uploadedSlots[slot.key]}</span>
                   </div>
                 ) : (
-                  <div className="text-[11px] font-medium text-stone-400">Drop PDF / JSON / TXT →</div>
+                  <div className="text-[11px] font-medium text-stone-400">Click or Drop File →</div>
                 )}
-                <UploadCloud className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
+                <span className="w-7 h-7 rounded-lg bg-emerald-50 dark:bg-emerald-950/60 border border-emerald-200/80 dark:border-emerald-800/60 flex items-center justify-center shrink-0">
+                  <UploadCloud className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                </span>
               </div>
               <input
+                ref={(el) => {
+                  fileInputRefs.current[slot.key] = el;
+                }}
+                id={`audit-slot-upload-${slot.key}`}
                 type="file"
                 accept=".json,.pdf,.txt,.csv"
                 className="hidden"
+                onClick={(e) => e.stopPropagation()}
                 onChange={(e) => {
                   const f = e.target.files?.[0];
+                  e.currentTarget.value = '';
                   if (f) handleSlotUpload(slot.key, f);
                 }}
               />
-            </label>
+            </div>
           ))}
           </div>
         </div>

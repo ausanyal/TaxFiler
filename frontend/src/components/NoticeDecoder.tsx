@@ -122,15 +122,20 @@ export const NoticeDecoder: React.FC = () => {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label className="inline-flex items-center gap-2 rounded-full border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer">
+            <label
+              htmlFor="notice-pdf-upload"
+              className="inline-flex items-center gap-2 rounded-full border border-stone-300 dark:border-slate-700 bg-white dark:bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:border-emerald-500 cursor-pointer"
+            >
               <UploadCloud className="w-4 h-4 text-emerald-600" />
               <span>Upload Notice PDF</span>
               <input
+                id="notice-pdf-upload"
                 type="file"
                 accept=".pdf,.txt,.png,.jpg"
                 className="hidden"
                 onChange={(e) => {
                   const f = e.target.files?.[0];
+                  e.currentTarget.value = '';
                   if (f) runDecode(noticeText, f);
                 }}
               />

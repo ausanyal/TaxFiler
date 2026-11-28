@@ -164,6 +164,7 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
   const [lastUploadedFile, setLastUploadedFile] = useState<File | undefined>(undefined);
   const [knowHowOpen, setKnowHowOpen] = useState<boolean>(false);
   const [knowHowDoc, setKnowHowDoc] = useState<KnowHowDocId>('ais');
+  const [wizardDragOver, setWizardDragOver] = useState<boolean>(false);
   const [chosenRegimeOverride, setChosenRegimeOverride] = useState<'new' | 'old' | null>(null);
   const [exportingJson, setExportingJson] = useState<boolean>(false);
   const [jsonPreview, setJsonPreview] = useState<string | null>(null);
@@ -636,7 +637,25 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
               </div>
 
               {/* Upload Box */}
-              <label className="flex flex-col items-center justify-center rounded-2xl border-2 border-dashed border-stone-300 dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-950/60 p-6 text-center hover:border-emerald-500 transition-colors cursor-pointer">
+              <label
+                htmlFor="wizard-doc-upload"
+                onDragOver={(e) => {
+                  e.preventDefault();
+                  setWizardDragOver(true);
+                }}
+                onDragLeave={() => setWizardDragOver(false)}
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setWizardDragOver(false);
+                  const f = e.dataTransfer.files?.[0];
+                  if (f) handleFileDrop(f);
+                }}
+                className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed p-6 text-center transition-colors cursor-pointer ${
+                  wizardDragOver
+                    ? 'border-emerald-500 bg-emerald-50/70 dark:bg-emerald-950/40'
+                    : 'border-stone-300 dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-950/60 hover:border-emerald-500'
+                }`}
+              >
                 <UploadCloud className="w-9 h-9 text-emerald-600 dark:text-emerald-400 mb-2" />
                 <span className="text-sm font-semibold text-slate-900 dark:text-white">
                   {docParsing ? 'Scanning document fields...' : 'Click to upload or drag & drop PDF, JSON, CSV, or TXT'}
@@ -645,11 +664,13 @@ export const GuidedWizard: React.FC<GuidedWizardProps> = ({
                   Supports Form 16 (Part A & B), Official AIS JSON/PDF, TRACES Form 26AS, Past ITR JSON & Zerodha/CAMS P&L
                 </span>
                 <input
+                  id="wizard-doc-upload"
                   type="file"
                   accept=".pdf,.json,.csv,.txt,.png,.jpg,.jpeg"
                   className="hidden"
                   onChange={(e) => {
                     const f = e.target.files?.[0];
+                    e.currentTarget.value = '';
                     if (f) handleFileDrop(f);
                   }}
                 />
