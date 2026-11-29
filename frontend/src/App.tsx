@@ -16,9 +16,9 @@ import {
   type HealthInfo,
 } from './lib/api';
 import {
-  createDefaultTaxPayload,
   FALLBACK_PERSONAS,
   fallbackCalculateTaxes,
+  normalizeTaxPayload,
 } from './lib/fallbacks';
 import { TopNavBar } from './components/TopNavBar';
 import { GuidedWizard } from './components/GuidedWizard';
@@ -27,6 +27,18 @@ import { TaxOptimizerStudio } from './components/TaxOptimizerStudio';
 import { PortalConcierge } from './components/PortalConcierge';
 import { NoticeDecoder } from './components/NoticeDecoder';
 import { LiveTaxCopilot } from './components/LiveTaxCopilot';
+
+const DEFAULT_SITUATIONS_BY_COUNTRY: Record<CountryCode, string[]> = {
+  AU: ['salary', 'dividends', 'stocks', 'wfh', 'super'],
+  IN: ['salary', 'interest', 'rent'],
+  US: ['salary', 'freelance', 'stocks', 'retirement'],
+};
+
+const DEFAULT_AY_BY_COUNTRY: Record<CountryCode, AssessmentYear> = {
+  AU: '2025-26',
+  IN: '2026-27',
+  US: '2025',
+};
 
 export const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<NavTab>('wizard');
@@ -43,7 +55,7 @@ export const App: React.FC = () => {
 
   const [taxPayload, setTaxPayload] = useState<TaxPayload>(() => {
     const riya = FALLBACK_PERSONAS[0];
-    return riya ? riya.tax_input : createDefaultTaxPayload('IN', '2026-27');
+    return normalizeTaxPayload(riya?.tax_input, 'IN', '2026-27', riya?.entity_type);
   });
   const [auditPayload, setAuditPayload] = useState<AuditPayload | undefined>(
     FALLBACK_PERSONAS.find((p) => p.id === 'rohan')?.audit_input
@@ -92,56 +104,69 @@ export const App: React.FC = () => {
   }, [taxPayload]);
 
   const handleChangeCountry = (country: CountryCode) => {
-    setActivePersonaId(null);
-    if (country === 'US') {
-      setTaxPayload((prev) => ({
-        ...prev,
-        country: 'US',
-        taxpayer_profile: { ...prev.taxpayer_profile, name: 'Alex Morgan', pan: '901-23-4567', filing_status: 'single' },
-        salary: { ...prev.salary, gross_salary: 145000 },
-        capital_gains: { ...prev.capital_gains, stcg_111a_post_jul23: 5000, ltcg_112a_post_jul23: 18000 },
-        other_income: { ...prev.other_income, savings_interest: 3200, fd_interest: 0, dividends: 1800 },
-        deductions: { ...prev.deductions, us_itemized_deductions: 19500 },
-        taxes_paid: { ...prev.taxes_paid, tds_salary: 24500, tds_other: 0, advance_tax: 0 },
-      }));
-      setActiveTab('wizard');
+    const defaultAy = DEFAULT_AY_BY_COUNTRY[country];
+    setSelectedSituations(DEFAULT_SITUATIONS_BY_COUNTRY[country]);
+
+    if (country === 'AU') {
+      const maya =
+        personas.find((p) => p.id === 'au_individual_maya') ||
+        FALLBACK_PERSONAS.find((p) => p.id === 'au_individual_maya');
+      const ay = (maya?.financial_year || maya?.assessment_year || defaultAy) as AssessmentYear;
+      setTaxPayload(normalizeTaxPayload(maya?.tax_input, 'AU', ay, maya?.entity_type));
+      setActivePersonaId(maya ? maya.id : null);
+      if (maya?.audit_input) setAuditPayload(maya.audit_input);
+    } else if (country === 'US') {
+      const alex =
+        personas.find((p) => p.id === 'us_individual_alex') ||
+        FALLBACK_PERSONAS.find((p) => p.id === 'us_individual_alex');
+      const dana =
+        personas.find((p) => p.id === 'us_audit_cp2000_dana') ||
+        FALLBACK_PERSONAS.find((p) => p.id === 'us_audit_cp2000_dana');
+      const ay = (alex?.tax_year || alex?.assessment_year || defaultAy) as AssessmentYear;
+      setTaxPayload(normalizeTaxPayload(alex?.tax_input, 'US', ay, alex?.entity_type));
+      setActivePersonaId(alex ? alex.id : null);
+      if (dana?.audit_input) setAuditPayload(dana.audit_input);
     } else {
-      const riya = personas[0] || FALLBACK_PERSONAS[0];
-      setTaxPayload(riya.tax_input);
-      setActivePersonaId(riya.id);
+      const riya = personas.find((p) => p.id === 'riya') || FALLBACK_PERSONAS[0];
+      const rohan =
+        personas.find((p) => p.id === 'rohan') || FALLBACK_PERSONAS.find((p) => p.id === 'rohan');
+      const ay = (riya?.assessment_year || defaultAy) as AssessmentYear;
+      setTaxPayload(normalizeTaxPayload(riya?.tax_input, 'IN', ay, riya?.entity_type));
+      setActivePersonaId(riya ? riya.id : null);
+      if (rohan?.audit_input) setAuditPayload(rohan.audit_input);
     }
   };
 
   const handleChangeAssessmentYear = (ay: AssessmentYear) => {
-    setTaxPayload((prev) => ({ ...prev, assessment_year: ay }));
+    setTaxPayload((prev) => ({
+      ...prev,
+      assessment_year: ay,
+      financial_year: prev.country === 'AU' ? ay : prev.financial_year,
+      tax_year: prev.country === 'US' ? ay : prev.tax_year,
+    }));
   };
 
   const handleLoadPersona = async (personaSummary: DemoPersona) => {
     setActivePersonaId(personaSummary.id);
     const full = (await fetchPersonaById(personaSummary.id)) || personaSummary;
-    const baseDefault = createDefaultTaxPayload(full.country || 'IN', full.assessment_year || '2026-27');
-    const mergedTax: TaxPayload = {
-      ...baseDefault,
-      ...(full.tax_input || {}),
-      country: full.country || 'IN',
-      assessment_year: (full.assessment_year || '2026-27') as AssessmentYear,
-      taxpayer_profile: { ...baseDefault.taxpayer_profile, ...(full.tax_input?.taxpayer_profile || {}) },
-      salary: { ...baseDefault.salary, ...(full.tax_input?.salary || {}) },
-      house_property: { ...baseDefault.house_property, ...(full.tax_input?.house_property || {}) },
-      business_profession: { ...baseDefault.business_profession, ...(full.tax_input?.business_profession || {}) },
-      capital_gains: { ...baseDefault.capital_gains, ...(full.tax_input?.capital_gains || {}) },
-      other_income: { ...baseDefault.other_income, ...(full.tax_input?.other_income || {}) },
-      deductions: { ...baseDefault.deductions, ...(full.tax_input?.deductions || {}) },
-      taxes_paid: { ...baseDefault.taxes_paid, ...(full.tax_input?.taxes_paid || {}) },
-    };
+    const country = full.country || 'IN';
+    const fallbackAy = DEFAULT_AY_BY_COUNTRY[country];
+    const ay = (full.assessment_year || full.financial_year || full.tax_year || fallbackAy) as AssessmentYear;
+    const mergedTax = normalizeTaxPayload(full.tax_input, country, ay, full.entity_type);
     setTaxPayload(mergedTax);
+
     if (Array.isArray(full.life_situations) && full.life_situations.length > 0) {
       const normalized = full.life_situations.map((s: string) => {
         if (s === 'bank_interest') return 'interest';
-        if (s === 'stocks_mf') return 'stocks';
+        if (s === 'stocks_mf' || s === 'capital_gains' || s === 'ltcg_stocks') return 'stocks';
         if (s === 'home_loan') return 'homeloan';
         if (s === 'foreign_rsu') return 'foreign';
         if (s === 'senior_parents') return 'parents';
+        if (s === 'franked_dividends') return 'dividends';
+        if (s === 'wfh_deductions') return 'wfh';
+        if (s === 'superannuation' || s === 'help_loan') return 'super';
+        if (s === 'freelance_1099nec') return 'freelance';
+        if (s === '401k_max' || s === 'qbi_199a') return 'retirement';
         return s;
       });
       setSelectedSituations(Array.from(new Set(normalized)));
@@ -149,7 +174,7 @@ export const App: React.FC = () => {
     if (full.audit_input) {
       setAuditPayload(full.audit_input);
     }
-    if (full.mode === 'audit' || full.id.includes('rohan')) {
+    if (full.mode === 'audit' || full.id.includes('rohan') || full.id.includes('audit')) {
       setActiveTab('audit');
     } else {
       setActiveTab('wizard');
@@ -159,6 +184,13 @@ export const App: React.FC = () => {
   const handleToggleSituation = (id: string) => {
     setSelectedSituations((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
+
+  const footerPortal =
+    taxPayload.country === 'AU'
+      ? { url: 'https://my.gov.au', label: 'my.gov.au (ATO Online)' }
+      : taxPayload.country === 'US'
+      ? { url: 'https://www.irs.gov', label: 'irs.gov' }
+      : { url: 'https://eportal.incometax.gov.in', label: 'eportal.incometax.gov.in' };
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF9F6] dark:bg-[#0B0F17] text-slate-900 dark:text-slate-100 transition-colors">
@@ -193,13 +225,23 @@ export const App: React.FC = () => {
           />
         )}
 
-        {activeTab === 'audit' && <PastTaxAuditor initialAuditPayload={auditPayload} />}
+        {activeTab === 'audit' && (
+          <PastTaxAuditor country={taxPayload.country} initialAuditPayload={auditPayload} />
+        )}
 
         {activeTab === 'optimizer' && <TaxOptimizerStudio payload={taxPayload} />}
 
-        {activeTab === 'portal-guide' && <PortalConcierge onNavigateTab={setActiveTab} />}
+        {activeTab === 'portal-guide' && (
+          <PortalConcierge
+            country={taxPayload.country}
+            assessmentYear={taxPayload.assessment_year}
+            onNavigateTab={setActiveTab}
+          />
+        )}
 
-        {activeTab === 'notice-decoder' && <NoticeDecoder />}
+        {activeTab === 'notice-decoder' && (
+          <NoticeDecoder country={taxPayload.country} assessmentYear={taxPayload.assessment_year} />
+        )}
 
         {activeTab === 'copilot' && (
           <LiveTaxCopilot assessmentYear={taxPayload.assessment_year} country={taxPayload.country} />
@@ -209,18 +251,13 @@ export const App: React.FC = () => {
       <footer className="border-t border-stone-200/80 dark:border-slate-800/80 py-6 mt-12 no-print">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-stone-500 dark:text-slate-400">
           <div>
-            <strong className="text-slate-800 dark:text-slate-200">TaxFiler</strong> · Deterministic Indian Income-Tax
-            Engine (AY 2024-25 to TY 2026-27) & US Form 1040 Multi-Country Architecture
+            <strong className="text-slate-800 dark:text-slate-200">TaxFiler</strong> · Multi-Country Deterministic Tax
+            Engine — Australia (FY 2024-25–2025-26), India (AY 2024-25–TY 2026-27) & US Form 1040 (TY 2025–2026)
           </div>
           <div>
-            100% deterministic statutory math · Always verify final AIS & Form 26AS on{' '}
-            <a
-              href="https://eportal.incometax.gov.in"
-              target="_blank"
-              rel="noreferrer"
-              className="underline hover:text-emerald-600"
-            >
-              eportal.incometax.gov.in
+            100% deterministic statutory math · Verify official filings on{' '}
+            <a href={footerPortal.url} target="_blank" rel="noreferrer" className="underline hover:text-emerald-600">
+              {footerPortal.label}
             </a>
           </div>
         </div>

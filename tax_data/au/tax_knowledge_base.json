@@ -1,0 +1,482 @@
+{
+  "country": "AU",
+  "schema_version": "1.0.0",
+  "version": "2026.11",
+  "last_verified": "2026-11-28",
+  "currency": "AUD",
+  "currency_symbol": "A$",
+  "governing_acts": {
+    "itaa_1997": {
+      "act_name": "Income Tax Assessment Act 1997 (Cth)",
+      "official_url": "https://www.legislation.gov.au/Series/C2004A05138"
+    },
+    "itaa_1936": {
+      "act_name": "Income Tax Assessment Act 1936 (Cth) — Residency s 6(1), Div 7A, Amendment Periods s 170",
+      "official_url": "https://www.legislation.gov.au/Series/C1936A00027"
+    },
+    "income_tax_rates_act_1986": {
+      "act_name": "Income Tax Rates Act 1986 (Cth) — Stage 3 Resident, Foreign Resident, WHM & Base Rate Entity Corporate Rates",
+      "official_url": "https://www.legislation.gov.au/Series/C2004A03289"
+    },
+    "medicare_levy_act_1986": {
+      "act_name": "Medicare Levy Act 1986 (Cth) & A New Tax System (Medicare Levy Surcharge — Fringe Benefits) Act 1999",
+      "official_url": "https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy"
+    },
+    "treasury_laws_amendment": {
+      "act_name": "Treasury Laws Amendment (Cost of Living Tax Cuts) Act 2024 (Stage 3) & Universities Accord (Student Support and Other Measures) Act 2025",
+      "official_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents"
+    }
+  },
+  "financial_years": {
+    "2024-25": {
+      "period": "1 July 2024 – 30 June 2025",
+      "lodgment_deadline_self": "2025-10-31",
+      "cgt_discount_rate": 0.50,
+      "resident_brackets": [
+        { "min": 0, "max": 18200, "base_tax": 0, "rate": 0.0 },
+        { "min": 18200, "max": 45000, "base_tax": 0, "rate": 0.16 },
+        { "min": 45000, "max": 135000, "base_tax": 4288, "rate": 0.30 },
+        { "min": 135000, "max": 190000, "base_tax": 31288, "rate": 0.37 },
+        { "min": 190000, "max": null, "base_tax": 51638, "rate": 0.45 }
+      ],
+      "foreign_resident_brackets": [
+        { "min": 0, "max": 135000, "base_tax": 0, "rate": 0.30 },
+        { "min": 135000, "max": 190000, "base_tax": 40500, "rate": 0.37 },
+        { "min": 190000, "max": null, "base_tax": 60850, "rate": 0.45 }
+      ],
+      "working_holiday_maker_brackets": [
+        { "min": 0, "max": 45000, "base_tax": 0, "rate": 0.15 },
+        { "min": 45000, "max": 135000, "base_tax": 6750, "rate": 0.30 },
+        { "min": 135000, "max": 190000, "base_tax": 33750, "rate": 0.37 },
+        { "min": 190000, "max": null, "base_tax": 54100, "rate": 0.45 }
+      ],
+      "lito": {
+        "max_offset": 700,
+        "full_threshold": 37500,
+        "taper_1_rate": 0.05,
+        "taper_1_threshold": 45000,
+        "offset_at_45000": 325,
+        "taper_2_rate": 0.015,
+        "cutoff_threshold": 66667
+      },
+      "sapto": {
+        "single": { "max_offset": 2230, "shade_out_threshold": 34919, "cutoff_threshold": 52759, "taper_rate": 0.125 },
+        "couple_each": { "max_offset": 1602, "shade_out_threshold": 30994, "cutoff_threshold": 43810, "taper_rate": 0.125 },
+        "illness_separated_each": { "max_offset": 2040, "shade_out_threshold": 33732, "cutoff_threshold": 50052, "taper_rate": 0.125 }
+      },
+      "medicare_levy": {
+        "rate": 0.02,
+        "shade_in_rate": 0.10,
+        "single": { "lower": 27222, "upper": 34027 },
+        "sapto_single": { "lower": 43020, "upper": 53775 },
+        "family": { "lower": 45907, "upper": 57383, "child_lower_increment": 4216, "child_upper_increment": 5270 },
+        "family_sapto": { "lower": 59886, "upper": 74857, "child_lower_increment": 4216, "child_upper_increment": 5270 }
+      },
+      "medicare_levy_surcharge": {
+        "single_thresholds": { "tier0_max": 97000, "tier1_max": 113000, "tier2_max": 151000 },
+        "family_base_multiplier": 2,
+        "family_child_increment_after_first": 1500,
+        "rates": { "tier0": 0.0, "tier1": 0.01, "tier2": 0.0125, "tier3": 0.015 }
+      },
+      "help_repayment": {
+        "method": "whole_of_income",
+        "brackets": [
+          { "min": 0, "max": 54434, "rate": 0.0 },
+          { "min": 54435, "max": 62850, "rate": 0.01 },
+          { "min": 62851, "max": 66620, "rate": 0.02 },
+          { "min": 66621, "max": 70618, "rate": 0.025 },
+          { "min": 70619, "max": 74855, "rate": 0.03 },
+          { "min": 74856, "max": 79346, "rate": 0.035 },
+          { "min": 79347, "max": 84107, "rate": 0.04 },
+          { "min": 84108, "max": 89154, "rate": 0.045 },
+          { "min": 89155, "max": 94503, "rate": 0.05 },
+          { "min": 94504, "max": 100174, "rate": 0.055 },
+          { "min": 100175, "max": 106185, "rate": 0.06 },
+          { "min": 106186, "max": 112556, "rate": 0.065 },
+          { "min": 112557, "max": 119309, "rate": 0.07 },
+          { "min": 119310, "max": 126467, "rate": 0.075 },
+          { "min": 126468, "max": 134056, "rate": 0.08 },
+          { "min": 134057, "max": 142100, "rate": 0.085 },
+          { "min": 142101, "max": 150626, "rate": 0.09 },
+          { "min": 150627, "max": 159663, "rate": 0.095 },
+          { "min": 159664, "max": null, "rate": 0.10 }
+        ]
+      },
+      "deductions_and_super": {
+        "wfh_fixed_rate_per_hour": 0.70,
+        "car_cents_per_km": 0.88,
+        "car_km_cap": 5000,
+        "concessional_cap": 30000,
+        "non_concessional_cap": 120000,
+        "bring_forward_3yr_cap": 360000,
+        "bring_forward_2yr_cap": 240000,
+        "tsb_bring_forward_thresholds": { "full_3yr_below": 1660000, "two_yr_below": 1780000, "general_tbc_limit": 1900000 },
+        "carry_forward_tsb_limit": 500000,
+        "div_293_threshold": 250000,
+        "div_293_rate": 0.15,
+        "super_guarantee_rate": 0.115,
+        "sg_max_contrib_base_quarterly": 65070
+      },
+      "business": {
+        "sbe_turnover_threshold": 10000000,
+        "iawo_asset_threshold": 20000,
+        "sbito_rate": 0.16,
+        "sbito_max_offset": 1000,
+        "sbito_turnover_threshold": 5000000,
+        "company_bre_rate": 0.25,
+        "company_standard_rate": 0.30,
+        "company_bre_turnover_threshold": 50000000,
+        "company_bre_passive_income_max_pct": 80,
+        "gst_threshold": 75000,
+        "gst_nfp_threshold": 150000,
+        "gst_taxi_rideshare_threshold": 0,
+        "div_7a_benchmark_interest_rate": 0.0877
+      }
+    },
+    "2025-26": {
+      "period": "1 July 2025 – 30 June 2026",
+      "lodgment_deadline_self": "2026-10-31",
+      "cgt_discount_rate": 0.50,
+      "resident_brackets": [
+        { "min": 0, "max": 18200, "base_tax": 0, "rate": 0.0 },
+        { "min": 18200, "max": 45000, "base_tax": 0, "rate": 0.16 },
+        { "min": 45000, "max": 135000, "base_tax": 4288, "rate": 0.30 },
+        { "min": 135000, "max": 190000, "base_tax": 31288, "rate": 0.37 },
+        { "min": 190000, "max": null, "base_tax": 51638, "rate": 0.45 }
+      ],
+      "foreign_resident_brackets": [
+        { "min": 0, "max": 135000, "base_tax": 0, "rate": 0.30 },
+        { "min": 135000, "max": 190000, "base_tax": 40500, "rate": 0.37 },
+        { "min": 190000, "max": null, "base_tax": 60850, "rate": 0.45 }
+      ],
+      "working_holiday_maker_brackets": [
+        { "min": 0, "max": 45000, "base_tax": 0, "rate": 0.15 },
+        { "min": 45000, "max": 135000, "base_tax": 6750, "rate": 0.30 },
+        { "min": 135000, "max": 190000, "base_tax": 33750, "rate": 0.37 },
+        { "min": 190000, "max": null, "base_tax": 54100, "rate": 0.45 }
+      ],
+      "lito": {
+        "max_offset": 700,
+        "full_threshold": 37500,
+        "taper_1_rate": 0.05,
+        "taper_1_threshold": 45000,
+        "offset_at_45000": 325,
+        "taper_2_rate": 0.015,
+        "cutoff_threshold": 66667
+      },
+      "sapto": {
+        "single": { "max_offset": 2230, "shade_out_threshold": 34919, "cutoff_threshold": 52759, "taper_rate": 0.125 },
+        "couple_each": { "max_offset": 1602, "shade_out_threshold": 30994, "cutoff_threshold": 43810, "taper_rate": 0.125 },
+        "illness_separated_each": { "max_offset": 2040, "shade_out_threshold": 33732, "cutoff_threshold": 50052, "taper_rate": 0.125 }
+      },
+      "medicare_levy": {
+        "rate": 0.02,
+        "shade_in_rate": 0.10,
+        "single": { "lower": 28011, "upper": 35013 },
+        "sapto_single": { "lower": 44268, "upper": 55335 },
+        "family": { "lower": 47238, "upper": 59047, "child_lower_increment": 4338, "child_upper_increment": 5423 },
+        "family_sapto": { "lower": 61623, "upper": 77028, "child_lower_increment": 4338, "child_upper_increment": 5423 }
+      },
+      "medicare_levy_surcharge": {
+        "single_thresholds": { "tier0_max": 101000, "tier1_max": 118000, "tier2_max": 158000 },
+        "family_base_multiplier": 2,
+        "family_child_increment_after_first": 1500,
+        "rates": { "tier0": 0.0, "tier1": 0.01, "tier2": 0.0125, "tier3": 0.015 }
+      },
+      "help_repayment": {
+        "method": "marginal_plus_top_whole",
+        "brackets": [
+          { "min": 0, "max": 67000, "type": "nil", "base": 0, "rate": 0.0 },
+          { "min": 67001, "max": 125000, "type": "marginal_over_67000", "base": 0, "rate": 0.15, "over": 67000 },
+          { "min": 125001, "max": 179285, "type": "marginal_over_125000", "base": 8700, "rate": 0.17, "over": 125000 },
+          { "min": 179286, "max": null, "type": "whole_of_repayment_income", "base": 0, "rate": 0.10 }
+        ]
+      },
+      "deductions_and_super": {
+        "wfh_fixed_rate_per_hour": 0.70,
+        "car_cents_per_km": 0.88,
+        "car_km_cap": 5000,
+        "concessional_cap": 30000,
+        "non_concessional_cap": 120000,
+        "bring_forward_3yr_cap": 360000,
+        "bring_forward_2yr_cap": 240000,
+        "tsb_bring_forward_thresholds": { "full_3yr_below": 1760000, "two_yr_below": 1880000, "general_tbc_limit": 2000000 },
+        "carry_forward_tsb_limit": 500000,
+        "div_293_threshold": 250000,
+        "div_293_rate": 0.15,
+        "super_guarantee_rate": 0.12,
+        "sg_max_contrib_base_quarterly": 62500
+      },
+      "business": {
+        "sbe_turnover_threshold": 10000000,
+        "iawo_asset_threshold": 20000,
+        "sbito_rate": 0.16,
+        "sbito_max_offset": 1000,
+        "sbito_turnover_threshold": 5000000,
+        "company_bre_rate": 0.25,
+        "company_standard_rate": 0.30,
+        "company_bre_turnover_threshold": 50000000,
+        "company_bre_passive_income_max_pct": 80,
+        "gst_threshold": 75000,
+        "gst_nfp_threshold": 150000,
+        "gst_taxi_rideshare_threshold": 0,
+        "div_7a_benchmark_interest_rate": 0.0837
+      }
+    }
+  },
+  "entity_types": [
+    {
+      "entity_type": "individual",
+      "label": "Individual (Salary, Investments, Rental, Capital Gains)",
+      "tax_form": "Individual Tax Return (myTax / Agent)",
+      "tax_rate_summary": "Resident Stage 3 progressive rates (0%–45% + 2% Medicare Levy + MLS if no private hospital cover); Foreign Resident (30%–45%, no tax-free threshold); WHM 417/462 (15%–45%).",
+      "official_url": "https://www.ato.gov.au/individuals-and-families/your-tax-return"
+    },
+    {
+      "entity_type": "sole_trader",
+      "label": "Sole Trader / ABN Business (Individual Return + Business Schedule)",
+      "tax_form": "Individual Tax Return — Business and Professional Items Schedule",
+      "tax_rate_summary": "Taxed at individual marginal rates + 2% Medicare Levy, less Small Business Income Tax Offset (SBITO: 16% up to $1,000 if aggregated turnover < $5M) and eligible for < $20,000 Instant Asset Write-Off if SBE turnover < $10M.",
+      "official_url": "https://www.ato.gov.au/businesses-and-organisations/starting-registering-or-closing-a-business/starting-your-own-business/sole-traders"
+    },
+    {
+      "entity_type": "company",
+      "label": "Australian Proprietary Limited Company (Pty Ltd)",
+      "tax_form": "Company Tax Return (NAT 0656)",
+      "tax_rate_summary": "25% flat for Base Rate Entities (aggregated turnover < $50M AND base rate entity passive income <= 80% of assessable income); otherwise 30% flat. Subject to Div 7A deemed dividend rules on shareholder loans.",
+      "official_url": "https://www.ato.gov.au/tax-rates-and-codes/company-tax-rates"
+    },
+    {
+      "entity_type": "partnership_trust",
+      "label": "Partnership / Discretionary or Unit Trust",
+      "tax_form": "Partnership Tax Return / Trust Tax Return",
+      "tax_rate_summary": "Flow-through entities: net income distributed to partners/beneficiaries and taxed at their marginal rates (trustee taxed at 47% under s 99A on undistributed net trust income).",
+      "official_url": "https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/trusts"
+    }
+  ],
+  "sections": [
+    {
+      "id": "au_stage3_resident_rates",
+      "section": "Income Tax Rates Act 1986 Sch 7 Part I (Stage 3 Tax Cuts)",
+      "title": "Australian Resident Stage 3 Individual Tax Brackets (FY 2024-25 & FY 2025-26)",
+      "category": "Tax Rates & Residency",
+      "keywords": ["stage 3", "resident", "brackets", "18200", "45000", "135000", "190000", "16%", "30%", "37%", "45%", "tax-free threshold"],
+      "applicable_fys": ["2024-25", "2025-26"],
+      "plain_english_summary": "From 1 July 2024 (FY 2024-25 and FY 2025-26), Australian tax residents enjoy the Stage 3 tax brackets: $0–$18,200 is tax-free, the 19% bracket dropped to 16% ($18,201–$45,000), the 32.5% and 37% brackets merged into 30% up to $135,000, 37% applies from $135,001–$190,000, and 45% starts above $190,000.",
+      "eli5": "Every dollar up to $18,200 is tax-free. Between $18,201 and $45,000 you pay 16c per dollar, and from $45,001 all the way to $135,000 you pay a flat 30c per dollar before Medicare Levy.",
+      "formula_or_rule": "$0–$18,200: 0% | $18,201–$45,000: 16% (max $4,288) | $45,001–$135,000: $4,288 + 30% over $45,000 | $135,001–$190,000: $31,288 + 37% over $135,000 | $190,001+: $51,638 + 45% over $190,000.",
+      "official_urls": ["https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents"]
+    },
+    {
+      "id": "au_foreign_and_whm_rates",
+      "section": "Income Tax Rates Act 1986 Sch 7 Part II & Part III",
+      "title": "Foreign Resident & Working Holiday Maker (417/462) Tax Rates",
+      "category": "Tax Rates & Residency",
+      "keywords": ["foreign resident", "non-resident", "working holiday maker", "whm", "417", "462", "15%", "30%", "no tax-free threshold"],
+      "applicable_fys": ["2024-25", "2025-26"],
+      "plain_english_summary": "Foreign residents pay 30% from the very first dollar up to $135,000, 37% ($135,001–$190,000), and 45% above $190,000 — with NO $18,200 tax-free threshold, NO LITO/SAPTO, NO 50% CGT discount, and NO Medicare Levy. Working Holiday Makers (subclass 417/462) pay 15% on $0–$45,000 and 30%/37%/45% above $45,000.",
+      "eli5": "Non-residents start paying 30c on dollar #1 and don't pay Medicare Levy. Backpackers on 417/462 visas pay a flat 15% up to $45,000.",
+      "formula_or_rule": "Foreign Resident: 0–135k 30%, 135k–190k $40,500 + 37%, 190k+ $60,850 + 45%. WHM: 0–45k 15%, 45k–135k $6,750 + 30%, 135k–190k $33,750 + 37%, 190k+ $54,100 + 45%.",
+      "official_urls": [
+        "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-foreign-residents",
+        "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-working-holiday-makers"
+      ]
+    },
+    {
+      "id": "au_medicare_levy_and_mls",
+      "section": "Medicare Levy Act 1986 ss 6–8 & MLS Act 1999",
+      "title": "Medicare Levy (2%, Shade-In) & Medicare Levy Surcharge (MLS Tiers 0–3)",
+      "category": "Levies & Surcharges",
+      "keywords": ["medicare levy", "2%", "shade in", "mls", "medicare levy surcharge", "private hospital cover", "101000", "97000", "tier 1", "tier 2", "tier 3"],
+      "applicable_fys": ["2024-25", "2025-26"],
+      "plain_english_summary": "Australian residents pay a 2% Medicare Levy on taxable income (with a 10% shade-in reduction for low-income earners and higher thresholds for SAPTO seniors and families). Residents WITHOUT eligible private patient hospital cover whose MLS income (taxable income + reportable fringe benefits + reportable super contributions + total net investment loss) exceeds the threshold pay an additional 1.0%–1.5% Medicare Levy Surcharge.",
+      "eli5": "Personal deductible super contributions don't help you dodge MLS—the ATO adds reportable super contributions right back into your MLS income! Earning over $101,000 single in FY25-26 without hospital cover costs 1% to 1.5% extra tax.",
+      "formula_or_rule": "FY 2024-25 Single ML: $27,222–$34,027 (SAPTO $43,020–$53,775); Family $45,907–$57,383 (+$4,216/+$5,270 per child); Family SAPTO $59,886–$74,857. FY 2025-26 Single ML: $28,011–$35,013 (SAPTO $44,268–$55,335); Family $47,238–$59,047 (+$4,338/+$5,423 per child); Family SAPTO $61,623–$77,028. MLS Single FY24-25: <=$97k (0%), $97,001–$113k (1.0%), $113,001–$151k (1.25%), $151,001+ (1.5%). MLS Single FY25-26: <=$101k (0%), $101,001–$118k (1.0%), $118,001–$158k (1.25%), $158,001+ (1.5%). Family MLS = 2x single + $1,500 per dependent child after the 1st.",
+      "official_urls": [
+        "https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy",
+        "https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy-surcharge/medicare-levy-surcharge-income-thresholds-and-rates"
+      ]
+    },
+    {
+      "id": "au_lito_and_sapto",
+      "section": "ITAA 1997 s 159N (LITO) & ITAA 1936 s 160AAAA/AB (SAPTO)",
+      "title": "Low Income Tax Offset (LITO) & Seniors and Pensioners Tax Offset (SAPTO)",
+      "category": "Tax Offsets",
+      "keywords": ["lito", "sapto", "low income tax offset", "700", "37500", "66667", "2230", "seniors"],
+      "applicable_fys": ["2024-25", "2025-26"],
+      "plain_english_summary": "LITO gives resident individuals up to $700 non-refundable tax offset (effectively lifting the 0%-tax point to $22,575 under the 16% bracket). SAPTO gives eligible Age Pension-age taxpayers up to $2,230 (single), $1,602 each (couple), or $2,040 each (illness-separated) tapering at 12.5c/$1 above shade-out thresholds.",
+      "eli5": "Tax offsets directly cut your tax bill dollar-for-dollar (unlike deductions which only cut taxable income), though LITO and SAPTO are non-refundable.",
+      "formula_or_rule": "LITO: $700 up to $37,500; $700 - 5%*(TI-$37,500) from $37,501–$45,000 ($325 at $45k); $325 - 1.5%*(TI-$45,000) from $45,001–$66,667 ($0 above $66,667). SAPTO Single: $2,230 shade $34,919 cut $52,759; Couple each: $1,602 shade $30,994 cut $43,810; Illness-separated each: $2,040 shade $33,732 cut $50,052.",
+      "official_urls": [
+        "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-offsets/low-income-tax-offset",
+        "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/tax-offsets/seniors-and-pensioners-tax-offset"
+      ]
+    },
+    {
+      "id": "au_help_repayment",
+      "section": "Higher Education Support Act 2003 & Universities Accord Reform 2025",
+      "title": "HELP / HECS Compulsory Repayment — FY 2024-25 Whole-of-Income vs FY 2025-26 Marginal System",
+      "category": "Student Loans",
+      "keywords": ["help", "hecs", "student loan", "repayment income", "67000", "54435", "15c", "marginal"],
+      "applicable_fys": ["2024-25", "2025-26"],
+      "plain_english_summary": "A landmark structural reform took effect for FY 2025-26: FY 2024-25 used a whole-of-income cliff schedule (0% below $54,435, then 1.0%–10.0% applied to TOTAL Repayment Income across 18 brackets). From 1 July 2025 (FY 2025-26), HELP repayments moved to a marginal system starting at $67,000 (15c/$1 over $67k up to $125k, $8,700 + 17c/$1 over $125k up to $179,285, and 10% of total RI at $179,286+).",
+      "eli5": "In FY 2024-25 earning $1 extra could jump your whole HECS bill by hundreds of dollars. In FY 2025-26, the threshold jumped to $67,000 and you only pay 15c per extra dollar above $67k!",
+      "formula_or_rule": "Repayment Income (RI) = Taxable Income + Reportable Fringe Benefits + Total Net Investment Loss + Reportable Super Contributions + Exempt Foreign Employment Income. FY25-26: $0–$67,000 Nil; $67,001–$125,000 15c/$1 over $67k; $125,001–$179,285 $8,700 + 17c/$1 over $125k; $179,286+ 10% of total RI.",
+      "official_urls": ["https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-rates-and-repayment-thresholds"]
+    },
+    {
+      "id": "au_deductions_wfh_car_selfed_dgr",
+      "section": "ITAA 1997 s 8-1, Div 28, Div 30 & PCG 2023/1",
+      "title": "Work-Related Deductions (WFH 70c/hr, Car 88c/km, Self-Education, DGR Gifts)",
+      "category": "Deductions",
+      "keywords": ["wfh", "70c", "88c", "car", "cents per km", "logbook", "self-education", "250 repealed", "dgr", "donations"],
+      "applicable_fys": ["2024-25", "2025-26"],
+      "plain_english_summary": "Working From Home fixed rate is 70c/hour (requiring contemporaneous timesheets/logs and at least one bill per expense type, covering energy, internet, mobile, and stationery). Work-related car expenses allow 88c/km up to 5,000 business km (or actual-cost logbook). The old $250 self-education non-deductible floor is repealed. Gifts >= $2 to Deductible Gift Recipients (DGR) are 100% deductible.",
+      "eli5": "Keep a simple daily WFH hours log (70c/hr) and a calendar of work driving (88c/km up to 5,000 km = $4,400 max). Every $2+ charity donation to an ATO-endorsed DGR also lowers taxable income.",
+      "formula_or_rule": "WFH Fixed = Hours * $0.70 (no separate phone/internet claim). Car Cents/km = min(Work_km, 5000) * $0.88. Self-education: 100% deductible from dollar 1 if nexus to current employment. DGR: >= $2 with receipt.",
+      "official_urls": [
+        "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/working-from-home-expenses/fixed-rate-method",
+        "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/deductions-you-can-claim/cars-transport-and-travel/motor-vehicle-and-car-expenses"
+      ]
+    },
+    {
+      "id": "au_superannuation_caps_carryforward_div293",
+      "section": "ITAA 1997 Div 290, Div 291, Div 292 & Div 293",
+      "title": "Superannuation Caps ($30k/$120k), 5-Year Carry-Forward, Notice of Intent & Div 293",
+      "category": "Superannuation",
+      "keywords": ["super", "concessional", "30000", "120000", "carry forward", "500000", "div 293", "250000", "notice of intent", "bring forward"],
+      "applicable_fys": ["2024-25", "2025-26"],
+      "plain_english_summary": "Concessional contributions cap is $30,000/yr (employer SG + salary sacrifice + personal deductible super). Unused cap space from the prior 5 years can be carried forward if your Total Super Balance (TSB) on the prior 30 June was < $500,000! Non-concessional cap is $120,000 (or $360k 3-yr / $240k 2-yr bring-forward subject to TSB thresholds: $1.66M/$1.78M/$1.9M in FY24-25; $1.76M/$1.88M/$2.0M in FY25-26). Div 293 adds 15% extra tax on low-tax super contributions if Div 293 income exceeds $250,000.",
+      "eli5": "Personal deductible super contributions save you 32%–47% marginal tax while paying only 15% inside super—just remember to lodge a valid 'Notice of Intent' with your super fund BEFORE lodging your tax return!",
+      "formula_or_rule": "Personal Super Deduction requires valid s 290-170 Notice of Intent acknowledged by fund prior to lodgment. SG rate: 11.5% (FY24-25, max $65,070/qtr) and 12.0% (FY25-26, max $62,500/qtr). Div 293 = 15% of concessional contributions above the $250,000 income threshold.",
+      "official_urls": [
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions",
+        "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/tax-on-super-contributions/division-293-tax"
+      ]
+    },
+    {
+      "id": "au_cgt_discount_and_franking",
+      "section": "ITAA 1997 Div 102, Div 115 (CGT) & Div 207 (Franking Credits)",
+      "title": "50% CGT Discount (After Losses) & Refundable Franked Dividend Imputation",
+      "category": "Capital Gains & Dividends",
+      "keywords": ["cgt", "50% discount", "capital losses", "franking credits", "franked dividend", "3/7", "1/3", "refundable offset", "div 115", "div 207"],
+      "applicable_fys": ["2024-25", "2025-26"],
+      "plain_english_summary": "Australian resident individuals holding CGT assets (shares, ETFs, investment property, crypto) for >= 12 months receive a 50% CGT discount under Div 115 — critically applied AFTER subtracting current and prior-year capital losses! Australian franked dividends must be grossed up by the franking credit (3/7 of cash dividend at 30% company rate, or 1/3 at 25% BRE rate), included in assessable income, and then the franking credit is claimed as a fully REFUNDABLE tax offset under Div 207.",
+      "eli5": "Order matters for capital gains: always subtract capital losses FIRST, then cut the remaining 12+ month gain by 50%! For ASX franked dividends, you report Cash + Franking Credit as income, then get the entire Franking Credit refunded back off your tax bill.",
+      "formula_or_rule": "Net Capital Gain = 0.50 * max(0, Gross_LT_Gain - Capital_Losses) + max(0, Gross_ST_Gain - Remaining_Losses). Grossed-up Div = Cash_Div + Franking_Credit; Refundable Tax Offset = Franking_Credit (for residents).",
+      "official_urls": [
+        "https://www.ato.gov.au/individuals-and-families/investments-and-assets/capital-gains-tax/cgt-discount",
+        "https://www.ato.gov.au/individuals-and-families/investments-and-assets/investing-in-shares/owning-shares/receiving-dividends-and-other-distributions"
+      ]
+    },
+    {
+      "id": "au_business_sbito_iawo_bre_gst_div7a_psi",
+      "section": "ITAA 1997 Subdiv 328-F (SBITO), s 328-180 (IAWO), Part 2-42 (PSI) & ITAA 1936 Div 7A",
+      "title": "Australian Business Rules: SBITO, 25% Base Rate Entity, $20k IAWO, GST, Div 7A & PSI",
+      "category": "Business & Corporate",
+      "keywords": ["sbito", "1000", "16%", "base rate entity", "25%", "80%", "iawo", "20000", "gst", "75000", "div 7a", "8.37%", "8.77%", "psi", "benchmarks", "payg", "stp"],
+      "applicable_fys": ["2024-25", "2025-26"],
+      "plain_english_summary": "Sole traders with aggregated turnover < $5M get the Small Business Income Tax Offset (SBITO: 16% of basic tax on net small business income, capped at $1,000). Companies with aggregated turnover < $50M and <= 80% passive income (BREPI) qualify for the 25% Base Rate Entity corporate tax rate (else 30%). Small Business Entities (< $10M turnover) can immediately deduct eligible depreciating assets costing < $20,000 each under Instant Asset Write-Off. GST registration is mandatory at >= $75,000 turnover ($150,000 NFP; $0 for taxi/rideshare). Private company loans/payments to shareholders trigger Div 7A unfranked deemed dividends unless placed on a complying loan agreement at the ATO benchmark rate (8.77% FY24-25; 8.37% FY25-26). Sole trader contractors must pass the PSI Results Test or 80% rule to deduct business-like expenses.",
+      "eli5": "Running an Australian business? Watch four thresholds: $75k for GST registration, <$20k per asset for Instant Asset Write-Off, <$5M for the $1,000 Sole Trader SBITO offset, and 25% corporate tax for Base Rate Entities (never take company cash personally without a Div 7A loan agreement!).",
+      "formula_or_rule": "SBITO = min($1,000, 0.16 * Basic_Tax * (Net_SB_Income / Taxable_Income)). BRE Company = 25% if Turnover < $50M and BREPI <= 80%, else 30%. IAWO = 100% deduction if cost < $20,000 (excl. GST if registered). Div 7A rate: 8.77% (FY24-25), 8.37% (FY25-26). Amendment period: 2 years (individuals/SBEs) or 4 years (complex/large).",
+      "official_urls": [
+        "https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/income-and-deductions-for-business/concessions-offsets-and-rebates/small-business-income-tax-offset",
+        "https://www.ato.gov.au/tax-rates-and-codes/company-tax-rates",
+        "https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/depreciation-and-capital-expenses-and-allowances/simpler-depreciation-for-small-business/instant-asset-write-off",
+        "https://www.ato.gov.au/tax-rates-and-codes/division-7a-benchmark-interest-rate"
+      ]
+    },
+    {
+      "id": "au_nonresident_franking_credits",
+      "section": "ITAA 1997 s 207-75 & ITAA 1936 s 128B(3)(ga)",
+      "title": "Non-Resident (Foreign Resident) Franking Credits & Dividend Withholding Rules",
+      "category": "Capital Gains & Dividends",
+      "keywords": ["non-resident", "nonresident", "foreign resident", "franking credits", "refundable franking", "franked dividend", "withholding tax", "207-75", "128b"],
+      "applicable_fys": ["2024-25", "2025-26"],
+      "plain_english_summary": "Non-residents (foreign residents) for Australian tax purposes CANNOT claim refundable franking credits or Div 207 tax offsets on franked Australian dividends. Instead, the franked portion of dividends paid to a non-resident is exempt from Australian dividend withholding tax under ITAA 1936 s 128B(3)(ga) and is non-assessable, non-exempt income — only Australian residents (for the full/relevant year) receive the Div 207 refundable franking credit offset.",
+      "eli5": "No — non-residents cannot claim refundable franking credits in Australia. Under ITAA 1997 s 207-75 and ITAA 1936 s 128B(3)(ga), franked dividends paid to a foreign resident have 0% dividend withholding tax, and the attached franking credits cannot reduce Australian tax or be refunded in cash.",
+      "formula_or_rule": "Resident: Assessable = Cash_Div + Franking_Credit; Refundable_Offset = Franking_Credit (Div 207). Foreign/Non-Resident: Franking_Credit_Offset = A$0; franked dividend exempt from withholding tax u/s 128B(3)(ga).",
+      "official_urls": [
+        "https://www.ato.gov.au/individuals-and-families/investments-and-assets/investing-in-shares/owning-shares/receiving-dividends-and-other-distributions",
+        "https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/mytax-instructions/2025/income/australian-income/dividends"
+      ]
+    }
+  ],
+  "notices": [
+    {
+      "code": "ATO_NOA",
+      "section": "Income Tax Assessment Act 1936 s 166 / s 170",
+      "title": "ATO Notice of Assessment (NOA) & Pre-Fill Variance Adjustment",
+      "severity_default": "Low to Medium",
+      "response_deadline": "2 years (individuals/SBEs) or 4 years (other entities) for amendments; 21–28 days for debt/payment plans",
+      "why_you_got_it": "Issued after lodging your return showing taxable income, tax on taxable income, Medicare levy, MLS, HELP compulsory repayment, tax offsets, PAYG credits, and final Refund or Amount Payable. Variances occur when ATO pre-fill data (bank interest, dividends, MyGov STP) differs from lodged figures.",
+      "what_to_do": [
+        "Compare your NOA line items against your lodged return and ATO Pre-fill Report.",
+        "If bank interest or dividends were omitted, lodge an online Amendment via myGov -> ATO -> Tax -> Lodgments -> Income tax -> Amend.",
+        "If PAYG withholding or franking credits were missed, verify employer STP finalisation and request an amendment."
+      ],
+      "portal_path": "myGov -> Australian Taxation Office -> Tax -> Lodgments -> Income tax -> History / Amend",
+      "official_url": "https://www.ato.gov.au/individuals-and-families/your-tax-return/in-detail/notices-of-assessment"
+    },
+    {
+      "code": "ATO_BAS_REVIEW",
+      "section": "A New Tax System (Goods and Services Tax) Act 1999 & TAA 1953",
+      "title": "BAS / GST Audit & Small Business Benchmark Review",
+      "severity_default": "Medium-High",
+      "response_deadline": "28 days from ATO review letter",
+      "why_you_got_it": "ATO data-matching flagged a mismatch between BAS reported GST sales (G1) / GST credits (1B) and STP wages, EFTPOS/merchant bank settlements, or ATO Small Business Benchmarks for your ANZSIC industry code.",
+      "what_to_do": [
+        "Reconcile BAS G1 total sales and 1A/1B GST amounts against bank statements and accounting ledger.",
+        "Confirm private-use adjustments and exclude GST-free/input-taxed supplies properly.",
+        "Lodge a BAS revision via Online Services for Business (OSfB) if an error occurred before formal audit escalation."
+      ],
+      "portal_path": "Online Services for Business (OSfB) -> Lodgments -> Activity statements -> Revise",
+      "official_url": "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/lodging-your-bas-or-annual-gst-return"
+    },
+    {
+      "code": "ATO_DIV7A_SG_AUDIT",
+      "section": "ITAA 1936 Division 7A & Superannuation Guarantee (Administration) Act 1992",
+      "title": "Division 7A Shareholder Loan / Super Guarantee (SG) Default Review",
+      "severity_default": "High",
+      "response_deadline": "Strict SGC Statement deadline (28 days after quarter end) or lodgment day for Div 7A",
+      "why_you_got_it": "Company funds withdrawn by shareholders/associates without a complying written loan agreement & minimum yearly repayment (8.37% FY25-26), OR Single Touch Payroll (STP) vs SuperStream data shows unpaid/late Super Guarantee (12.0% FY25-26).",
+      "what_to_do": [
+        "For Div 7A: Execute a written complying loan agreement before the company's lodgment day or declare a franked dividend.",
+        "For late SG: Lodge an SGC Statement immediately—late SG is NOT tax deductible and attracts nominal 10% p.a. interest + $20/employee/quarter admin fee."
+      ],
+      "portal_path": "Online Services for Business -> Employees -> Super guarantee / Mail",
+      "official_url": "https://www.ato.gov.au/businesses-and-organisations/corporate-tax-measures-and-assurance/private-company-benefits-division-7a-dividends"
+    },
+    {
+      "code": "ATO_PAYG_DEBT",
+      "section": "TAA 1953 Schedule 1 Part 2-10 (PAYG Instalments)",
+      "title": "PAYG Instalment Entry / Variation & ATO Tax Debt Notice",
+      "severity_default": "Low to Medium",
+      "response_deadline": "Quarterly activity statement due date (28th of month after quarter end)",
+      "why_you_got_it": "You owed >= $1,000 on business/investment income in your last NOA, automatically entering you into quarterly PAYG instalments—or you have an overdue income tax/BAS balance accruing General Interest Charge (GIC).",
+      "what_to_do": [
+        "If current-year business/investment income dropped sharply, vary your PAYG instalment via myGov/OSfB (avoid >15% underestimate penalty).",
+        "Set up an ATO Payment Plan online via myGov or OSfB if unable to pay in full by the due date."
+      ],
+      "portal_path": "myGov -> ATO -> Tax -> Accounts -> Payment plans / PAYG instalments",
+      "official_url": "https://www.ato.gov.au/businesses-and-organisations/income-deductions-and-concessions/payg-instalments"
+    }
+  ],
+  "faqs": [
+    {
+      "question": "How did HELP / HECS repayments change in FY 2025-26 compared to FY 2024-25?",
+      "answer": "In FY 2024-25, earning $54,435+ triggered a whole-of-income percentage (1% to 10%) across your ENTIRE Repayment Income. Starting FY 2025-26, the minimum threshold jumped to $67,000 and repayments are marginal: 15c per dollar over $67,000 (up to $125,000), $8,700 + 17c per dollar over $125,000 (up to $179,285), and 10% of total Repayment Income at $179,286+.",
+      "related_sections": ["au_help_repayment"]
+    },
+    {
+      "question": "Does a personal deductible super contribution reduce my Medicare Levy Surcharge (MLS) or HELP repayment?",
+      "answer": "No! Personal deductible super contributions reduce your Taxable Income (saving income tax and 2% Medicare Levy), BUT they are added back as Reportable Super Contributions for both MLS income and HELP Repayment Income.",
+      "related_sections": ["au_medicare_levy_and_mls", "au_help_repayment", "au_superannuation_caps_carryforward_div293"]
+    },
+    {
+      "question": "When does an Australian Pty Ltd company qualify for the 25% Base Rate Entity tax rate?",
+      "answer": "Both conditions must be met: (1) aggregated annual turnover is under $50 million, AND (2) no more than 80% of assessable income is Base Rate Entity Passive Income (interest, dividends, royalties, rent, net capital gains). Otherwise, the 30% corporate rate applies.",
+      "related_sections": ["au_business_sbito_iawo_bre_gst_div7a_psi"]
+    }
+  ]
+}

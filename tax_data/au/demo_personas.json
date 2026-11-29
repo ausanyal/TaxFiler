@@ -1,0 +1,239 @@
+{
+  "country": "AU",
+  "schema_version": "1.0.0",
+  "default_financial_year": "2025-26",
+  "last_updated": "2026-11-28",
+  "personas": [
+    {
+      "id": "au_individual_maya",
+      "slug": "maya-chen-au",
+      "name": "Maya Chen",
+      "badge": "Resident Salaried + ASX Shares + HELP • Individual",
+      "tagline": "A$115k salary + A$5k grossed-up franked dividends + A$8k LTCG (50% disc) - A$6,836 deductions -> A$36,582.13 total tax (incl. FY25-26 marginal HELP & MLS Tier 2)!",
+      "story": "Maya (29, Melbourne) works in product analytics earning A$115,000 (A$28,000 PAYG withheld), holds ASX shares paying A$3,500 cash franked dividends (A$1,500 franking credit), booked A$8,000 long-term capital gain held >= 12 months, and claimed WFH (400 hrs @ 70c), work car (1,200 km @ 88c), DGR (A$500), and Personal Super (A$5,000). With no private hospital cover, her MLS/HELP income is A$122,164 (TI A$117,164 + A$5,000 reportable super).",
+      "country": "AU",
+      "financial_year": "2025-26",
+      "assessment_year": "2025-26",
+      "entity_type": "individual",
+      "recommended_form": "Individual Tax Return (myTax)",
+      "mode": "filing",
+      "life_situations": ["salary", "franked_dividends", "capital_gains", "help_loan", "wfh_deductions", "superannuation"],
+      "tax_input": {
+        "country": "AU",
+        "financial_year": "2025-26",
+        "entity_type": "individual",
+        "taxpayer_profile": {
+          "name": "Maya Chen",
+          "residency_status": "resident",
+          "age": 29,
+          "has_private_hospital_cover": false,
+          "has_help_debt": true,
+          "family_status": "single",
+          "dependent_children": 0
+        },
+        "income": {
+          "salary_wages": 115000,
+          "franked_dividend_cash": 3500,
+          "franking_credits": 1500,
+          "gross_long_term_capital_gains": 8000,
+          "capital_losses": 0,
+          "bank_interest": 0
+        },
+        "deductions": {
+          "wfh_hours": 400,
+          "wfh_deduction": 280,
+          "car_km": 1200,
+          "car_deduction": 1056,
+          "dgr_donations": 500,
+          "personal_super_deductible": 5000,
+          "total_deductions": 6836
+        },
+        "taxes_paid": {
+          "payg_withheld": 28000,
+          "payg_instalments": 0
+        }
+      },
+      "audit_input": {
+        "country": "AU",
+        "financial_year": "2025-26",
+        "lodged_return": {
+          "reported_salary": 115000,
+          "reported_franked_dividend_cash": 3500,
+          "reported_franking_credits": 0,
+          "reported_capital_gains_net": 8000,
+          "claimed_deductions": 1336,
+          "taxable_income_lodged": 125164,
+          "payg_withheld_claimed": 28000,
+          "has_private_hospital_cover": false
+        },
+        "ato_prefill_and_records": {
+          "stp_salary": 115000,
+          "franked_dividend_cash": 3500,
+          "franking_credits": 1500,
+          "gross_ltcg_held_12m": 8000,
+          "eligible_wfh_hours": 400,
+          "eligible_car_km": 1200,
+          "eligible_dgr_donations": 500,
+          "eligible_personal_super": 5000,
+          "payg_withheld": 28000,
+          "has_help_debt": true
+        }
+      },
+      "expected_highlights": {
+        "taxable_income_aud": 117164,
+        "mls_and_repayment_income_aud": 122164,
+        "basic_income_tax_aud": 25937.20,
+        "medicare_levy_aud": 2343.28,
+        "medicare_levy_surcharge_aud": 1527.05,
+        "help_compulsory_repayment_aud": 8274.60,
+        "franking_credit_offset_aud": 1500.00,
+        "total_tax_payable_aud": 36582.13,
+        "payg_withheld_aud": 28000.00,
+        "net_tax_payable_aud": 8582.13,
+        "key_takeaways": [
+          "50% CGT discount (ITAA 1997 Div 115) halves the A$8,000 gain to A$4,000; franked dividends gross up to A$5,000 with a full A$1,500 refundable franking offset.",
+          "Under FY 2025-26 marginal HELP rules, Repayment Income of A$122,164 pays 15c/$1 above A$67,000 = A$8,274.60 (not whole-of-income).",
+          "Because A$5,000 personal super is added back to MLS income (A$122,164 -> Tier 2: 1.25%), lack of hospital cover adds A$1,527.05 MLS — private hospital cover could cost less than the surcharge!"
+        ]
+      },
+      "sample_documents": [
+        {
+          "id": "maya_prefill",
+          "filename": "maya_ato_prefill_fy2025_26.json",
+          "path": "tax_data/au/sample_documents/maya_ato_prefill_fy2025_26.json",
+          "doc_type": "ato_prefill",
+          "title": "ATO Pre-Fill Report JSON — Maya Chen (FY 2025-26)",
+          "description": "Contains STP Income Statement (A$115k salary, A$28k PAYG), ASX franked dividends (A$3,500 cash + A$1,500 franking credit), HELP balance, and hospital cover status."
+        },
+        {
+          "id": "maya_payg",
+          "filename": "maya_payg_summary_fy2025_26.txt",
+          "path": "tax_data/au/sample_documents/maya_payg_summary_fy2025_26.txt",
+          "doc_type": "payg_summary",
+          "title": "STP Tax-Ready Income Statement — Maya Chen (FY 2025-26)",
+          "description": "Employer STP statement showing A$115,000 gross salary, A$13,800 SG (12%), and A$28,000 PAYG withheld."
+        },
+        {
+          "id": "maya_noa",
+          "filename": "maya_noa_fy2025_26.txt",
+          "path": "tax_data/au/sample_documents/maya_noa_fy2025_26.txt",
+          "doc_type": "ato_noa",
+          "title": "ATO Notice of Assessment — Maya Chen (FY 2025-26)",
+          "description": "Official ATO NOA breakdown confirming A$36,582.13 total tax and A$8,582.13 net amount payable."
+        }
+      ]
+    },
+    {
+      "id": "au_sole_trader_liam",
+      "slug": "liam-oconnor-au",
+      "name": "Liam O'Connor",
+      "badge": "Sole Trader Consultant • SBITO + IAWO • Individual + Business",
+      "tagline": "A$240k ABN revenue - A$56k expenses - A$12k Instant Asset Write-Off = A$172k TI -> A$1,000 SBITO & A$47,418 total tax!",
+      "story": "Liam (37, Sydney) operates an IT architecture consultancy as a GST-registered Sole Trader with A$240,000 turnover (excl. GST), A$56,000 operating expenses, and a A$12,000 workstation/server purchase (< A$20,000 IAWO threshold). He holds private hospital cover (A$0 MLS) and paid A$40,000 in quarterly BAS PAYG instalments.",
+      "country": "AU",
+      "financial_year": "2025-26",
+      "assessment_year": "2025-26",
+      "entity_type": "sole_trader",
+      "recommended_form": "Individual Tax Return + Business & Professional Items Schedule",
+      "mode": "filing",
+      "life_situations": ["sole_trader", "instant_asset_write_off", "sbito", "gst_bas", "payg_instalments"],
+      "tax_input": {
+        "country": "AU",
+        "financial_year": "2025-26",
+        "entity_type": "sole_trader",
+        "taxpayer_profile": {
+          "name": "Liam O'Connor",
+          "residency_status": "resident",
+          "age": 37,
+          "has_private_hospital_cover": true,
+          "has_help_debt": false,
+          "family_status": "single"
+        },
+        "business": {
+          "abn_turnover": 240000,
+          "operating_expenses": 56000,
+          "instant_asset_write_off": 12000,
+          "psi_results_test_passed": true,
+          "gst_registered": true
+        },
+        "taxes_paid": {
+          "payg_withheld": 0,
+          "payg_instalments": 40000
+        }
+      },
+      "expected_highlights": {
+        "taxable_income_aud": 172000,
+        "basic_income_tax_aud": 44978.00,
+        "sbito_offset_aud": 1000.00,
+        "medicare_levy_aud": 3440.00,
+        "medicare_levy_surcharge_aud": 0.00,
+        "total_tax_payable_aud": 47418.00,
+        "payg_instalments_aud": 40000.00,
+        "net_tax_payable_aud": 7418.00,
+        "key_takeaways": [
+          "A$12,000 server/workstation (< A$20,000 threshold for SBE < A$10M turnover) is 100% written off immediately under Instant Asset Write-Off.",
+          "Small Business Income Tax Offset (SBITO) reduces basic tax by 16% up to the A$1,000 statutory cap (turnover A$240k < A$5M).",
+          "Private hospital cover saves A$2,580 in Tier 3 (1.5%) Medicare Levy Surcharge on A$172,000 income."
+        ]
+      },
+      "sample_documents": [
+        {
+          "id": "liam_bas_csv",
+          "filename": "liam_bas_business_fy2025_26.csv",
+          "path": "tax_data/au/sample_documents/liam_bas_business_fy2025_26.csv",
+          "doc_type": "bas_summary",
+          "title": "Quarterly BAS Summary CSV — Liam O'Connor (FY 2025-26)",
+          "description": "Q1–Q4 BAS ledger showing A$240,000 net sales (Net sales A$240,000 excl. GST; G1 total sales A$264,000 incl. GST), GST collected/credits, and A$40,000 PAYG instalments."
+        }
+      ]
+    },
+    {
+      "id": "au_company_acme",
+      "slug": "acme-aus-pty-ltd",
+      "name": "Acme Aus Pty Ltd",
+      "badge": "Pty Ltd Company • 25% Base Rate Entity • Company Tax Return",
+      "tagline": "A$1.20M trading + A$24k interest (1.96% BREPI <= 80%, turnover < A$50M) -> A$320k taxable income @ 25% = A$80,000!",
+      "story": "Acme Aus Pty Ltd is an Australian manufacturing & SaaS private company with A$1,200,000 trading revenue, A$24,000 bank interest (Base Rate Entity Passive Income = 1.96% <= 80% threshold), and A$904,000 deductible expenses (incl. 12% Super Guarantee on staff wages), yielding A$320,000 taxable income at the 25% Base Rate Entity corporate rate.",
+      "country": "AU",
+      "financial_year": "2025-26",
+      "assessment_year": "2025-26",
+      "entity_type": "company",
+      "recommended_form": "Company Tax Return (NAT 0656)",
+      "mode": "filing",
+      "life_situations": ["company_bre", "super_guarantee", "div7a_compliance", "gst_bas"],
+      "tax_input": {
+        "country": "AU",
+        "financial_year": "2025-26",
+        "entity_type": "company",
+        "taxpayer_profile": {
+          "name": "Acme Aus Pty Ltd",
+          "abn": "51824753556",
+          "aggregated_turnover": 1200000
+        },
+        "company_income": {
+          "trading_revenue": 1200000,
+          "passive_interest_income": 24000,
+          "total_assessable_income": 1224000,
+          "deductible_expenses": 904000
+        },
+        "taxes_paid": {
+          "payg_instalments": 65000
+        }
+      },
+      "expected_highlights": {
+        "taxable_income_aud": 320000,
+        "brepi_pct": 1.96,
+        "corporate_tax_rate_pct": 25.0,
+        "total_tax_payable_aud": 80000.00,
+        "payg_instalments_aud": 65000.00,
+        "net_tax_payable_aud": 15000.00,
+        "key_takeaways": [
+          "Qualifies as a Base Rate Entity (aggregated turnover A$1.20M < A$50M and BREPI 1.96% <= 80%), locking in the 25% rate instead of 30% (saving A$16,000).",
+          "Franking account receives A$80,000 franking credits upon tax payment (max franking rate 25% -> 1/3 gross-up for future dividends).",
+          "Keep any director drawings documented as salary/dividends or complying Div 7A loans (8.37% benchmark rate in FY 2025-26)."
+        ]
+      },
+      "sample_documents": []
+    }
+  ]
+}

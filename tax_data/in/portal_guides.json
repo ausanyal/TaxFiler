@@ -465,6 +465,191 @@
         "JSON"
       ],
       "password_hint": "Not applicable during upload. Keep your Aadhaar-linked phone nearby for a 6-digit OTP."
+    },
+    {
+      "id": "itr_3_business_filing",
+      "category": "business",
+      "title": "Prepare & File ITR-3 for Regular Business Books, F&O Trading & 44AD+CG",
+      "short_title": "ITR-3 Business & F&O",
+      "document_type": "itr_3",
+      "difficulty": "Intermediate",
+      "estimated_minutes": 5,
+      "what_it_is": "ITR-3 is for Individuals and HUFs with regular Profit & Loss / Balance Sheet business accounts, F&O / intraday trading, partner remuneration/interest, or presumptive 44AD/44ADA earners who also have STCG/LTCG > ₹1.25L, Crypto, Foreign Assets, or Total Income > ₹50L.",
+      "why_needed": "Reports Schedule BP, Schedule AL (if TI > ₹50L), and Form 10-IEA (mandatory if opting out of New Regime for business taxpayers).",
+      "file_formats": ["JSON", "CSV"],
+      "password_hint": "File Form 10-IEA on eportal.incometax.gov.in BEFORE due date u/s 139(1) if choosing Old Regime with business income!",
+      "portal_navigation_path": "eportal.incometax.gov.in -> e-File -> Income Tax Forms -> Form 10-IEA (if Old Regime) -> File ITR-3",
+      "direct_url": "https://eportal.incometax.gov.in",
+      "steps": [
+        {
+          "step_number": 1,
+          "step": 1,
+          "action": "File Form 10-IEA Before Due Date If Choosing Old Regime",
+          "ui_location": "e-File -> Income Tax Forms -> File Income Tax Forms -> Form 10-IEA",
+          "portal_path": "e-File -> Income Tax Forms -> File Income Tax Forms -> Form 10-IEA",
+          "detail": "Business/professional taxpayers (ITR-3/ITR-4) can switch from New Regime to Old Regime only ONCE in a lifetime via Form 10-IEA filed on/before the 139(1) due date.",
+          "pro_tip": "Note the Form 10-IEA Acknowledgement Number and Date — ITR-3/ITR-4 JSON requires it in Part A FilingStatus!",
+          "tip": "Note the Form 10-IEA Acknowledgement Number and Date — ITR-3/ITR-4 JSON requires it in Part A FilingStatus!"
+        },
+        {
+          "step_number": 2,
+          "step": 2,
+          "action": "Reconcile AIS Turnover, 194C/194J TDS & GST GSTR-3B Before Uploading ITR-3",
+          "ui_location": "e-File -> Income Tax Returns -> File Income Tax Return -> ITR-3",
+          "portal_path": "e-File -> Income Tax Returns -> File Income Tax Return -> ITR-3",
+          "detail": "Ensure Schedule BP gross turnover reconciles with GST GSTR-3B annual turnover and AIS 194C/194J receipts.",
+          "pro_tip": "Remember: F&O turnover is sum of absolute profits + losses (not notional contract value) for 44AB tax audit calculation.",
+          "tip": "Remember: F&O turnover is sum of absolute profits + losses (not notional contract value) for 44AB tax audit calculation."
+        }
+      ]
+    },
+    {
+      "id": "form_3cd_tax_audit",
+      "category": "business",
+      "title": "Form 3CD / 3CA / 3CB Tax Audit Acceptance Workflow (Sec 44AB)",
+      "short_title": "Form 3CD Tax Audit",
+      "document_type": "form_3cd",
+      "difficulty": "Intermediate",
+      "estimated_minutes": 4,
+      "what_it_is": "When business turnover exceeds ₹1 Cr (₹10 Cr if cash receipts & payments <= 5%) or profession receipts exceed ₹50L (or declaring lower profit than 44AD/44ADA), a Chartered Accountant uploads Form 3CA/3CB + Form 3CD on eportal.incometax.gov.in by September 30.",
+      "why_needed": "Your ITR-3/ITR-5/ITR-6 cannot be processed validly unless the CA's uploaded Form 3CD is formally ACCEPTED in your Worklist.",
+      "file_formats": ["JSON", "PDF"],
+      "password_hint": "CA signs with DSC; taxpayer accepts via Aadhaar OTP / EVC / DSC under Pending Actions -> Worklist.",
+      "portal_navigation_path": "eportal.incometax.gov.in -> Authorised Partners -> My Chartered Accountant -> Pending Actions -> Worklist -> Accept Form 3CD",
+      "direct_url": "https://eportal.incometax.gov.in",
+      "steps": [
+        {
+          "step_number": 1,
+          "step": 1,
+          "action": "Add Your CA Under 'My Chartered Accountant' & Review Clause 22/21/34",
+          "ui_location": "Authorised Partners -> My Chartered Accountant -> Add CA (Membership No.)",
+          "portal_path": "Authorised Partners -> My Chartered Accountant -> Add CA (Membership No.)",
+          "detail": "Verify Clause 22 (Sec 43B(h) Micro & Small enterprise overdue payables), Clause 21(b) (40(a)(ia) TDS disallowances), and Clause 34 (TDS compliance) before your CA uploads.",
+          "pro_tip": "Missing the Sep 30 Form 3CD deadline triggers a penalty u/s 271B of 0.5% of turnover up to ₹1,50,000!",
+          "tip": "Missing the Sep 30 Form 3CD deadline triggers a penalty u/s 271B of 0.5% of turnover up to ₹1,50,000!"
+        },
+        {
+          "step_number": 2,
+          "step": 2,
+          "action": "Approve Form 3CD in Pending Actions -> Worklist",
+          "ui_location": "Pending Actions -> Worklist -> For Your Action -> Accept Audit Report",
+          "portal_path": "Pending Actions -> Worklist -> For Your Action -> Accept Audit Report",
+          "detail": "Log in after your CA submits Form 3CD and click 'Accept' with EVC/Aadhaar OTP/DSC before filing ITR-3/ITR-5/ITR-6 (due Oct 31).",
+          "pro_tip": "Filing ITR-3/5/6 without accepting Form 3CD in Worklist can trigger a Sec 139(9) defective return notice!",
+          "tip": "Filing ITR-3/5/6 without accepting Form 3CD in Worklist can trigger a Sec 139(9) defective return notice!"
+        }
+      ]
+    },
+    {
+      "id": "form_10ic_115baa",
+      "category": "business",
+      "title": "File Form 10-IC (Sec 115BAA 22% Company Rate) & ITR-6",
+      "short_title": "Form 10-IC & ITR-6",
+      "document_type": "form_10ic",
+      "difficulty": "Intermediate",
+      "estimated_minutes": 4,
+      "what_it_is": "Form 10-IC is the mandatory one-time statutory declaration enabling a domestic company to lock in the 22% base tax rate (25.168% effective) and 100% MAT exemption under Section 115BAA.",
+      "why_needed": "Without an accepted Form 10-IC prior to filing ITR-6, CPC processes the company at the higher 25%/30% normal rate + 15% MAT.",
+      "file_formats": ["JSON", "PDF"],
+      "password_hint": "Company ITR-6 and Form 10-IC MUST be verified using Managing Director/Director's Class-3 DSC (Digital Signature Certificate).",
+      "portal_navigation_path": "eportal.incometax.gov.in (Company PAN Login) -> e-File -> Income Tax Forms -> Form 10-IC -> DSC Sign",
+      "direct_url": "https://eportal.incometax.gov.in",
+      "steps": [
+        {
+          "step_number": 1,
+          "step": 1,
+          "action": "Submit Form 10-IC with Director DSC on or before Due Date u/s 139(1)",
+          "ui_location": "Company Login -> e-File -> Income Tax Forms -> Form 10-IC",
+          "portal_path": "Company Login -> e-File -> Income Tax Forms -> Form 10-IC",
+          "detail": "Verify company details, confirm withdrawal of specified deductions (additional depreciation, 10AA, etc.), and e-Verify with Director DSC.",
+          "pro_tip": "Save the Form 10-IC Acknowledgement Number & Filing Date — enter both in ITR-6 Part A-GEN Filing Status!",
+          "tip": "Save the Form 10-IC Acknowledgement Number & Filing Date — enter both in ITR-6 Part A-GEN Filing Status!"
+        },
+        {
+          "step_number": 2,
+          "step": 2,
+          "action": "Upload ITR-6 JSON & e-Verify via Director DSC",
+          "ui_location": "e-File -> Income Tax Returns -> File Income Tax Return -> ITR-6 -> DSC",
+          "portal_path": "e-File -> Income Tax Returns -> File Income Tax Return -> ITR-6 -> DSC",
+          "detail": "Companies cannot e-Verify using Aadhaar OTP — ensure the Director's DSC token is registered under Profile -> Register DSC.",
+          "pro_tip": "Reconcile Schedule MAT (should be zero under 115BAA) and Schedule TDS/TCS with Form 26AS before uploading.",
+          "tip": "Reconcile Schedule MAT (should be zero under 115BAA) and Schedule TDS/TCS with Form 26AS before uploading."
+        }
+      ]
+    },
+    {
+      "id": "gst_portal_compliance",
+      "category": "business",
+      "title": "GST Portal (gst.gov.in): GSTR-1, GSTR-3B & 0% Export LUT",
+      "short_title": "GST Portal & LUT",
+      "document_type": "gst_return",
+      "difficulty": "Intermediate",
+      "estimated_minutes": 4,
+      "what_it_is": "CBIC's official Goods & Services Tax portal for monthly/quarterly GSTR-1 (outward supplies), GSTR-3B (tax payment & ITC setoff), and annual Letter of Undertaking (LUT Form RFD-11) for zero-rated service/goods exports.",
+      "why_needed": "Your Income Tax turnover in ITR-3/4/5/6 is automatically cross-checked against GSTR-1/3B turnover in AIS.",
+      "file_formats": ["JSON", "CSV", "PDF"],
+      "password_hint": "Filed using OTP (EVC) for sole proprietors or DSC for Companies/LLPs.",
+      "portal_navigation_path": "https://www.gst.gov.in -> Services -> Returns -> Returns Dashboard (or User Services -> Furnish LUT)",
+      "direct_url": "https://www.gst.gov.in",
+      "steps": [
+        {
+          "step_number": 1,
+          "step": 1,
+          "action": "Furnish Annual LUT (Form RFD-11) Before Exporting Services/Goods",
+          "ui_location": "gst.gov.in -> Services -> User Services -> Furnish Letter of Undertaking (LUT)",
+          "portal_path": "gst.gov.in -> Services -> User Services -> Furnish Letter of Undertaking (LUT)",
+          "detail": "Select the Financial Year (renew before April 1 every year!), enter two witnesses, and submit via EVC/DSC to export software/design/consulting at 0% IGST.",
+          "pro_tip": "Include 'Supply meant for export under LUT without payment of IGST' on every foreign client invoice!",
+          "tip": "Include 'Supply meant for export under LUT without payment of IGST' on every foreign client invoice!"
+        },
+        {
+          "step_number": 2,
+          "step": 2,
+          "action": "File GSTR-1 (11th) & GSTR-3B (20th / QRMP 22nd-24th) & Match GSTR-2B ITC",
+          "ui_location": "Services -> Returns -> Returns Dashboard -> GSTR-1 / GSTR-2B / GSTR-3B",
+          "portal_path": "Services -> Returns -> Returns Dashboard -> GSTR-1 / GSTR-2B / GSTR-3B",
+          "detail": "Claim Input Tax Credit (ITC) strictly matching auto-drafted GSTR-2B and reconcile annual turnover with your Income Tax P&L.",
+          "pro_tip": "Never claim blocked credits u/s 17(5) (motor cars, food/beverages, personal expenses) in GSTR-3B.",
+          "tip": "Never claim blocked credits u/s 17(5) (motor cars, food/beverages, personal expenses) in GSTR-3B."
+        }
+      ]
+    },
+    {
+      "id": "advance_tax_challan_280",
+      "category": "payment",
+      "title": "Pay Advance Tax & Self-Assessment Tax via e-Pay Tax (Challan 280)",
+      "short_title": "Advance Tax (Challan 280)",
+      "document_type": "challan_280",
+      "difficulty": "Beginner",
+      "estimated_minutes": 3,
+      "what_it_is": "Official e-Pay Tax gateway on eportal.incometax.gov.in replacing legacy OLTAS Challan 280 for paying Advance Tax (Minor Head 100) and Self-Assessment Tax (Minor Head 300) via UPI, Net Banking, or NEFT/RTGS.",
+      "why_needed": "Paying quarterly Advance Tax (Jun 15, Sep 15, Dec 15, Mar 15 — or 100% by Mar 15 for 44AD/44ADA) prevents 1%/month interest u/s 234B & 234C.",
+      "file_formats": ["PDF"],
+      "password_hint": "No password on downloaded Challan 280 receipt (CRN/BSR Code + Serial Number).",
+      "portal_navigation_path": "eportal.incometax.gov.in -> e-File -> e-Pay Tax -> New Payment -> Income Tax (Proceed)",
+      "direct_url": "https://eportal.incometax.gov.in",
+      "steps": [
+        {
+          "step_number": 1,
+          "step": 1,
+          "action": "Open e-Pay Tax -> New Payment -> Income Tax (Code 0021 / 0020)",
+          "ui_location": "eportal.incometax.gov.in -> e-File -> e-Pay Tax -> + New Payment -> Income Tax",
+          "portal_path": "eportal.incometax.gov.in -> e-File -> e-Pay Tax -> + New Payment -> Income Tax",
+          "detail": "Pick Assessment Year (e.g., 2027-28 for FY 2026-27 Advance Tax), select Major Head 0021 (Individuals/Firms) or 0020 (Companies), and Minor Head 100 (Advance Tax) or 300 (Self-Assessment Tax).",
+          "pro_tip": "Presumptive 44AD/44ADA taxpayers pay 100% Advance Tax in ONE instalment by March 15 — zero June/Sep/Dec penalty!",
+          "tip": "Presumptive 44AD/44ADA taxpayers pay 100% Advance Tax in ONE instalment by March 15 — zero June/Sep/Dec penalty!"
+        },
+        {
+          "step_number": 2,
+          "step": 2,
+          "action": "Pay via UPI / NetBanking & Save BSR Code + Challan Serial Number",
+          "ui_location": "Payment Gateway -> Download Challan Receipt (Form 280)",
+          "portal_path": "Payment Gateway -> Download Challan Receipt (Form 280)",
+          "detail": "Download the PDF challan immediately; enter the 7-digit BSR Code, Date of Deposit, and 5-digit Challan Serial Number in Schedule IT of your ITR.",
+          "pro_tip": "Payments usually auto-populate in Form 26AS & AIS within 3–5 working days.",
+          "tip": "Payments usually auto-populate in Form 26AS & AIS within 3–5 working days."
+        }
+      ]
     }
   ],
   "e_verification_methods": [

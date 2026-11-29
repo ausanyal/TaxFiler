@@ -111,6 +111,10 @@ except ImportError:
                 if k not in known_fields:
                     setattr(self, k, v)
 
+            post_init = getattr(self, "model_post_init", None)
+            if callable(post_init):
+                post_init(None)
+
         @classmethod
         def _coerce_type(cls, annotation: Any, val: Any) -> Any:
             if val is None or annotation is None:

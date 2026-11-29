@@ -1,0 +1,19 @@
+FORM W-2  WAGE AND TAX STATEMENT  2025  (OMB No. 1545-0008)
+================================================================================
+Employer's Name & Address : LONE STAR CLOUD CORP, AUSTIN TX 78701
+Employer Identification No: 74-3918204
+Employee's Name           : ALEX RIVERA
+Employee SSN (Masked)     : XXX-XX-4912
+--------------------------------------------------------------------------------
+Box 1  Wages, tips, other compensation     : $116,500.00
+Box 2  Federal income tax withheld         :  $24,000.00
+Box 3  Social security wages               : $140,000.00
+Box 4  Social security tax withheld        :   $8,680.00
+Box 5  Medicare wages and tips             : $140,000.00
+Box 6  Medicare tax withheld               :   $2,030.00
+Box 12a Code D (401(k) Elective Deferrals) :  $23,500.00
+Box 13 Retirement plan                     : [X] Checked
+================================================================================
+Note: Box 1 ($116,500.00) reflects $140,000.00 gross pay minus $23,500.00 pre-tax 401(k)
+elective deferrals (Box 12a Code D), while Social Security (Box 3) and Medicare (Box 5)
+wages remain $140,000.00 (leaving $36,100.00 OASDI room below the $176,100 cap).

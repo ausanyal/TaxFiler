@@ -6,6 +6,12 @@ const inrFormatter = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 0,
 });
 
+const audFormatter = new Intl.NumberFormat('en-AU', {
+  style: 'currency',
+  currency: 'AUD',
+  maximumFractionDigits: 0,
+});
+
 const usdFormatter = new Intl.NumberFormat('en-US', {
   style: 'currency',
   currency: 'USD',
@@ -16,24 +22,41 @@ const inNumberFormatter = new Intl.NumberFormat('en-IN', {
   maximumFractionDigits: 0,
 });
 
+const auNumberFormatter = new Intl.NumberFormat('en-AU', {
+  maximumFractionDigits: 0,
+});
+
 const usNumberFormatter = new Intl.NumberFormat('en-US', {
   maximumFractionDigits: 0,
 });
 
 export function formatMoney(amount: number | undefined | null, country: CountryCode = 'IN'): string {
   const safe = Number.isFinite(Number(amount)) ? Math.round(Number(amount)) : 0;
-  return country === 'US' ? usdFormatter.format(safe) : inrFormatter.format(safe);
+  if (country === 'AU') {
+    const absFormatted = audFormatter.format(Math.abs(safe));
+    const withPrefix = absFormatted.startsWith('A$') ? absFormatted : `A${absFormatted}`;
+    return safe < 0 ? `-${withPrefix}` : withPrefix;
+  }
+  if (country === 'US') return usdFormatter.format(safe);
+  return inrFormatter.format(safe);
 }
 
 export function formatNumber(amount: number | undefined | null, country: CountryCode = 'IN'): string {
   const safe = Number.isFinite(Number(amount)) ? Math.round(Number(amount)) : 0;
-  return country === 'US' ? usNumberFormatter.format(safe) : inNumberFormatter.format(safe);
+  if (country === 'AU') return auNumberFormatter.format(safe);
+  if (country === 'US') return usNumberFormatter.format(safe);
+  return inNumberFormatter.format(safe);
 }
 
 export function formatCompact(amount: number | undefined | null, country: CountryCode = 'IN'): string {
   const safe = Number.isFinite(Number(amount)) ? Number(amount) : 0;
   const abs = Math.abs(safe);
   const sign = safe < 0 ? '-' : '';
+  if (country === 'AU') {
+    if (abs >= 1_000_000) return `${sign}A$${(abs / 1_000_000).toFixed(2)}M`;
+    if (abs >= 1_000) return `${sign}A$${(abs / 1_000).toFixed(1)}K`;
+    return `${sign}A$${Math.round(abs)}`;
+  }
   if (country === 'US') {
     if (abs >= 1_000_000) return `${sign}$${(abs / 1_000_000).toFixed(2)}M`;
     if (abs >= 1_000) return `${sign}$${(abs / 1_000).toFixed(1)}K`;
@@ -45,7 +68,9 @@ export function formatCompact(amount: number | undefined | null, country: Countr
 }
 
 export function currencySymbol(country: CountryCode = 'IN'): string {
-  return country === 'US' ? '$' : '₹';
+  if (country === 'AU') return 'A$';
+  if (country === 'US') return '$';
+  return '₹';
 }
 
 export function clampNonNegative(val: number): number {

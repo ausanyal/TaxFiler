@@ -1,0 +1,8 @@
+line_item,form_1120s_line,amount_usd,tax_treatment,notes
+Gross Receipts / Sales,Line 1a,450000,Taxable Revenue,S-Corp consulting & advisory revenue
+Operating Expenses (Rent/Software/Contractors),Lines 8-19,-110000,100% Deductible,Ordinary & necessary IRC s. 162 expenses
+Equipment (Placed in Service Mar 2025),Line 14 / Form 4562,-20000,100% Bonus Depreciation,Post-Jan 19 2025 OBBBA 100% Bonus Depreciation
+"Client Business Meals ($4,000 gross x 50%)",Line 19 / Schedule M-1,-2000,50% Deductible (IRC s. 274),"50% disallowed ($2,000 M-1 add-back)"
+Officer W-2 Compensation,Line 7,-100000,Deductible to S-Corp / W-2 to Owner,Reasonable compensation subject to 15.3% FICA
+Employer FICA Payroll Taxes (7.65% x $100k),Line 12,-7650,100% Deductible,6.2% OASDI + 1.45% Medicare employer share
+Ordinary Business Income (Schedule K-1 Box 1),Line 21 / K-1 Box 1,210350,Pass-Through to MFJ Form 1040,"SE-tax exempt & eligible for 20% QBI s. 199A ($42,070)"

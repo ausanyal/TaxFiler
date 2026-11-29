@@ -1,0 +1,49 @@
+{
+  "formType": "AIS",
+  "financialYear": "2025-26",
+  "assessmentYear": "2026-27",
+  "assesseeDetails": {
+    "pan": "ADMPD8421N",
+    "name": "VIKRAM DESAI",
+    "dob": "18-03-1985",
+    "residentialStatus": "ROR"
+  },
+  "partB": {
+    "tdsTcsInformation": [
+      {
+        "infoCode": "TDS-194J",
+        "description": "Fees for Technical / Engineering Services (Section 194J)",
+        "sourceName": "BHARAT INDUSTRIAL AUTOMATION LTD",
+        "sourceTAN": "PNEB04192C",
+        "amountPaidOrCredited": 1000000,
+        "taxDeducted": 100000,
+        "taxDeposited": 100000
+      },
+      {
+        "infoCode": "TDS-194O",
+        "description": "Payment by E-Commerce Operator for Digital Business Sales (Section 194O)",
+        "sourceName": "MOGLIXX COMMERCE INDIA PVT LTD",
+        "sourceTAN": "DELM88201F",
+        "amountPaidOrCredited": 12000000,
+        "taxDeducted": 0,
+        "taxDeposited": 0
+      }
+    ],
+    "sftInformation": [
+      {
+        "infoCode": "SFT-GST-TURNOVER",
+        "description": "Aggregate Outward Taxable Supplies per GSTR-3B (Presumptive 44AD Digital + Cash)",
+        "sourceName": "GSTN / CBIC",
+        "reportedAmount": 14000000,
+        "derivedAmount": 14000000
+      }
+    ]
+  },
+  "tisSummary": {
+    "businessOrProfessionReceiptsReported": 15000000,
+    "sec44ADDigitalTurnover": 12000000,
+    "sec44ADCashTurnover": 2000000,
+    "sec44ADAGrossReceipts": 1000000,
+    "totalTdsCredited": 100000
+  }
+}

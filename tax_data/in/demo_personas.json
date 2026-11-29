@@ -659,6 +659,169 @@
           "description": "Uploadable 143(1) Intimation showing CPC's ₹42,000 194A FD variance adjustment and ₹9,370 demand."
         }
       ]
+    },
+    {
+      "id": "in_presumptive_44ad_vikram",
+      "slug": "vikram-desai-44ad",
+      "name": "Vikram Desai",
+      "badge": "MSME Trader & Consultant • Sec 44AD + 44ADA • ITR-4",
+      "tagline": "₹1.20 Cr digital + ₹20L cash 44AD + ₹10L 44ADA -> ₹13.80L deemed profit -> ₹90,480 New Regime tax (no 44AB audit needed)!",
+      "story": "Vikram (41, Pune) runs an industrial electronics trading business (₹1.20 Cr digital UPI/NEFT sales + ₹20L cash sales u/s 44AD) alongside ₹10L technical consulting u/s 44ADA. Total deemed profit is ₹13,80,000 (₹7,20,000 + ₹1,60,000 + ₹5,00,000), eligible for ITR-4 Sugam with zero CA tax audit u/s 44AB and single-shot March 15 Advance Tax!",
+      "country": "IN",
+      "assessment_year": "2026-27",
+      "entity_type": "sole_proprietor_presumptive",
+      "recommended_itr": "ITR-4",
+      "mode": "filing",
+      "life_situations": ["business_44ad", "freelance_44ada", "gst_compliance", "advance_tax"],
+      "tax_input": {
+        "country": "IN",
+        "assessment_year": "2026-27",
+        "taxpayer_profile": {
+          "name": "Vikram Desai",
+          "pan": "ADMPD8421N",
+          "age": 41,
+          "age_category": "below_60",
+          "residential_status": "ROR",
+          "employer_type": "private",
+          "preferred_regime": "auto",
+          "filing_status": "single"
+        },
+        "salary": {
+          "gross_salary": 0,
+          "basic_plus_da": 0
+        },
+        "house_property": {
+          "type": "self_occupied",
+          "home_loan_interest": 0
+        },
+        "business_profession": {
+          "sec_44ad_digital_turnover": 12000000,
+          "sec_44ad_cash_turnover": 2000000,
+          "sec_44ada_gross_receipts": 1000000,
+          "sec_44ada_declared_profit_pct": 50
+        },
+        "capital_gains": {},
+        "other_income": {
+          "savings_interest": 0,
+          "fd_interest": 0,
+          "dividends": 0
+        },
+        "deductions": {
+          "sec_80c": 150000,
+          "sec_80d_self": 25000
+        },
+        "taxes_paid": {
+          "tds_salary": 0,
+          "tds_other": 100000,
+          "advance_tax": 0
+        }
+      },
+      "audit_input": {
+        "country": "IN",
+        "assessment_year": "2026-27",
+        "filing_date": "2026-07-25",
+        "filed_itr": {
+          "itr_form": "ITR-4",
+          "regime_chosen": "new",
+          "reported_gross_salary": 0,
+          "reported_business_income": 1380000,
+          "reported_other_income": 0,
+          "tax_paid_claimed": 100000,
+          "tax_liability_filed": 90480
+        },
+        "actual_truth_or_ais": {
+          "ais_194j_receipts": 1000000,
+          "ais_194c_194o_turnover": 12000000,
+          "form26as_total_tds": 100000
+        }
+      },
+      "expected_highlights": {
+        "optimal_regime": "new",
+        "deemed_profit_44ad_inr": 880000,
+        "deemed_profit_44ada_inr": 500000,
+        "total_taxable_income_inr": 1380000,
+        "slab_tax_inr": 87000,
+        "cess_4pct_inr": 3480,
+        "new_regime_tax_inr": 90480,
+        "tds_other_inr": 100000,
+        "refund_due_inr": 9520,
+        "key_takeaways": [
+          "6% digital (₹7,20,000) + 8% cash (₹1,60,000) + 50% 44ADA (₹5,00,000) = ₹13,80,000 total taxable income.",
+          "AY 2026-27 New Regime slab tax: ₹20k (4–8L) + ₹40k (8–12L) + ₹27k (15% of ₹1.8L) = ₹87,000 + 4% Cess ₹3,480 = ₹90,480.",
+          "Cash receipts (₹20L / ₹1.50 Cr = 13.3%) are within ₹2 Cr 44AD limit, avoiding 44AB tax audit while ₹1,00,000 194J TDS generates a ₹9,520 refund!"
+        ]
+      },
+      "sample_documents": [
+        {
+          "id": "vikram_ais",
+          "filename": "vikram_ais_fy2025_26.json",
+          "path": "tax_data/in/sample_documents/vikram_ais_fy2025_26.json",
+          "doc_type": "ais",
+          "title": "AIS Utility JSON — Vikram Desai (194J + 194O Business Turnover)",
+          "description": "Shows ₹10L 194J consulting receipts (₹1L TDS) and ₹1.20 Cr digital trading settlements."
+        }
+      ]
+    },
+    {
+      "id": "in_company_115baa_nexa",
+      "slug": "nexa-cloud-pvt-ltd",
+      "name": "Nexa Cloud Tech Pvt Ltd",
+      "badge": "Domestic Company • Sec 115BAA (22%) • ITR-6",
+      "tagline": "₹80L taxable corporate profit under Sec 115BAA (Form 10-IC) -> 22% + 10% surcharge + 4% cess = ₹20,13,440 (25.168%, MAT exempt)!",
+      "story": "Nexa Cloud Tech Pvt Ltd (Bengaluru) is a SaaS domestic company opting for Section 115BAA via Form 10-IC. On ₹80,00,000 net taxable profit, corporate tax is 22% (₹17,60,000) + mandatory 10% surcharge (₹1,76,000) = ₹19,36,000 + 4% Health & Education Cess (₹77,440) = ₹20,13,440 total tax, with zero 15% MAT u/s 115JB.",
+      "country": "IN",
+      "assessment_year": "2026-27",
+      "entity_type": "domestic_company",
+      "recommended_itr": "ITR-6",
+      "mode": "filing",
+      "life_situations": ["corporate_115baa", "form_10ic", "mat_exempt", "gst_lut"],
+      "tax_input": {
+        "country": "IN",
+        "assessment_year": "2026-27",
+        "entity_type": "domestic_company",
+        "corporate_regime": "115baa",
+        "taxpayer_profile": {
+          "name": "Nexa Cloud Tech Pvt Ltd",
+          "pan": "AAACN9421K",
+          "residential_status": "ROR"
+        },
+        "business_profession": {
+          "entity_type": "domestic_company",
+          "corporate_regime": "115baa",
+          "regular_business_profit": 8000000,
+          "turnover": 45000000,
+          "form_10ic_filed": true
+        },
+        "taxes_paid": {
+          "tds_other": 600000,
+          "advance_tax": 1400000
+        }
+      },
+      "expected_highlights": {
+        "corporate_regime": "115baa",
+        "taxable_profit_inr": 8000000,
+        "base_tax_22pct_inr": 1760000,
+        "surcharge_10pct_inr": 176000,
+        "cess_4pct_inr": 77440,
+        "total_tax_liability_inr": 2013440,
+        "effective_rate_pct": 25.168,
+        "mat_115jb_applicable": false,
+        "key_takeaways": [
+          "Section 115BAA applies a flat 22% base tax + mandatory 10% surcharge (even below ₹1 Cr) + 4% cess = 25.168% effective rate (₹20,13,440).",
+          "100% exempt from Minimum Alternate Tax (MAT u/s 115JB) once Form 10-IC is filed before the 139(1) due date.",
+          "Check Clause 22 of Form 3CD for any unpaid Udyam Micro/Small vendor dues > 45 days u/s 43B(h) before finalising taxable profit."
+        ]
+      },
+      "sample_documents": [
+        {
+          "id": "nexa_intimation_143_1",
+          "filename": "nexa_intimation_143_1_ay2025_26.txt",
+          "path": "tax_data/in/sample_documents/nexa_intimation_143_1_ay2025_26.txt",
+          "doc_type": "intimation_143_1",
+          "title": "CPC Section 143(1) Intimation — Nexa Cloud Tech Pvt Ltd",
+          "description": "Prior-year ITR-6 143(1) processing order confirming Form 10-IC Sec 115BAA 25.168% processing and ₹0 demand."
+        }
+      ]
     }
   ]
 }

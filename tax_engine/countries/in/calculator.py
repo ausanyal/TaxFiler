@@ -19,8 +19,79 @@ from ...schemas import (
     AY_TO_FY,
     IndiaTaxCalculationInput,
     normalize_india_tax_input,
+    parse_bool_flag,
     to_plain_dict,
 )
+from .. import load_country_tax_kb
+
+BUILTIN_IN_BIZ_KB: dict[str, Any] = {
+    "business_regimes": {
+        "domestic_company": {
+            "sec_115baa": {"base_rate": 0.22, "surcharge": 0.10, "cess": 0.04, "effective_rate": 0.25168, "mat_applicable": False, "form": "Form 10-IC"},
+            "sec_115bab": {"base_rate": 0.15, "surcharge": 0.10, "cess": 0.04, "effective_rate": 0.1716, "mat_applicable": False, "form": "Form 10-ID"},
+            "normal": {"turnover_threshold_inr": 4000000000, "rate_below_threshold": 0.25, "rate_above_threshold": 0.30, "surcharge_1cr_to_10cr": 0.07, "surcharge_above_10cr": 0.12, "cess": 0.04, "mat_rate_115jb": 0.15},
+        },
+        "partnership_llp": {
+            "flat_rate": 0.30,
+            "surcharge_above_1cr": 0.12,
+            "cess": 0.04,
+            "sec_40b_remuneration": {"first_slab_book_profit": 600000, "first_slab_rate": 0.90, "first_slab_min": 300000, "balance_rate": 0.60, "partner_interest_cap": 0.12},
+            "sec_194t_tds": {"rate": 0.10, "threshold": 20000},
+        },
+        "presumptive": {
+            "sec_44ad": {"limit": 20000000, "enhanced_limit_cash_le_5pct": 30000000, "digital_rate": 0.06, "cash_rate": 0.08},
+            "sec_44ada": {"limit": 5000000, "enhanced_limit_cash_le_5pct": 7500000, "deemed_profit_rate": 0.50},
+            "sec_44ae": {"max_vehicles": 10, "heavy_goods_per_ton_per_month": 1000, "other_per_vehicle_per_month": 7500},
+        },
+        "tax_audit_44ab": {"business_limit": 10000000, "business_enhanced_limit_cash_le_5pct": 100000000, "profession_limit": 5000000},
+        "cbic_gst": {"goods_threshold": 4000000, "services_threshold": 2000000, "special_category_threshold": 1000000},
+    }
+}
+
+
+def _get_in_biz_kb() -> dict[str, Any]:
+    kb = load_country_tax_kb("IN", fallback=BUILTIN_IN_BIZ_KB)
+    return kb.get("business_regimes") or BUILTIN_IN_BIZ_KB["business_regimes"]
+
+
+def _evaluate_44ab_and_gst(bp: Any, is_llp: bool = False) -> tuple[bool, bool, float, float]:
+    biz_kb = _get_in_biz_kb()
+    audit_cfg = biz_kb.get("tax_audit_44ab") or {}
+    gst_cfg = biz_kb.get("cbic_gst") or {}
+
+    ad_total = bp.sec_44ad_digital_turnover + bp.sec_44ad_cash_turnover
+    presumptive_turnover = ad_total + bp.sec_44ada_gross_receipts
+    effective_turnover = max(bp.turnover, presumptive_turnover)
+
+    receipts_le_5pct = (bp.digital_receipts_pct >= 95.0) or (bp.cash_receipts_pct <= 5.0)
+    cash_le_5pct = bp.turnover > 0.0 and receipts_le_5pct and bp.cash_payments_pct <= 5.0
+
+    tax_audit_44ab = False
+    if bp.turnover > 0.0:
+        biz_limit = float(
+            audit_cfg.get("business_enhanced_limit_cash_le_5pct", 100_000_000)
+            if cash_le_5pct
+            else audit_cfg.get("business_limit", 10_000_000)
+        )
+        tax_audit_44ab = bp.turnover > biz_limit
+    elif bp.sec_44ada_gross_receipts > 0.0:
+        ada_lim = 7_500_000.0 if bp.sec_44ada_cash_pct <= 5.0 else 5_000_000.0
+        tax_audit_44ab = is_llp or (bp.sec_44ada_gross_receipts > ada_lim)
+    elif ad_total > 0.0:
+        ad_cash_pct = (bp.sec_44ad_cash_turnover / ad_total * 100.0) if ad_total > 0 else 0.0
+        ad_lim = 30_000_000.0 if ad_cash_pct <= 5.0 else 20_000_000.0
+        tax_audit_44ab = is_llp or (ad_total > ad_lim)
+
+    if bp.special_category_state:
+        gst_thresh = float(gst_cfg.get("special_category_threshold", 1_000_000))
+    elif bp.gst_supply_type == "goods":
+        gst_thresh = float(gst_cfg.get("goods_threshold", 4_000_000))
+    else:
+        gst_thresh = float(gst_cfg.get("services_threshold", 2_000_000))
+    gst_reg_req = effective_turnover > gst_thresh
+
+    addbacks = bp.msme_overdue_43bh + (0.30 * bp.tds_default_40aia) + bp.cash_disallowed_40a3
+    return tax_audit_44ab, gst_reg_req, effective_turnover, addbacks
 
 # Official CBDT Cost Inflation Index (CII) table (Base year 2001-02 = 100)
 CII_TABLE: dict[str, int] = {
@@ -571,11 +642,13 @@ def _compute_single_regime(
             net_hp_income = raw_hp_net
             unabsorbed_hp_loss = 0.0
 
-    # 3. Business / Profession (Presumptive 44ADA, 44AD & Regular)
+    # 3. Business / Profession (Presumptive 44ADA, 44AD, 44AE & Regular + 43B(h)/40(a)(ia)/40A(3) Add-backs)
     bp = inp.business_profession
+    biz_kb = _get_in_biz_kb()
+    pres_cfg = biz_kb.get("presumptive") or {}
     deemed_44ada = 0.0
     if bp.sec_44ada_gross_receipts > 0.0:
-        min_44ada = bp.sec_44ada_gross_receipts * 0.50
+        min_44ada = bp.sec_44ada_gross_receipts * float((pres_cfg.get("sec_44ada") or {}).get("deemed_profit_rate", 0.50))
         deemed_44ada = (
             max(min_44ada, bp.sec_44ada_declared_profit)
             if bp.sec_44ada_declared_profit is not None
@@ -583,13 +656,23 @@ def _compute_single_regime(
         )
     deemed_44ad = 0.0
     if bp.sec_44ad_digital_turnover > 0.0 or bp.sec_44ad_cash_turnover > 0.0:
-        min_44ad = bp.sec_44ad_digital_turnover * 0.06 + bp.sec_44ad_cash_turnover * 0.08
+        ad_cfg = pres_cfg.get("sec_44ad") or {}
+        min_44ad = (
+            bp.sec_44ad_digital_turnover * float(ad_cfg.get("digital_rate", 0.06))
+            + bp.sec_44ad_cash_turnover * float(ad_cfg.get("cash_rate", 0.08))
+        )
         deemed_44ad = (
             max(min_44ad, bp.sec_44ad_declared_profit)
             if bp.sec_44ad_declared_profit is not None
             else min_44ad
         )
-    net_business_income = max(0.0, deemed_44ada + deemed_44ad + bp.regular_business_profit)
+    ae_cfg = pres_cfg.get("sec_44ae") or {}
+    deemed_44ae = (
+        bp.sec_44ae_heavy_vehicles * bp.sec_44ae_heavy_tonnage * float(ae_cfg.get("heavy_goods_per_ton_per_month", 1000)) * bp.sec_44ae_months
+        + bp.sec_44ae_other_vehicles * float(ae_cfg.get("other_per_vehicle_per_month", 7500)) * bp.sec_44ae_months
+    )
+    tax_audit_44ab, gst_reg_req, _, business_addbacks = _evaluate_44ab_and_gst(bp, is_llp=False)
+    net_business_income = max(0.0, deemed_44ada + deemed_44ad + deemed_44ae + bp.regular_business_profit + business_addbacks)
 
     # 4. Income from Other Sources
     os_in = inp.other_sources
@@ -1042,9 +1125,13 @@ def _compute_single_regime(
         "business_breakdown": {
             "sec_44ada_deemed_profit": round_rupee(deemed_44ada),
             "sec_44ad_deemed_profit": round_rupee(deemed_44ad),
+            "sec_44ae_deemed_profit": round_rupee(deemed_44ae),
+            "business_addbacks_43bh_40a": round_rupee(business_addbacks),
             "regular_business_profit": int(round(bp.regular_business_profit)),
             "net_business_income": round_rupee(net_business_income),
         },
+        "tax_audit_required_44ab": tax_audit_44ab,
+        "gst_registration_required": gst_reg_req,
         "capital_gains_breakdown": {
             "stcg_111a_taxable": round_rupee(adj_stcg_15 + adj_stcg_20),
             "stcg_111a_tax": round_rupee(tax_stcg_111a),
@@ -1102,14 +1189,36 @@ def select_itr_form(inp: IndiaTaxCalculationInput, best_res: dict[str, Any]) -> 
     flags = inp.flags
     prof = inp.taxpayer_profile
     total_ti = best_res["total_taxable_income"]
+    ent_norm = (bp.entity_type or prof.entity_type or "individual").strip().lower()
+
+    if ent_norm in ("company", "domestic_company"):
+        return {
+            "form": "ITR-6",
+            "recommended": "ITR-6",
+            "title": "ITR-6 (Domestic Company Income Tax Return)",
+            "reasons": ["Domestic company entities file ITR-6 (Form 10-IC required for Sec 115BAA / Form 10-ID for Sec 115BAB)."],
+            "disqualifiers_triggered": [],
+            "disqualified_forms": {},
+        }
+    if ent_norm in ("partnership_firm", "partnership", "firm_llp", "llp"):
+        return {
+            "form": "ITR-5",
+            "recommended": "ITR-5",
+            "title": "ITR-5 (Partnership Firm & LLP Income Tax Return)",
+            "reasons": ["Partnership Firms and LLPs file ITR-5 (LLPs are prohibited from presumptive Sec 44AD/44ADA ITR-4)."],
+            "disqualifiers_triggered": [],
+            "disqualified_forms": {},
+        }
 
     has_presumptive = (
         bp.sec_44ada_gross_receipts > 0.0
         or bp.sec_44ad_digital_turnover > 0.0
         or bp.sec_44ad_cash_turnover > 0.0
+        or bp.sec_44ae_heavy_vehicles > 0
+        or bp.sec_44ae_other_vehicles > 0
     )
     has_regular_biz = (
-        bp.regular_business_profit != 0.0 or bp.has_intraday_or_fno or bp.is_partner_in_firm
+        bp.regular_business_profit != 0.0 or bp.has_intraday_or_fno or bp.is_partner_in_firm or bp.turnover > 0.0
     )
     split_ltcg_total = cg.ltcg_112a_pre_23_jul_2024 + cg.ltcg_112a_post_23_jul_2024
     total_112a = max(cg.ltcg_112a, split_ltcg_total)
@@ -1134,6 +1243,8 @@ def select_itr_form(inp: IndiaTaxCalculationInput, best_res: dict[str, Any]) -> 
     )
     ada_limit = 7_500_000.0 if bp.sec_44ada_cash_pct <= 5.0 else 5_000_000.0
     ad_total = bp.sec_44ad_digital_turnover + bp.sec_44ad_cash_turnover
+    ad_cash_pct = (bp.sec_44ad_cash_turnover / ad_total) if ad_total > 0.0 else 0.0
+    ad_limit = 30_000_000.0 if ad_cash_pct <= 0.05 else 20_000_000.0
 
     disq_itr1: list[str] = []
     disq_itr4: list[str] = []
@@ -1174,8 +1285,11 @@ def select_itr_form(inp: IndiaTaxCalculationInput, best_res: dict[str, Any]) -> 
         disq_itr1.append("Has business or professional income.")
     if bp.sec_44ada_gross_receipts > ada_limit:
         disq_itr4.append("Professional gross receipts exceed Section 44ADA presumptive limit.")
-    if ad_total > 30_000_000.0:
-        disq_itr4.append("Business turnover exceeds Section 44AD presumptive limit.")
+    if ad_total > ad_limit:
+        disq_itr4.append(
+            f"Business turnover ₹{ad_total:,.0f} exceeds Section 44AD presumptive limit "
+            f"(₹{ad_limit / 10_000_000:.0f} Cr; cash receipts {ad_cash_pct * 100:.1f}%)."
+        )
 
     reasons: list[str] = []
     if has_regular_biz or (has_presumptive and len(disq_itr4) > 0):
@@ -1373,14 +1487,418 @@ def _build_explanations(
                 "plain_english": f"Property LTCG tax ₹{re_d['selected_tax']:,} via {re_d['chosen_method']}.",
             }
         )
+    if len(items) < 3:
+        if new_res["business_breakdown"]["net_business_income"] > 0 or inp.business_profession.turnover > 0:
+            bp_b = new_res["business_breakdown"]
+            items.append(
+                {
+                    "id": "in_business_presumptive_44ad_44ada",
+                    "head": "Business & Profession",
+                    "section": "Sections 44AD / 44ADA / 44AE / 44AB",
+                    "label": "Business Income, Presumptive Rates & 44AB Audit Check",
+                    "amount_new": bp_b["net_business_income"],
+                    "amount_old": bp_b["net_business_income"],
+                    "eli5": (
+                        f"Net business income is ₹{bp_b['net_business_income']:,} "
+                        f"(44ADA: ₹{bp_b['sec_44ada_deemed_profit']:,}, 44AD: ₹{bp_b['sec_44ad_deemed_profit']:,}, "
+                        f"44AE: ₹{bp_b['sec_44ae_deemed_profit']:,}, add-backs: ₹{bp_b['business_addbacks_43bh_40a']:,}). "
+                        f"Sec 44AB Tax Audit required: {'Yes' if new_res.get('tax_audit_required_44ab') else 'No'}."
+                    ),
+                    "plain_english": f"Business taxable profit ₹{bp_b['net_business_income']:,}; Tax Audit 44AB: {new_res.get('tax_audit_required_44ab')}.",
+                }
+            )
+        items.append(
+            {
+                "id": "in_slab_and_cess_summary",
+                "head": "Tax Computation",
+                "section": "Section 115BAC / Finance Act",
+                "label": "Slab Tax, Surcharge & 4% Health & Education Cess",
+                "amount_new": new_res["total_tax_liability"],
+                "amount_old": old_res["total_tax_liability"],
+                "eli5": (
+                    f"New Regime tax on ₹{new_res['total_taxable_income']:,} is ₹{new_res['total_tax_liability']:,} "
+                    f"(slab tax ₹{new_res['slab_tax']:,} + special ₹{new_res['special_rate_tax']:,} + cess ₹{new_res['cess']:,}) "
+                    f"vs ₹{old_res['total_tax_liability']:,} in Old Regime."
+                ),
+                "plain_english": f"Total tax: ₹{new_res['total_tax_liability']:,} (New) vs ₹{old_res['total_tax_liability']:,} (Old).",
+            }
+        )
+        if len(items) < 3:
+            items.append(
+                {
+                    "id": "in_advance_tax_208",
+                    "head": "Compliance",
+                    "section": "Sections 208 & 234B/C",
+                    "label": "Advance Tax & TDS Reconciliation",
+                    "amount_new": new_res["taxes_paid_total"],
+                    "amount_old": new_res["net_tax_payable"],
+                    "eli5": (
+                        f"Total taxes paid/TDS credited: ₹{new_res['taxes_paid_total']:,}. "
+                        f"Net payable: ₹{new_res['net_tax_payable']:,} | Refund due: ₹{new_res['refund_due']:,}."
+                    ),
+                    "plain_english": f"Taxes paid ₹{new_res['taxes_paid_total']:,}, balance payable ₹{new_res['net_tax_payable']:,}.",
+                }
+            )
     return items
 
 
+def _compute_corporate_surcharge(base_tax: float, profit: float, r_1_to_10: float = 0.07, r_gt_10: float = 0.12) -> tuple[float, float, float]:
+    if profit <= 10_000_000.0 or base_tax <= 0.0:
+        return 0.0, 0.0, 0.0
+    rate = r_1_to_10 if profit <= 100_000_000.0 else r_gt_10
+    raw_sur = base_tax * rate
+    thresh = 10_000_000.0 if profit <= 100_000_000.0 else 100_000_000.0
+    excess = profit - thresh
+    tax_at_t = base_tax * (thresh / profit) if profit > 0 else 0.0
+    sur_at_t = tax_at_t * (r_1_to_10 if thresh == 100_000_000.0 else 0.0)
+    max_total = tax_at_t + sur_at_t + excess
+    if base_tax + raw_sur > max_total:
+        relief = (base_tax + raw_sur) - max_total
+        return max(0.0, raw_sur - relief), relief, round(rate * 100, 2)
+    return raw_sur, 0.0, round(rate * 100, 2)
+
+
+def _calculate_domestic_company(inp: IndiaTaxCalculationInput) -> dict[str, Any]:
+    bp = inp.business_profession
+    biz_kb = _get_in_biz_kb()
+    co_cfg = biz_kb.get("domestic_company") or {}
+    tax_audit_44ab, gst_reg_req, _, business_addbacks = _evaluate_44ab_and_gst(bp, is_llp=False)
+    profit = max(0.0, bp.regular_business_profit + business_addbacks)
+    book_profit = max(0.0, bp.book_profit if bp.book_profit is not None else profit)
+
+    tp = inp.taxes_paid
+    q_sum = tp.advance_tax_q1 + tp.advance_tax_q2 + tp.advance_tax_q3 + tp.advance_tax_q4
+    adv_paid = max(tp.advance_tax_paid, q_sum)
+    taxes_paid = round_rupee(tp.tds_salary + tp.tds_other + tp.tcs + adv_paid + tp.self_assessment_tax_paid)
+
+    def _build_corp_res(regime_name: str, rate: float, fixed_surcharge_rate: float | None, use_mat: bool) -> dict[str, Any]:
+        base_tax = profit * rate
+        if fixed_surcharge_rate is not None:
+            sur = base_tax * fixed_surcharge_rate
+            sur_mr = 0.0
+            sur_pct = round(fixed_surcharge_rate * 100.0, 2)
+        else:
+            norm_cfg = co_cfg.get("normal") or {}
+            sur, sur_mr, sur_pct = _compute_corporate_surcharge(
+                base_tax,
+                profit,
+                float(norm_cfg.get("surcharge_1cr_to_10cr", 0.07)),
+                float(norm_cfg.get("surcharge_above_10cr", 0.12)),
+            )
+        reg_cess = (base_tax + sur) * 0.04
+        reg_total = float(round_288(base_tax + sur + reg_cess))
+
+        mat_applied = False
+        mat_tax = 0.0
+        final_base = base_tax
+        final_sur = sur
+        final_cess = reg_cess
+        final_total = reg_total
+        if use_mat and book_profit > 0.0:
+            mat_rate = float((co_cfg.get("normal") or {}).get("mat_rate_115jb", 0.15))
+            mat_base = book_profit * mat_rate
+            mat_sur, _, _ = _compute_corporate_surcharge(mat_base, book_profit)
+            mat_cess = (mat_base + mat_sur) * 0.04
+            mat_total = float(round_288(mat_base + mat_sur + mat_cess))
+            mat_tax = mat_total
+            if mat_total > reg_total:
+                mat_applied = True
+                final_base = mat_base
+                final_sur = mat_sur
+                final_cess = mat_cess
+                final_total = mat_total
+
+        net_pay = round_288(max(0.0, final_total - taxes_paid))
+        ref_due = round_288(max(0.0, taxes_paid - final_total))
+        eff_rate = round((final_total / profit) * 100.0, 3) if profit > 0 else round(rate * (1.0 + (fixed_surcharge_rate or 0.0)) * 1.04 * 100.0, 3)
+        return {
+            "regime": regime_name,
+            "entity_type": "domestic_company",
+            "gross_total_income": round_rupee(profit),
+            "exemptions_total": 0,
+            "standard_deduction": 0,
+            "chapter_via_deductions": 0,
+            "normal_taxable_income": round_rupee(profit),
+            "special_rate_income": 0,
+            "special_rate_taxable_income": 0,
+            "total_taxable_income": round_rupee(profit),
+            "slab_tax": round_rupee(final_base),
+            "base_tax": round_rupee(final_base),
+            "corporate_tax": round_rupee(final_base),
+            "tax_on_normal_income": round_rupee(final_base),
+            "special_rate_tax": 0,
+            "tax_on_special_income": 0,
+            "gross_tax_before_rebate": round_rupee(final_base),
+            "rebate_87a": 0,
+            "marginal_relief": 0,
+            "marginal_relief_87a": 0,
+            "tax_after_rebate": round_rupee(final_base),
+            "surcharge": round_rupee(final_sur),
+            "surcharge_marginal_relief": round_rupee(sur_mr),
+            "surcharge_rate_applied_pct": sur_pct,
+            "health_and_education_cess": round_rupee(final_cess),
+            "cess": round_rupee(final_cess),
+            "mat_115jb_applicable": mat_applied,
+            "mat_115jb_tax": round_rupee(mat_tax),
+            "tax_audit_required_44ab": tax_audit_44ab,
+            "gst_registration_required": gst_reg_req,
+            "total_tax_liability": int(final_total),
+            "interest_and_fees": {"sec_234a": 0, "sec_234b": 0, "sec_234c": 0, "sec_234f": 0, "total_interest_and_fees": 0, "total": 0},
+            "taxes_paid_total": taxes_paid,
+            "net_tax_payable": int(net_pay),
+            "refund_due": int(ref_due),
+            "effective_tax_rate_pct": eff_rate,
+            "slab_breakdown": [{"range": f"Domestic Company ({regime_name.upper()})", "min": 0, "max": None, "rate_pct": round(rate * 100, 2), "taxable_amount": round_rupee(profit), "tax": round_rupee(final_base)}],
+            "deductions_breakdown": {"total_deductions": 0},
+            "deduction_breakdown": {"total_deductions": 0},
+            "business_breakdown": {"regular_business_profit": round_rupee(bp.regular_business_profit), "business_addbacks_43bh_40a": round_rupee(business_addbacks), "net_business_income": round_rupee(profit)},
+            "capital_gains_breakdown": {"stcg_111a_taxable": 0, "ltcg_112a_gross": 0, "ltcg_112a_exemption": 0, "ltcg_112a_taxable": 0, "vda_115bbh_gains": 0, "vda_115bbh_tax": 0},
+        }
+
+    baa_cfg = co_cfg.get("sec_115baa") or {}
+    bab_cfg = co_cfg.get("sec_115bab") or {}
+    norm_cfg = co_cfg.get("normal") or {}
+
+    res_115baa = _build_corp_res("115baa", float(baa_cfg.get("base_rate", 0.22)), float(baa_cfg.get("surcharge", 0.10)), use_mat=False)
+    res_115bab = _build_corp_res("115bab", float(bab_cfg.get("base_rate", 0.15)), float(bab_cfg.get("surcharge", 0.10)), use_mat=False)
+    norm_rate = float(norm_cfg.get("rate_below_threshold", 0.25)) if (bp.turnover == 0.0 or bp.turnover <= float(norm_cfg.get("turnover_threshold_inr", 4_000_000_000))) else float(norm_cfg.get("rate_above_threshold", 0.30))
+    res_normal = _build_corp_res("normal", norm_rate, None, use_mat=True)
+
+    if bp.corporate_regime == "115bab":
+        selected_res = res_115bab
+        new_res = res_115bab
+    elif bp.corporate_regime == "normal":
+        selected_res = res_normal
+        new_res = res_115baa
+    elif bp.sec_115baa_opted or bp.corporate_regime == "115baa":
+        selected_res = res_115baa
+        new_res = res_115baa
+    else:
+        selected_res = res_115baa if res_115baa["total_tax_liability"] <= res_normal["total_tax_liability"] else res_normal
+        new_res = res_115baa
+
+    recommended = "new" if new_res["total_tax_liability"] <= res_normal["total_tax_liability"] else "old"
+    savings = abs(res_normal["total_tax_liability"] - new_res["total_tax_liability"])
+    itr_rec = select_itr_form(inp, selected_res)
+    summary_msg = (
+        f"Domestic Company ({selected_res['regime'].upper()}): Taxable profit ₹{round_rupee(profit):,} -> "
+        f"Total Tax ₹{selected_res['total_tax_liability']:,} (MAT 115JB {'applicable' if selected_res['mat_115jb_applicable'] else 'exempt'})."
+    )
+    explanations = [
+        {
+            "id": "in_corp_115baa_vs_normal",
+            "label": "Corporate Tax Regime (Sec 115BAA 22% vs Normal + 15% MAT)",
+            "eli5": f"Sec 115BAA levies 22% + 10% mandatory surcharge + 4% cess (25.168% effective) with zero MAT u/s 115JB.",
+            "amount_new": new_res["total_tax_liability"],
+            "amount_old": res_normal["total_tax_liability"],
+        },
+        {
+            "id": "in_corp_form_10ic",
+            "label": "Form 10-IC / 10-ID & Sec 44AB Audit Compliance",
+            "eli5": f"File Form 10-IC before 139(1) due date for 115BAA. Tax Audit u/s 44AB: {'Required' if tax_audit_44ab else 'Not triggered'}.",
+            "amount_new": selected_res["surcharge"],
+            "amount_old": selected_res["cess"],
+        },
+        {
+            "id": "in_corp_43bh_addbacks",
+            "label": "Sec 43B(h) MSME & 40(a)(ia)/40A(3) Disallowances",
+            "eli5": f"Business add-backs applied: ₹{round_rupee(business_addbacks):,} (overdue Micro/Small Udyam dues >15/45 days, 30% TDS default, >₹10k cash).",
+            "amount_new": round_rupee(business_addbacks),
+            "amount_old": 0,
+        },
+    ]
+    return {
+        "country": "IN",
+        "currency": "INR",
+        "currency_symbol": "₹",
+        "assessment_year": inp.assessment_year,
+        "financial_year": AY_TO_FY[inp.assessment_year],
+        "entity_type": "domestic_company",
+        "recommended_regime": recommended,
+        "tax_savings_by_switching": int(savings),
+        "net_savings": int(savings),
+        "regime_comparison_summary": summary_msg,
+        "recommendation_summary": summary_msg,
+        "new_regime": new_res,
+        "old_regime": res_normal,
+        "selected_regime_result": selected_res,
+        "itr_form_recommendation": itr_rec,
+        "itr_form": itr_rec,
+        "tax_audit_required_44ab": tax_audit_44ab,
+        "gst_registration_required": gst_reg_req,
+        "advance_tax_schedule": [],
+        "schedules": {"corporate": selected_res},
+        "explanations": explanations,
+        "line_item_explanations": explanations,
+    }
+
+
+def _calculate_partnership_firm(inp: IndiaTaxCalculationInput) -> dict[str, Any]:
+    bp = inp.business_profession
+    biz_kb = _get_in_biz_kb()
+    firm_cfg = biz_kb.get("partnership_llp") or {}
+    rem_cfg = firm_cfg.get("sec_40b_remuneration") or {}
+    is_llp = (bp.entity_type or inp.taxpayer_profile.entity_type).lower() == "llp"
+    tax_audit_44ab, gst_reg_req, _, business_addbacks = _evaluate_44ab_and_gst(bp, is_llp=is_llp)
+
+    book_p = bp.book_profit if bp.book_profit is not None else bp.regular_business_profit
+    first_slab_cap = float(rem_cfg.get("first_slab_book_profit", 600_000))
+    first_min = float(rem_cfg.get("first_slab_min", 300_000))
+    first_rate = float(rem_cfg.get("first_slab_rate", 0.90))
+    bal_rate = float(rem_cfg.get("balance_rate", 0.60))
+
+    pos_bp = max(0.0, book_p)
+    first_slab = max(first_min, first_rate * min(pos_bp, first_slab_cap))
+    bal_slab = bal_rate * max(0.0, pos_bp - first_slab_cap)
+    cap_40b = first_slab + bal_slab
+    partner_rem_allowed = min(bp.partner_remuneration, cap_40b)
+    disallowed_rem = max(0.0, bp.partner_remuneration - partner_rem_allowed)
+
+    int_cap_pct = float(rem_cfg.get("partner_interest_cap", 0.12)) * 100.0
+    if bp.partner_interest > 0.0 and bp.partner_interest_rate_pct > int_cap_pct:
+        allowed_int = bp.partner_interest * (int_cap_pct / bp.partner_interest_rate_pct)
+        disallowed_int = max(0.0, bp.partner_interest - allowed_int)
+    else:
+        allowed_int = bp.partner_interest
+        disallowed_int = 0.0
+
+    # Handle both conventions: `regular_business_profit == book_profit` (pre-remuneration) vs post-remuneration
+    if bp.regular_business_profit_is_post_remuneration is True:
+        use_branch_a = False
+    elif bp.regular_business_profit_is_post_remuneration is False:
+        use_branch_a = True
+    else:
+        use_branch_a = bp.book_profit is not None and (
+            abs(bp.regular_business_profit - bp.book_profit) < 1.0
+            or bp.regular_business_profit == 0.0
+        )
+
+    if use_branch_a:
+        taxable_profit = max(0.0, book_p + business_addbacks - partner_rem_allowed + disallowed_int)
+    else:
+        taxable_profit = max(0.0, bp.regular_business_profit + business_addbacks + disallowed_rem + disallowed_int)
+
+    flat_rate = float(firm_cfg.get("flat_rate", 0.30))
+    base_tax = taxable_profit * flat_rate
+    sur_rate = float(firm_cfg.get("surcharge_above_1cr", 0.12))
+    if taxable_profit > 10_000_000.0:
+        raw_sur = base_tax * sur_rate
+        excess = taxable_profit - 10_000_000.0
+        tax_at_1cr = 10_000_000.0 * flat_rate
+        if base_tax + raw_sur > tax_at_1cr + excess:
+            sur_mr = (base_tax + raw_sur) - (tax_at_1cr + excess)
+            sur = max(0.0, raw_sur - sur_mr)
+        else:
+            sur = raw_sur
+            sur_mr = 0.0
+        sur_pct = round(sur_rate * 100.0, 2)
+    else:
+        sur = 0.0
+        sur_mr = 0.0
+        sur_pct = 0.0
+
+    cess = (base_tax + sur) * float(firm_cfg.get("cess", 0.04))
+    total_tax = int(round_288(base_tax + sur + cess))
+
+    tp = inp.taxes_paid
+    q_sum = tp.advance_tax_q1 + tp.advance_tax_q2 + tp.advance_tax_q3 + tp.advance_tax_q4
+    adv_paid = max(tp.advance_tax_paid, q_sum)
+    taxes_paid = round_rupee(tp.tds_salary + tp.tds_other + tp.tcs + adv_paid + tp.self_assessment_tax_paid)
+    net_pay = round_288(max(0.0, total_tax - taxes_paid))
+    ref_due = round_288(max(0.0, taxes_paid - total_tax))
+
+    tds_194t_thresh = float((firm_cfg.get("sec_194t_tds") or {}).get("threshold", 20_000))
+    sec_194t_applicable = (bp.partner_remuneration + bp.partner_interest) > tds_194t_thresh
+
+    reg_res = {
+        "regime": "partnership_llp",
+        "entity_type": "llp" if is_llp else "partnership_firm",
+        "gross_total_income": round_rupee(taxable_profit),
+        "exemptions_total": 0,
+        "standard_deduction": 0,
+        "chapter_via_deductions": 0,
+        "normal_taxable_income": round_rupee(taxable_profit),
+        "special_rate_income": 0,
+        "special_rate_taxable_income": 0,
+        "total_taxable_income": round_rupee(taxable_profit),
+        "slab_tax": round_rupee(base_tax),
+        "base_tax": round_rupee(base_tax),
+        "tax_on_normal_income": round_rupee(base_tax),
+        "special_rate_tax": 0,
+        "tax_on_special_income": 0,
+        "gross_tax_before_rebate": round_rupee(base_tax),
+        "rebate_87a": 0,
+        "marginal_relief": 0,
+        "marginal_relief_87a": 0,
+        "tax_after_rebate": round_rupee(base_tax),
+        "surcharge": round_rupee(sur),
+        "surcharge_marginal_relief": round_rupee(sur_mr),
+        "surcharge_rate_applied_pct": sur_pct,
+        "health_and_education_cess": round_rupee(cess),
+        "cess": round_rupee(cess),
+        "partner_remuneration_allowed": round_rupee(partner_rem_allowed),
+        "sec_40b_allowed": round_rupee(partner_rem_allowed),
+        "sec_40b_cap": round_rupee(cap_40b),
+        "partner_interest_allowed": round_rupee(allowed_int),
+        "sec_194t_tds_applicable": sec_194t_applicable,
+        "tax_audit_required_44ab": tax_audit_44ab,
+        "gst_registration_required": gst_reg_req,
+        "total_tax_liability": total_tax,
+        "interest_and_fees": {"sec_234a": 0, "sec_234b": 0, "sec_234c": 0, "sec_234f": 0, "total_interest_and_fees": 0, "total": 0},
+        "taxes_paid_total": taxes_paid,
+        "net_tax_payable": int(net_pay),
+        "refund_due": int(ref_due),
+        "effective_tax_rate_pct": round((total_tax / taxable_profit) * 100.0, 2) if taxable_profit > 0 else 0.0,
+        "slab_breakdown": [{"range": "Partnership Firm / LLP Flat 30%", "min": 0, "max": None, "rate_pct": 30.0, "taxable_amount": round_rupee(taxable_profit), "tax": round_rupee(base_tax)}],
+        "deductions_breakdown": {"sec_40b_remuneration": round_rupee(partner_rem_allowed), "total_deductions": round_rupee(partner_rem_allowed)},
+        "deduction_breakdown": {"sec_40b_remuneration": round_rupee(partner_rem_allowed), "total_deductions": round_rupee(partner_rem_allowed)},
+        "business_breakdown": {"book_profit": round_rupee(book_p), "partner_remuneration_allowed": round_rupee(partner_rem_allowed), "net_business_income": round_rupee(taxable_profit)},
+        "capital_gains_breakdown": {"stcg_111a_taxable": 0, "ltcg_112a_gross": 0, "ltcg_112a_exemption": 0, "ltcg_112a_taxable": 0, "vda_115bbh_gains": 0, "vda_115bbh_tax": 0},
+    }
+    itr_rec = select_itr_form(inp, reg_res)
+    summary_msg = f"Partnership Firm / LLP (ITR-5): Taxable income ₹{round_rupee(taxable_profit):,} @ 30% + cess = ₹{total_tax:,} (Sec 40(b) allowed ₹{round_rupee(partner_rem_allowed):,})."
+    explanations = [
+        {"id": "in_firm_40b", "label": "Section 40(b) Partner Remuneration Cap", "eli5": f"Cap is 90% of first ₹6L book profit (min ₹3L) + 60% of balance = ₹{round_rupee(cap_40b):,}. Allowed: ₹{round_rupee(partner_rem_allowed):,}.", "amount_new": round_rupee(partner_rem_allowed), "amount_old": round_rupee(cap_40b)},
+        {"id": "in_firm_30pct", "label": "Flat 30% Tax + 12% Surcharge (>₹1Cr) + 4% Cess", "eli5": f"Taxable income ₹{round_rupee(taxable_profit):,} taxed at 30% = ₹{round_rupee(base_tax):,} + cess ₹{round_rupee(cess):,} = ₹{total_tax:,}.", "amount_new": total_tax, "amount_old": total_tax},
+        {"id": "in_firm_194t", "label": "Section 194T 10% TDS on Partner Payments", "eli5": f"10% TDS u/s 194T applies when aggregate partner remuneration/interest exceeds ₹20,000/yr (applicable: {sec_194t_applicable}).", "amount_new": round_rupee(bp.partner_remuneration + bp.partner_interest), "amount_old": 20000},
+    ]
+    return {
+        "country": "IN",
+        "currency": "INR",
+        "currency_symbol": "₹",
+        "assessment_year": inp.assessment_year,
+        "financial_year": AY_TO_FY[inp.assessment_year],
+        "entity_type": reg_res["entity_type"],
+        "recommended_regime": "partnership_llp",
+        "tax_savings_by_switching": 0,
+        "net_savings": 0,
+        "regime_comparison_summary": summary_msg,
+        "recommendation_summary": summary_msg,
+        "new_regime": reg_res,
+        "old_regime": reg_res,
+        "selected_regime_result": reg_res,
+        "itr_form_recommendation": itr_rec,
+        "itr_form": itr_rec,
+        "tax_audit_required_44ab": tax_audit_44ab,
+        "gst_registration_required": gst_reg_req,
+        "advance_tax_schedule": [],
+        "schedules": {"partnership": reg_res},
+        "explanations": explanations,
+        "line_item_explanations": explanations,
+    }
+
+
 def calculate(payload: dict[str, Any] | Any) -> dict[str, Any]:
-    """Entrypoint for India (`IN`) deterministic tax calculation across Old & New Regimes."""
+    """Entrypoint for India (`IN`) deterministic tax calculation across Individuals, Firms/LLPs & Companies."""
     raw = to_plain_dict(payload)
-    force_interest = bool(raw.get("compute_interest", False))
+    force_interest = parse_bool_flag(raw.get("compute_interest"), default=False)
     inp = normalize_india_tax_input(raw)
+
+    ent_norm = (inp.business_profession.entity_type or inp.taxpayer_profile.entity_type or "individual").strip().lower()
+    if ent_norm in ("company", "domestic_company"):
+        return _calculate_domestic_company(inp)
+    if ent_norm in ("partnership_firm", "partnership", "firm_llp", "llp"):
+        return _calculate_partnership_firm(inp)
 
     new_res = _compute_single_regime(inp, regime="new", force_interest=force_interest)
     old_res = _compute_single_regime(inp, regime="old", force_interest=force_interest)
@@ -1434,6 +1952,8 @@ def calculate(payload: dict[str, Any] | Any) -> dict[str, Any]:
         "selected_regime_result": selected_res,
         "itr_form_recommendation": itr_rec,
         "itr_form": itr_rec,
+        "tax_audit_required_44ab": selected_res.get("tax_audit_required_44ab", False),
+        "gst_registration_required": selected_res.get("gst_registration_required", False),
         "advance_tax_schedule": adv_schedule,
         "schedules": {
             "advance_tax": adv_schedule,

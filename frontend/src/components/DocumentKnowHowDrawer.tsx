@@ -11,9 +11,10 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import type { KnowHowDocId } from '../types/tax';
+import type { CountryCode, KnowHowDocId } from '../types/tax';
 
 export interface DocumentKnowHowDrawerProps {
+  country?: CountryCode;
   activeDoc: KnowHowDocId;
   assessmentYear: string;
   onSelectDoc: (doc: KnowHowDocId) => void;
@@ -44,6 +45,7 @@ function deriveFyFromAy(rawAy: string): { ay: string; fy: string } {
 }
 
 export const DocumentKnowHowDrawer: React.FC<DocumentKnowHowDrawerProps> = ({
+  country = 'IN',
   activeDoc,
   assessmentYear,
   onSelectDoc,
@@ -77,7 +79,132 @@ Warm regards,
     setTimeout(() => setCopiedEmail(false), 3000);
   };
 
-  const DOC_TABS: DocGuideSpec[] = [
+  const AU_TABS: DocGuideSpec[] = [
+    {
+      id: 'ato_prefill',
+      shortTab: '1. ATO Pre-Fill & STP',
+      title: `ATO Pre-Fill Report & STP Income Statement — FY ${assessmentYear}`,
+      sourceBadge: 'my.gov.au -> Australian Taxation Office',
+      passwordFormula: 'No Password (Secured inside myGov + myID)',
+      passwordDetail: 'Wait until your employer marks your STP Income Statement as "Tax ready" in mid-to-late July.',
+      steps: [
+        {
+          title: 'Sign in to myGov & open ATO Online',
+          path: 'my.gov.au -> Australian Taxation Office -> Employment -> Income statements',
+          detail: 'Verify gross salary, PAYG tax withheld, reportable fringe benefits, and employer Super Guarantee (12%).',
+        },
+        {
+          title: 'Check ATO Pre-Fill Bank Interest, ASX Dividends & HELP',
+          path: 'ATO -> Tax -> Lodgments -> Income tax -> Pre-fill Summary',
+          detail: 'Confirm franked dividend cash, franking credits (Div 207), Private Health Insurance statement, and HELP debt.',
+        },
+      ],
+      proTips: [
+        'Lodging before STP shows "Tax ready" often causes pre-fill mismatches and an ATO amendment later.',
+      ],
+    },
+    {
+      id: 'ato_noa',
+      shortTab: '2. ATO Notice of Assessment',
+      title: `ATO Notice of Assessment (NOA) — FY ${assessmentYear}`,
+      sourceBadge: 'myGov ATO Inbox · Instant PDF',
+      passwordFormula: 'No PDF Password',
+      passwordDetail: 'Your NOA shows your final Taxable Income, Medicare Levy / MLS, HELP repayment, and due date.',
+      steps: [
+        {
+          title: 'Open ATO Communication / Inbox',
+          path: 'my.gov.au -> ATO -> Communication -> History -> Notice of Assessment',
+          detail: 'Download the NOA PDF and note the issue date — you have 2 years (individuals/SBEs) u/s 170 ITAA 1936 to amend.',
+        },
+      ],
+      proTips: ['Always wait until your original NOA issues before lodging an online amendment in myGov!'],
+    },
+    {
+      id: 'ato_bas',
+      shortTab: '3. OSfB BAS & ABN',
+      title: `Business Activity Statement (BAS) & PAYG Instalments — FY ${assessmentYear}`,
+      sourceBadge: 'onlineservices.ato.gov.au/business (myID + RAM)',
+      passwordFormula: 'No File Password (myID Authenticated)',
+      passwordDetail: 'Export quarterly BAS G1/1A/1B (GST) and 5A (PAYG instalments) CSV/PDF for Sole Traders & Companies.',
+      steps: [
+        {
+          title: 'Export Integrated Client Account & BAS History',
+          path: 'Online Services for Business -> Lodgments -> Activity statements -> History',
+          detail: 'Sum all 4 quarters of 5A PAYG instalments so you claim 100% of tax already prepaid.',
+        },
+      ],
+      proTips: ['Small businesses < A$10M turnover can claim Instant Asset Write-Off for assets strictly < A$20,000!'],
+    },
+  ];
+
+  const US_TABS: DocGuideSpec[] = [
+    {
+      id: 'irs_transcript',
+      shortTab: '1. IRS Transcript (ID.me)',
+      title: `IRS Wage & Income Transcript — Tax Year ${assessmentYear}`,
+      sourceBadge: 'irs.gov/individuals/get-transcript (ID.me)',
+      passwordFormula: 'No PDF Password (ID.me 2FA)',
+      passwordDetail: 'Shows every W-2, 1099-NEC, 1099-INT, 1099-DIV, and 1099-B reported to the IRS under your SSN.',
+      steps: [
+        {
+          title: 'Sign in to IRS Online Account via ID.me',
+          path: 'irs.gov -> Sign in to your account -> Tax Records -> Get Transcript',
+          detail: 'Download BOTH "Wage & Income Transcript" and "Account Transcript" (for estimated payments).',
+        },
+      ],
+      proTips: ['Transcripts are the exact dataset the IRS Automated Underreporter uses to generate CP2000 notices!'],
+    },
+    {
+      id: 'form_w2',
+      shortTab: '2. Form W-2',
+      title: `Employer Form W-2 Wage & Tax Statement — TY ${assessmentYear}`,
+      sourceBadge: 'Employer Payroll (ADP / Gusto / Workday / Rippling)',
+      passwordFormula: 'Employer-specific (if any)',
+      passwordDetail: 'Box 1 = Taxable Wages (after Box 12 Code D 401(k)); Box 2 = Federal Withholding; Box 3/5 = SS & Medicare.',
+      steps: [
+        {
+          title: 'Download W-2 from Payroll Portal',
+          path: 'Payroll Portal -> Tax Documents -> Form W-2',
+          detail: 'Verify Box 12 Code D (pre-tax 401(k)) and Code W (HSA) match your paystubs.',
+        },
+      ],
+      proTips: ['Employers must furnish Form W-2 by January 31 each year.'],
+    },
+    {
+      id: 'form_1099',
+      shortTab: '3. 1099-NEC / INT / B',
+      title: `Forms 1099-NEC, 1099-INT, 1099-DIV & 1099-B — TY ${assessmentYear}`,
+      sourceBadge: 'Clients / Banks / Brokerages',
+      passwordFormula: 'No Password (Brokerage CSV/PDF)',
+      passwordDetail: 'Used for Schedule C self-employment income, interest/qualified dividends, and short/long-term capital gains.',
+      steps: [
+        {
+          title: 'Collect Client 1099-NEC & Brokerage Consolidated 1099',
+          path: 'Brokerage -> Tax Center -> Consolidated Form 1099 (1099-INT/DIV/B)',
+          detail: 'Even if a client paid < $600 and did not issue a 1099-NEC, self-employment income >= $400 must be reported.',
+        },
+      ],
+      proTips: ['Keep Schedule C expense receipts so an IRS CP2000 notice never taxes your gross 1099-NEC at 0% expenses!'],
+    },
+    {
+      id: 'form_1120s',
+      shortTab: '4. S-Corp 1120-S & K-1',
+      title: `S-Corp Form 1120-S & Schedule K-1 — TY ${assessmentYear}`,
+      sourceBadge: 'Corporate Accounting / CPA / TaxFiler',
+      passwordFormula: 'No Password',
+      passwordDetail: 'Due March 15 (Sept 15 with Form 7004). Box 1 ordinary income & Box 17 Code V QBI flow to personal Form 1040.',
+      steps: [
+        {
+          title: 'Reconcile Reasonable Officer W-2 & K-1 Profit',
+          path: 'Form 1120-S -> Schedule K-1 -> Form 1040 Schedule E & Form 8995',
+          detail: 'Deduct Officer W-2, employer FICA (7.65%), 50% meals, and post-Jan 19 100% OBBBA Bonus Depreciation.',
+        },
+      ],
+      proTips: ['Late Form 1120-S triggers $245+/month per-shareholder penalties even when $0 corporate tax is due!'],
+    },
+  ];
+
+  const IN_TABS: DocGuideSpec[] = [
     {
       id: 'past_itr',
       shortTab: '1. Past Filed ITR',
@@ -256,11 +383,20 @@ Warm regards,
     },
   ];
 
+  const DOC_TABS = country === 'AU' ? AU_TABS : country === 'US' ? US_TABS : IN_TABS;
   const current = DOC_TABS.find((d) => d.id === activeDoc) || DOC_TABS[0];
+
+  const portalHref =
+    country === 'AU'
+      ? 'https://my.gov.au'
+      : country === 'US'
+      ? 'https://www.irs.gov/individuals/get-transcript'
+      : 'https://eportal.incometax.gov.in';
+  const portalLabel =
+    country === 'AU' ? 'Open my.gov.au' : country === 'US' ? 'Open irs.gov' : 'Open eportal.incometax.gov.in';
 
   return (
     <div className="rounded-3xl border-2 border-emerald-500/50 dark:border-emerald-600/60 bg-white dark:bg-slate-900 p-5 sm:p-6 shadow-editorial-lg space-y-5">
-      {/* Top Bar: Title + Close */}
       <div className="flex items-start justify-between gap-4">
         <div className="flex items-center gap-2.5">
           <div className="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
@@ -269,14 +405,18 @@ Warm regards,
           <div>
             <div className="flex flex-wrap items-center gap-2">
               <h3 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
-                How to Get Every Tax Document (Zero Guesswork Guide)
+                How to Get Every Tax Document ({country} Guide)
               </h3>
               <span className="rounded-full bg-emerald-100 dark:bg-emerald-950 text-emerald-800 dark:text-emerald-300 px-2.5 py-0.5 text-[11px] font-mono font-semibold">
-                F.Y. {fy} ↔ A.Y. {ay}
+                {country === 'AU' ? `FY ${assessmentYear}` : country === 'US' ? `TY ${assessmentYear}` : `F.Y. ${fy} ↔ A.Y. ${ay}`}
               </span>
             </div>
             <p className="text-xs text-stone-500 dark:text-slate-400">
-              Exact click paths, password formulas, TRACES SSO shortcut, and ex-employer Form 16 recovery playbook.
+              {country === 'AU'
+                ? 'Exact myGov ATO Online & Online Services for Business paths for STP, Pre-Fill, BAS & NOA.'
+                : country === 'US'
+                ? 'Exact IRS ID.me transcript, Form W-2, 1099-NEC/B, and Form 1120-S K-1 acquisition paths.'
+                : 'Exact click paths, password formulas, TRACES SSO shortcut, and ex-employer Form 16 recovery playbook.'}
             </p>
           </div>
         </div>
@@ -290,44 +430,44 @@ Warm regards,
         </button>
       </div>
 
-      {/* Top Summary Strip: Self-Service vs Employer Rule + Live FY <-> AY Matcher */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
-        <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 space-y-1">
-          <div className="font-bold text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
-            <ShieldCheck className="w-4 h-4 shrink-0" />
-            <span>Self-Service on incometax.gov.in</span>
+      {country === 'IN' && (
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs">
+          <div className="rounded-2xl border border-emerald-200 dark:border-emerald-800/70 bg-emerald-50/70 dark:bg-emerald-950/30 p-3.5 space-y-1">
+            <div className="font-bold text-emerald-900 dark:text-emerald-300 flex items-center gap-1.5">
+              <ShieldCheck className="w-4 h-4 shrink-0" />
+              <span>Self-Service on incometax.gov.in</span>
+            </div>
+            <p className="text-stone-700 dark:text-slate-300 leading-relaxed">
+              You download <strong>Past ITR JSON</strong>, <strong>AIS / TIS</strong>, <strong>Form 26AS</strong> (via SSO
+              — <strong>no separate TRACES login!</strong>), and <strong>143(1)</strong> yourself.
+            </p>
           </div>
-          <p className="text-stone-700 dark:text-slate-300 leading-relaxed">
-            You download <strong>Past ITR JSON</strong>, <strong>AIS / TIS</strong>, <strong>Form 26AS</strong> (via SSO
-            — <strong>no separate TRACES login!</strong>), and <strong>143(1)</strong> yourself.
-          </p>
-        </div>
 
-        <div className="rounded-2xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 p-3.5 space-y-1">
-          <div className="font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            <span>Form 16 = Employer Only</span>
+          <div className="rounded-2xl border border-amber-200 dark:border-amber-800/70 bg-amber-50/70 dark:bg-amber-950/30 p-3.5 space-y-1">
+            <div className="font-bold text-amber-900 dark:text-amber-300 flex items-center gap-1.5">
+              <AlertTriangle className="w-4 h-4 shrink-0" />
+              <span>Form 16 = Employer Only</span>
+            </div>
+            <p className="text-stone-700 dark:text-slate-300 leading-relaxed">
+              Individuals <strong>cannot</strong> download Form 16 from TRACES or the tax portal. Get it from HR/Alumni —
+              or audit with Slots 1–3 if missing!
+            </p>
           </div>
-          <p className="text-stone-700 dark:text-slate-300 leading-relaxed">
-            Individuals <strong>cannot</strong> download Form 16 from TRACES or the tax portal. Get it from HR/Alumni —
-            or audit with Slots 1–3 if missing!
-          </p>
-        </div>
 
-        <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-950/70 p-3.5 space-y-1">
-          <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
-            <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
-            <span>Exact Year Dropdown Matcher</span>
+          <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-950/70 p-3.5 space-y-1">
+            <div className="font-bold text-slate-900 dark:text-white flex items-center gap-1.5">
+              <Sparkles className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>Exact Year Dropdown Matcher</span>
+            </div>
+            <p className="text-stone-700 dark:text-slate-300 leading-relaxed">
+              • Pick <strong className="font-mono text-emerald-700 dark:text-emerald-400">F.Y. {fy}</strong> in AIS & Form 16
+              <br />• Pick <strong className="font-mono text-emerald-700 dark:text-emerald-400">A.Y. {ay}</strong> in Form
+              26AS & Filed ITR
+            </p>
           </div>
-          <p className="text-stone-700 dark:text-slate-300 leading-relaxed">
-            • Pick <strong className="font-mono text-emerald-700 dark:text-emerald-400">F.Y. {fy}</strong> in AIS & Form 16
-            <br />• Pick <strong className="font-mono text-emerald-700 dark:text-emerald-400">A.Y. {ay}</strong> in Form
-            26AS & Filed ITR
-          </p>
         </div>
-      </div>
+      )}
 
-      {/* 6 Switchable Document Tabs */}
       <div className="flex flex-wrap gap-1.5 border-b border-stone-200 dark:border-slate-800 pb-3">
         {DOC_TABS.map((tab: DocGuideSpec) => {
           const active = tab.id === current.id;
@@ -348,7 +488,6 @@ Warm regards,
         })}
       </div>
 
-      {/* Active Document Detail Card */}
       <div className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
@@ -359,30 +498,28 @@ Warm regards,
           </div>
           {current.id !== 'form16' && current.id !== 'broker_cg' && (
             <a
-              href="https://eportal.incometax.gov.in"
+              href={portalHref}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 rounded-full bg-slate-900 dark:bg-emerald-500 text-white dark:text-slate-950 px-4 py-1.5 text-xs font-bold hover:opacity-90"
             >
-              <span>Open eportal.incometax.gov.in</span>
+              <span>{portalLabel}</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </a>
           )}
         </div>
 
-        {/* Password Formula Badge */}
         <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-[#FAF9F6] dark:bg-slate-950/60 p-3.5 flex items-start gap-3">
           <KeyRound className="w-4 h-4 text-emerald-600 dark:text-emerald-400 shrink-0 mt-0.5" />
           <div className="text-xs space-y-0.5">
             <div className="font-bold text-slate-900 dark:text-white">
-              Unlock / Password Formula:{' '}
+              Unlock / Access Formula:{' '}
               <code className="font-mono text-emerald-700 dark:text-emerald-400">{current.passwordFormula}</code>
             </div>
             <p className="text-stone-600 dark:text-slate-400 leading-relaxed">{current.passwordDetail}</p>
           </div>
         </div>
 
-        {/* Numbered Steps */}
         <div className="space-y-2.5">
           {current.steps.map((s, idx: number) => (
             <div
@@ -403,8 +540,7 @@ Warm regards,
           ))}
         </div>
 
-        {/* Ex-Employer 1-Click Copy HR Email Template (Form 16 Tab Only) */}
-        {current.id === 'form16' && (
+        {country === 'IN' && current.id === 'form16' && (
           <div className="rounded-2xl border border-emerald-300 dark:border-emerald-800/80 bg-emerald-50/60 dark:bg-emerald-950/30 p-4 space-y-2.5">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-2 text-xs font-bold text-emerald-900 dark:text-emerald-300">
@@ -426,7 +562,6 @@ Warm regards,
           </div>
         )}
 
-        {/* Edge-Case Pro Tips */}
         <div className="rounded-2xl border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-3.5 space-y-1.5">
           {current.proTips.map((tip: string, idx: number) => (
             <div key={idx} className="flex items-start gap-2 text-xs text-stone-700 dark:text-slate-300">

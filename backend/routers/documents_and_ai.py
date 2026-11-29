@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import json
-from typing import Any, Dict
+from typing import Any, Dict, Optional
 
 from backend._compat import APIRouter, HTTPException, Request
 
@@ -25,6 +25,7 @@ router = APIRouter(prefix="/api", tags=["Document Scanner, Notices & Live Copilo
                         "type": "object",
                         "properties": {
                             "file": {"type": "string", "format": "binary"},
+                            "country": {"type": "string"},
                             "doc_type_hint": {"type": "string"},
                             "password": {"type": "string"},
                             "pan_hint": {"type": "string"},
@@ -35,6 +36,7 @@ router = APIRouter(prefix="/api", tags=["Document Scanner, Notices & Live Copilo
                     "schema": {
                         "type": "object",
                         "properties": {
+                            "country": {"type": "string"},
                             "raw_text": {"type": "string"},
                             "raw_json": {"type": "object"},
                             "filename": {"type": "string"},
@@ -55,31 +57,37 @@ async def parse_document_endpoint(request: Request) -> Dict[str, Any]:
     if "multipart/form-data" in ctype or "application/x-www-form-urlencoded" in ctype:
         form = await request.form()
         upload = form.get("file")
+        country = str(form.get("country") or "").strip() or None
         hint = str(form.get("doc_type_hint") or "").strip() or None
         password = str(form.get("password") or "").strip() or None
         pan_hint = str(form.get("pan_hint") or "").strip() or None
         raw_text_field = str(form.get("raw_text") or "").strip() or None
 
-        if upload is not None and hasattr(upload, "read"):
-            file_bytes = await upload.read()  # type: ignore[misc]
-            filename = getattr(upload, "filename", "") or "uploaded_document"
-            upload_ctype = getattr(upload, "content_type", "") or ""
-            return parse_tax_document(
-                file_bytes=file_bytes,
-                filename=filename,
-                content_type=upload_ctype,
-                raw_text=raw_text_field,
-                doc_type_hint=hint,
-                password=password,
-                pan_hint=pan_hint,
-            )
-        if raw_text_field:
-            return parse_tax_document(
-                raw_text=raw_text_field,
-                doc_type_hint=hint,
-                password=password,
-                pan_hint=pan_hint,
-            )
+        try:
+            if upload is not None and hasattr(upload, "read"):
+                file_bytes = await upload.read()  # type: ignore[misc]
+                filename = getattr(upload, "filename", "") or "uploaded_document"
+                upload_ctype = getattr(upload, "content_type", "") or ""
+                return parse_tax_document(
+                    file_bytes=file_bytes,
+                    filename=filename,
+                    content_type=upload_ctype,
+                    raw_text=raw_text_field,
+                    doc_type_hint=hint,
+                    password=password,
+                    pan_hint=pan_hint,
+                    country_hint=country,
+                )
+            if raw_text_field:
+                return parse_tax_document(
+                    raw_text=raw_text_field,
+                    doc_type_hint=hint,
+                    password=password,
+                    pan_hint=pan_hint,
+                    country_hint=country,
+                )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
         raise HTTPException(status_code=400, detail="Multipart request must include a 'file' upload or 'raw_text' field.")
 
     if "application/json" in ctype:
@@ -90,39 +98,51 @@ async def parse_document_endpoint(request: Request) -> Dict[str, Any]:
         if not isinstance(body, dict):
             raise HTTPException(status_code=400, detail="JSON body must be an object.")
 
-        # Support direct official ITR/AIS JSON pasted at top level OR wrapped {raw_text, raw_json}
-        if any(
-            k in body
-            for k in (
-                "ITR",
-                "ITR1",
-                "ITR2",
-                "ITR3",
-                "ITR4",
-                "PartA_GEN1",
-                "PartB-TI",
-                "PartB_TTI",
-                "aisHeader",
-                "tdsTcsInformation",
-                "partA",
-                "jsonVersion",
+        country = str(body.get("country") or "").strip() or None
+
+        try:
+            # Support direct official ITR/AIS/ATO/IRS JSON pasted at top level OR wrapped {raw_text, raw_json}
+            if any(
+                k in body
+                for k in (
+                    "ITR",
+                    "ITR1",
+                    "ITR2",
+                    "ITR3",
+                    "ITR4",
+                    "PartA_GEN1",
+                    "PartB-TI",
+                    "PartB_TTI",
+                    "aisHeader",
+                    "tdsTcsInformation",
+                    "tisSummary",
+                    "tdsInformation",
+                    "sftInformation",
+                    "partA",
+                    "jsonVersion",
+                    "stp_income_statements",
+                    "forms_reported",
+                    "document_type",
+                )
+            ) and "raw_text" not in body and "raw_json" not in body:
+                return parse_tax_document(raw_json=body, filename="direct_portal.json", country_hint=country)
+
+            raw_text = body.get("raw_text")
+            raw_json = body.get("raw_json")
+            if raw_text is None and raw_json is None:
+                raise HTTPException(status_code=400, detail="Provide 'raw_text' or 'raw_json' in JSON body.")
+
+            return parse_tax_document(
+                raw_text=str(raw_text) if raw_text is not None else None,
+                raw_json=raw_json if isinstance(raw_json, dict) else None,
+                filename=str(body.get("filename") or ""),
+                doc_type_hint=body.get("doc_type_hint"),
+                password=body.get("password"),
+                pan_hint=body.get("pan_hint"),
+                country_hint=country,
             )
-        ):
-            return parse_tax_document(raw_json=body, filename="direct_portal.json")
-
-        raw_text = body.get("raw_text")
-        raw_json = body.get("raw_json")
-        if raw_text is None and raw_json is None:
-            raise HTTPException(status_code=400, detail="Provide 'raw_text' or 'raw_json' in JSON body.")
-
-        return parse_tax_document(
-            raw_text=str(raw_text) if raw_text is not None else None,
-            raw_json=raw_json if isinstance(raw_json, dict) else None,
-            filename=str(body.get("filename") or ""),
-            doc_type_hint=body.get("doc_type_hint"),
-            password=body.get("password"),
-            pan_hint=body.get("pan_hint"),
-        )
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     # Plain-text body fallback
     raw_bytes = await request.body()
@@ -147,6 +167,7 @@ async def parse_document_endpoint(request: Request) -> Dict[str, Any]:
                     "schema": {
                         "type": "object",
                         "properties": {
+                            "country": {"type": "string"},
                             "notice_text": {"type": "string"},
                             "section_hint": {"type": "string"},
                             "assessment_year": {"type": "string"},
@@ -158,7 +179,9 @@ async def parse_document_endpoint(request: Request) -> Dict[str, Any]:
                         "type": "object",
                         "properties": {
                             "file": {"type": "string", "format": "binary"},
+                            "country": {"type": "string"},
                             "section_hint": {"type": "string"},
+                            "assessment_year": {"type": "string"},
                             "password": {"type": "string"},
                         },
                     }
@@ -168,12 +191,13 @@ async def parse_document_endpoint(request: Request) -> Dict[str, Any]:
     },
 )
 async def decode_notice_endpoint(request: Request) -> Dict[str, Any]:
-    """Decode Income Tax Notices (143(1), 139(9), 133(6), 148, 245) from uploaded PDF/txt or JSON text."""
+    """Decode Tax Notices (IN ITD, AU ATO, US IRS) from uploaded PDF/txt or JSON text."""
     ctype = (request.headers.get("content-type") or "").lower()
 
     if "multipart/form-data" in ctype or "application/x-www-form-urlencoded" in ctype:
         form = await request.form()
         upload = form.get("file")
+        country = str(form.get("country") or "").strip() or None
         hint = str(form.get("section_hint") or "").strip() or None
         ay = str(form.get("assessment_year") or "").strip() or None
         password = str(form.get("password") or "").strip() or None
@@ -190,7 +214,10 @@ async def decode_notice_endpoint(request: Request) -> Dict[str, Any]:
 
         if not notice_text and not hint:
             raise HTTPException(status_code=400, detail="Provide a notice file or 'notice_text'.")
-        return decode_tax_notice(notice_text=notice_text, section_hint=hint, assessment_year=ay)
+        try:
+            return decode_tax_notice(notice_text=notice_text, section_hint=hint, assessment_year=ay, country=country)
+        except ValueError as exc:
+            raise HTTPException(status_code=422, detail=str(exc)) from exc
 
     try:
         body = await request.json()
@@ -201,29 +228,44 @@ async def decode_notice_endpoint(request: Request) -> Dict[str, Any]:
             raise HTTPException(status_code=400, detail="Provide 'notice_text' or upload a notice PDF.")
         return decode_tax_notice(notice_text=txt)
 
+    if not isinstance(body, dict):
+        raise HTTPException(status_code=400, detail="Expected JSON object body.")
+
     notice_text = str(body.get("notice_text") or "").strip()
     section_hint = body.get("section_hint")
+    country = body.get("country")
     if not notice_text and not section_hint:
         raise HTTPException(status_code=400, detail="Provide 'notice_text' or 'section_hint'.")
-    return decode_tax_notice(
-        notice_text=notice_text,
-        section_hint=section_hint,
-        assessment_year=body.get("assessment_year"),
-    )
+    try:
+        return decode_tax_notice(
+            notice_text=notice_text,
+            section_hint=section_hint,
+            assessment_year=body.get("assessment_year"),
+            country=country,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/assistant/ask")
 async def assistant_ask_endpoint(payload: AssistantAskRequest) -> Dict[str, Any]:
-    """Answer Indian/US tax questions with statutory citations + live web / Google Search grounding."""
-    return await ask_tax_assistant(
-        question=payload.question,
-        assessment_year=payload.assessment_year,
-        country=payload.country,
-        include_live_web=payload.include_live_web,
-    )
+    """Answer AU/IN/US tax questions with statutory citations + live web / Google Search grounding."""
+    try:
+        return await ask_tax_assistant(
+            question=payload.question,
+            assessment_year=payload.assessment_year,
+            country=payload.country,
+            include_live_web=payload.include_live_web,
+            user_context=payload.user_context,
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.get("/tax-laws/live-updates")
-async def live_tax_law_updates_endpoint() -> Dict[str, Any]:
-    """Fetch live PIB/CBDT notifications + verified statutory updates across Assessment Years."""
-    return await get_live_tax_law_updates()
+async def live_tax_law_updates_endpoint(country: Optional[str] = None) -> Dict[str, Any]:
+    """Fetch live PIB/CBDT notifications + verified statutory updates across AU, IN, and US."""
+    try:
+        return await get_live_tax_law_updates(country=country)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

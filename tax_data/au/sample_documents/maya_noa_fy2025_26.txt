@@ -1,0 +1,22 @@
+AUSTRALIAN TAXATION OFFICE (ATO) - NOTICE OF ASSESSMENT
+Income Year Ended: 30 June 2026 (FY 2025-26)
+================================================================================
+Taxpayer Name          : MAYA CHEN
+Reference Number       : 7182930481923
+Residency Status       : Resident for tax purposes
+--------------------------------------------------------------------------------
+Your Taxable Income                           : A$ 117,164.00
+  (Salary A$115,000 + Franked Div A$5,000 + Net 50% LTCG A$4,000 - Ded A$6,836)
+Tax on Taxable Income (Stage 3 Rates)         : A$  25,937.20
+Plus: Medicare Levy (2.0%)                    : A$   2,343.28
+Plus: Medicare Levy Surcharge (Tier 2, 1.25% on A$122,164): A$   1,527.05
+Plus: Compulsory HELP Repayment (Marginal FY25-26): A$   8,274.60
+Less: Refundable Franking Credit Offset       : A$  (1,500.00)
+--------------------------------------------------------------------------------
+Total Tax Payable                             : A$  36,582.13
+Less: PAYG Withholding Credits                : A$ (28,000.00)
+--------------------------------------------------------------------------------
+NET AMOUNT PAYABLE (DUE DATE: 21 NOV 2026)    : A$   8,582.13
+================================================================================
+Note: Amendment period under s 170 ITAA 1936 is 2 years from the day after
+this Notice of Assessment is given.

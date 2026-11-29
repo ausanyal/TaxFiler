@@ -1,10 +1,11 @@
-"""Plain-English Indian Income Tax Notice Decoder (143(1), 139(9), 133(6), 148, 245, 154)."""
+"""Plain-English Multi-Country Tax Notice Decoder (India ITD, Australia ATO, US IRS)."""
 
 from __future__ import annotations
 
 import re
 from typing import Any, Dict, List, Optional
 
+from backend.services.data_loader import load_notice_profiles
 from backend.services.document_scanner import parse_indian_number
 
 
@@ -106,52 +107,235 @@ NOTICE_PROFILES: Dict[str, Dict[str, Any]] = {
 }
 
 
-def _detect_notice_section(text: str, section_hint: Optional[str] = None) -> str:
+def _normalize_severity(raw_sev: Any, default: str = "medium") -> str:
+    txt = str(raw_sev or default).strip().lower()
+    if "high" in txt:
+        return "high"
+    if "low" in txt and "medium" not in txt:
+        return "low"
+    if "medium" in txt:
+        return "medium"
+    return default
+
+
+def _detect_notice_country(
+    text: str,
+    section_hint: Optional[str] = None,
+    country_hint: Optional[str] = None,
+) -> str:
+    if country_hint:
+        cc = str(country_hint).strip().upper()
+        if cc in ("AU", "IN", "US"):
+            return cc
+        raise ValueError(f"Unsupported country '{country_hint}'. Supported values: AU, IN, US.")
+
     combined = f"{section_hint or ''} {text}".upper()
+    au_markers = (
+        "AUSTRALIAN TAXATION OFFICE",
+        "ATO",
+        "NOTICE OF ASSESSMENT",
+        "ATO_NOA",
+        "ATO_BAS",
+        "ATO_DIV7A",
+        "ATO_PAYG",
+        "BAS REVIEW",
+        "DIVISION 7A",
+        "DIV 7A",
+        "SUPERANNUATION GUARANTEE",
+        "SUPER GUARANTEE",
+        "MYGOV",
+        "TFN",
+        "ABN",
+        "PAYG",
+        "MEDICARE LEVY",
+        "FRANKING CREDIT",
+        "A$",
+        "AUD",
+    )
+    us_markers = (
+        "INTERNAL REVENUE SERVICE",
+        "IRS",
+        "CP2000",
+        "CP14",
+        "CP504",
+        "LETTER 525",
+        "IRS_CP2000",
+        "IRS_CP14",
+        "IRS_CP504",
+        "IRS_LETTER_525",
+        "FORM 1040",
+        "1040-X",
+        "1099-NEC",
+        "1099-B",
+        "W-2",
+        "IRC §",
+        "IRC ",
+        "UNDERREPORTER",
+        "AUR",
+        "USD",
+    )
+    au_score = sum(1 for m in au_markers if m in combined)
+    us_score = sum(1 for m in us_markers if m in combined)
+    in_markers = ("143(1)", "139(9)", "133(6)", "148A", "U/S 148", "U/S 245", "CPC BENGALURU", "INCOME TAX DEPARTMENT", "EPORTAL.INCOMETAX.GOV.IN", "₹", "INR", "PAN")
+    in_score = sum(1 for m in in_markers if m in combined)
+
+    if au_score > max(us_score, in_score):
+        return "AU"
+    if us_score > max(au_score, in_score):
+        return "US"
+    return "IN"
+
+
+def _detect_notice_section(country: str, text: str, section_hint: Optional[str] = None) -> str:
+    combined = f"{section_hint or ''} {text}".upper()
+    if country == "AU":
+        if "DIV 7A" in combined or "DIVISION 7A" in combined or "SUPERANNUATION GUARANTEE" in combined or "SGC" in combined or "ATO_DIV7A" in combined:
+            return "ATO_DIV7A_SG_AUDIT"
+        if "BAS" in combined or "GST" in combined or "ATO_BAS" in combined:
+            return "ATO_BAS_REVIEW"
+        if "PAYG" in combined and ("DEBT" in combined or "OVERDUE" in combined or "INSTALMENT" in combined or "ATO_PAYG" in combined):
+            return "ATO_PAYG_DEBT"
+        return "ATO_NOA"
+
+    if country == "US":
+        if "CP504" in combined or "INTENT TO LEVY" in combined:
+            return "IRS_CP504"
+        if "CP14" in combined or ("BALANCE DUE" in combined and "CP2000" not in combined and "525" not in combined):
+            return "IRS_CP14"
+        if "525" in combined or "EXAMINATION REPORT" in combined or "30-DAY LETTER" in combined:
+            return "IRS_LETTER_525"
+        return "IRS_CP2000"
+
     if "139(9)" in combined or "DEFECTIVE" in combined:
         return "139(9)"
     if "148" in combined or "ESCAPING ASSESSMENT" in combined:
         return "148"
     if "133(6)" in combined:
         return "133(6)"
-    if "SECTION 245" in combined or "U/S 245" in combined or "OUTSTANDING DEMAND" in combined and "REFUND" in combined:
+    if "SECTION 245" in combined or "U/S 245" in combined or ("OUTSTANDING DEMAND" in combined and "REFUND" in combined):
         return "245"
     return "143(1)"
+
+
+def _build_kb_notice_profile(kb_entry: Dict[str, Any], country: str, code: str) -> Dict[str, Any]:
+    steps_raw = kb_entry.get("what_to_do") or []
+    portal_path = str(kb_entry.get("portal_path") or ("myGov -> ATO" if country == "AU" else "irs.gov/account"))
+    portal_steps: List[Dict[str, Any]] = []
+    for idx, item in enumerate(steps_raw, start=1):
+        portal_steps.append({
+            "step": idx,
+            "action": f"Step {idx} ({kb_entry.get('section') or code})",
+            "detail": str(item),
+        })
+    if portal_path:
+        portal_steps.append({
+            "step": len(portal_steps) + 1,
+            "action": "Official Portal Path",
+            "detail": portal_path,
+        })
+
+    return {
+        "notice_title": str(kb_entry.get("title") or code),
+        "default_severity": _normalize_severity(kb_entry.get("severity_default"), "medium"),
+        "urgency_deadline": str(kb_entry.get("response_deadline") or "Review notice date and statutory response deadline."),
+        "plain_english_why": str(kb_entry.get("why_you_got_it") or ""),
+        "what_to_check": list(steps_raw) + ([f"Statutory reference: {kb_entry.get('section')}"] if kb_entry.get("section") else []),
+        "portal_response_steps": portal_steps,
+        "official_url": kb_entry.get("official_url"),
+        "section": kb_entry.get("section") or code,
+    }
 
 
 def decode_tax_notice(
     notice_text: str,
     section_hint: Optional[str] = None,
     assessment_year: Optional[str] = None,
+    country: Optional[str] = None,
 ) -> Dict[str, Any]:
-    """Decode an Indian Income Tax Notice into plain English with actionable portal steps."""
-    sec = _detect_notice_section(notice_text, section_hint=section_hint)
-    profile = NOTICE_PROFILES.get(sec, NOTICE_PROFILES["143(1)"])
+    """Decode a tax notice (IN ITD, AU ATO, or US IRS) into plain English with actionable steps."""
+    cc = _detect_notice_country(notice_text, section_hint=section_hint, country_hint=country)
+    sec = _detect_notice_section(cc, notice_text, section_hint=section_hint)
 
+    kb_notices = load_notice_profiles(cc)
+    kb_by_code = {
+        str(n.get("code")).strip().upper(): n
+        for n in kb_notices
+        if isinstance(n, dict) and n.get("code")
+    }
+    if cc in ("AU", "US"):
+        kb_entry = kb_by_code.get(sec.upper()) or (kb_notices[0] if kb_notices else None)
+        profile = _build_kb_notice_profile(kb_entry or {}, cc, sec)
+    else:
+        base_prof = dict(NOTICE_PROFILES.get(sec, NOTICE_PROFILES["143(1)"]))
+        kb_entry = kb_by_code.get(sec.upper())
+        if kb_entry:
+            if kb_entry.get("official_url"):
+                base_prof.setdefault("official_url", kb_entry.get("official_url"))
+            base_prof.setdefault("section", kb_entry.get("section") or f"Section {sec}")
+        else:
+            base_prof.setdefault("section", f"Section {sec}")
+        profile = base_prof
+
+    demand_labels = (
+        r"(?:Net\s*Tax\s*Demand(?:\s*Payable)?|Tax\s*Demand(?:\s*Payable)?|Demand\s*Payable|"
+        r"Net\s*Amount\s*Payable|Amount\s*Payable|Balance\s*Payable|Demand\s*Raised|"
+        r"Outstanding\s*Demand|Proposed\s*(?:increase\s*in\s*tax|tax\s*increase|Amount\s*Due|Balance\s*Due|Adjustment|Deficiency)|"
+        r"Potential\s*liability|Unpaid\s*balance(?:\s*due)?|Balance\s*Due|Amount\s*Due|Total\s*Payable)"
+    )
+    cur_req = r"(?:A\$|\$|AUD|USD|Rs\.?|₹|INR)"
+    cur_pat = r"(?:A\$|\$|AUD|USD|Rs\.?|₹|INR)?"
     demand_m = re.search(
-        r"(?:Net\s*Amount\s*Payable|Demand\s*Raised|Outstanding\s*Demand|Amount\s*Payable)[^\d\n]{0,50}((?:Rs\.?|₹|INR)?\s*[\d,]+(?:\.\d+)?)",
+        rf"{demand_labels}[^\n]{{0,60}}?({cur_req}\s*-?\s*[\d,]+(?:\.\d+)?|-?\s*{cur_req}\s*[\d,]+(?:\.\d+)?)",
         notice_text,
         re.IGNORECASE,
+    )
+    if not demand_m:
+        demand_m = re.search(
+            rf"{demand_labels}(?:\s*\([^)\n]{{0,45}}\))?[^\d\-\n]{{0,50}}(-?\s*{cur_pat}\s*[\d,]+(?:\.\d+)?)",
+            notice_text,
+            re.IGNORECASE,
+        )
+    refund_search_text = re.sub(
+        r"(?i)\b(?:intent\s+to\s+)?levy\b[^.\n]{0,50}\brefund\b",
+        "",
+        notice_text,
     )
     refund_m = re.search(
-        r"(?:Refund\s*(?:Due|Determined|Issued|Amount))[^\d\n]{0,50}((?:Rs\.?|₹|INR)?\s*[\d,]+(?:\.\d+)?)",
+        rf"(?:Refund\s*(?:Due|Determined|Issued|Amount)?|Estimated\s*Refund|Outcome\s*of\s*notice[^\n]{{0,30}}Refund|Credit\s*Balance)(?:\s*\([^)\n]{{0,45}}\))?[^.\n\d\-]{{0,50}}?(-?\s*{cur_pat}\s*[\d,]+(?:\.\d+)?)",
+        refund_search_text,
+        re.IGNORECASE,
+    )
+    demand_amt = abs(parse_indian_number(demand_m.group(1))) if demand_m else 0.0
+    refund_amt = abs(parse_indian_number(refund_m.group(1))) if refund_m else 0.0
+
+    # Handle ATO NOA lines like "Outcome of notice: -$1,420.00 CR (Refund)" or "Amount payable: $0.00"
+    if refund_amt == 0.0:
+        cr_m = re.search(rf"(-?\s*{cur_pat}\s*[\d,]+(?:\.\d+)?)\s*(?:CR\b|\(?\s*Refund\s*\)?)", refund_search_text, re.IGNORECASE)
+        if cr_m:
+            refund_amt = abs(parse_indian_number(cr_m.group(1)))
+
+    if cc == "AU":
+        fy_m = re.search(r"(?:Financial\s*Year|Income\s*Year|FY)\s*[:\-]?\s*(20\d{2}\s*-\s*\d{2,4})", notice_text, re.IGNORECASE)
+        detected_ay = assessment_year or (fy_m.group(1).replace(" ", "") if fy_m else "2025-26")
+    elif cc == "US":
+        ty_m = re.search(r"(?:Tax\s*Year|TY)\s*[:\-]?\s*(20\d{2})", notice_text, re.IGNORECASE)
+        detected_ay = assessment_year or (ty_m.group(1) if ty_m else "2025")
+    else:
+        ay_m = re.search(r"Assessment\s*Year\s*[:\-]?\s*(20\d{2}\s*-\s*\d{2,4})", notice_text, re.IGNORECASE)
+        detected_ay = assessment_year or (ay_m.group(1).replace(" ", "") if ay_m else "2025-26")
+
+    din_m = re.search(
+        r"(?:DIN|Communication\s*Reference\s*No\.?|Notice\s*Reference|Reference\s*Number|Control\s*Number)[^\w\n]{0,15}([A-Z0-9/\-]{6,35})",
         notice_text,
         re.IGNORECASE,
     )
-    demand_amt = parse_indian_number(demand_m.group(1)) if demand_m else 0.0
-    refund_amt = parse_indian_number(refund_m.group(1)) if refund_m else 0.0
-
-    ay_m = re.search(r"Assessment\s*Year\s*[:\-]?\s*(20\d{2}\s*-\s*\d{2,4})", notice_text, re.IGNORECASE)
-    detected_ay = assessment_year or (ay_m.group(1).replace(" ", "") if ay_m else "2025-26")
-
-    din_m = re.search(r"(?:DIN|Communication\s*Reference\s*No\.?)[^\w\n]{0,15}([A-Z0-9/\-]{8,35})", notice_text, re.IGNORECASE)
     din = din_m.group(1) if din_m else None
 
-    severity = profile["default_severity"]
-    validity = "verify_against_ais_and_26as"
+    severity = _normalize_severity(profile.get("default_severity"), "medium")
+    validity = "verify_against_ais_and_26as" if cc == "IN" else ("verify_against_ato_prefill" if cc == "AU" else "verify_against_irs_transcript")
     why_extra = ""
 
-    if sec == "143(1)":
+    if cc == "IN" and sec == "143(1)":
         if demand_amt == 0 and refund_amt > 0:
             severity = "low"
             validity = "no_demand_refund_approved"
@@ -168,9 +352,36 @@ def decode_tax_notice(
             elif "TDS" in notice_text.upper():
                 validity = "often_invalid_tds_credit_mismatch_file_154"
                 why_extra = f" Demand of ₹{demand_amt:,.0f} appears linked to TDS mismatch — verify Form 26AS and file Sec 154 Rectification instead of paying twice."
+    elif cc == "AU":
+        if sec == "ATO_NOA" and demand_amt == 0 and refund_amt > 0:
+            severity = "low"
+            validity = "no_demand_refund_approved"
+            why_extra = f" Detected refund outcome of A${refund_amt:,.2f} with no tax payable. Verify all pre-fill bank interest, franked dividends, and HELP repayments."
+        elif demand_amt > 0:
+            severity = "high" if demand_amt >= 2000 or sec in ("ATO_DIV7A_SG_AUDIT", "ATO_PAYG_DEBT") else "medium"
+            validity = "verify_ato_prefill_and_offsets"
+            why_extra = f" Detected amount payable of A${demand_amt:,.2f}. Reconcile against myGov ATO pre-fill and lodge an amendment or objection if records differ."
+    elif cc == "US":
+        if sec == "IRS_CP2000":
+            severity = "high" if demand_amt >= 1000 else "medium"
+            validity = "verify_against_wage_and_income_transcript_and_offsetting_deductions"
+            if demand_amt > 0:
+                why_extra = f" Proposed balance due detected: ${demand_amt:,.2f}. Do NOT blindly pay or file 1040-X unless instructed; check missing Schedule C expenses, 8949 basis, or 20% QBI."
+        elif sec in ("IRS_CP504", "IRS_LETTER_525"):
+            severity = "high"
+            validity = "urgent_statutory_response_required"
 
+    display_sec = sec
+    if cc == "US" and sec.startswith("IRS_"):
+        display_sec = sec.replace("IRS_", "").replace("LETTER_525", "Letter 525")
+
+    statutory_sec = str(profile.get("section") or display_sec)
     return {
-        "detected_section": sec,
+        "country": cc,
+        "detected_section": display_sec,
+        "notice_code": sec,
+        "statutory_section": statutory_sec,
+        "cited_rules": [statutory_sec],
         "assessment_year": detected_ay,
         "din_reference": din,
         "notice_title": profile["notice_title"],
@@ -182,4 +393,5 @@ def decode_tax_notice(
         "plain_english_why": profile["plain_english_why"] + why_extra,
         "what_to_check": profile["what_to_check"],
         "portal_response_steps": profile["portal_response_steps"],
+        "official_url": profile.get("official_url"),
     }

@@ -16,10 +16,14 @@ from typing import Any
 
 from ...schemas import (
     AY_TO_FY,
+    _is_mapping_or_model,
     _non_neg,
     _num,
+    coerce_plain_dict,
     normalize_assessment_year,
     normalize_india_tax_input,
+    parse_bool_flag,
+    parse_optional_bool,
     to_plain_dict,
 )
 from .calculator import calculate, round_288, round_rupee
@@ -27,12 +31,22 @@ from .calculator import calculate, round_288, round_rupee
 
 def _compute_breakeven_old_deductions(raw_payload: dict[str, Any], baseline: dict[str, Any]) -> dict[str, Any]:
     """Binary-search exact total Old Regime deductions needed for Old Regime tax <= New Regime tax."""
+    ent = str(baseline.get("entity_type") or "").lower()
+    if ent in ("domestic_company", "company", "partnership_firm", "partnership", "firm_llp", "llp"):
+        return {
+            "old_already_beats_or_ties_new": baseline["old_regime"]["total_tax_liability"] <= baseline["new_regime"]["total_tax_liability"],
+            "additional_deductions_needed_for_old_to_beat_new": 0,
+            "breakeven_total_deductions": 0,
+            "current_old_deductions": 0,
+            "explanation": f"Entity type '{ent}' uses corporate/firm tax schedules rather than individual Old/New Chapter VI-A break-even.",
+        }
+
     new_tax = baseline["new_regime"]["total_tax_liability"]
     old_tax = baseline["old_regime"]["total_tax_liability"]
     current_old_ded = (
         baseline["old_regime"]["chapter_via_deductions"]
-        + baseline["old_regime"]["salary_breakdown"]["hra_exemption"]
-        + baseline["old_regime"]["house_property_breakdown"]["self_occupied_interest_allowed"]
+        + baseline["old_regime"].get("salary_breakdown", {}).get("hra_exemption", 0)
+        + baseline["old_regime"].get("house_property_breakdown", {}).get("self_occupied_interest_allowed", 0)
     )
 
     if old_tax <= new_tax:
@@ -68,7 +82,7 @@ def _compute_breakeven_old_deductions(raw_payload: dict[str, Any], baseline: dic
     for _ in range(28):
         mid = (lo + hi) / 2.0
         probe = copy.deepcopy(raw_payload)
-        probe_ded = to_plain_dict(probe.get("deductions") or {})
+        probe_ded = coerce_plain_dict(probe.get("deductions"))
         probe_ded["other_deductions"] = _non_neg(probe_ded.get("other_deductions", 0.0)) + mid
         probe["deductions"] = probe_ded
         res_mid = calculate(probe)
@@ -160,36 +174,88 @@ def _compute_capital_gains_harvesting(
     }
 
 
+def _pick_residency(dicts: tuple[dict[str, Any], ...], *keys: str, default: Any = None) -> Any:
+    for key in keys:
+        for d in dicts:
+            if key in d and d[key] is not None:
+                return d[key]
+    return default
+
+
+def _unpack_residency_dicts(raw: dict[str, Any]) -> tuple[dict[str, Any], ...]:
+    parts: list[dict[str, Any]] = [raw]
+    for container_key in ("residency", "taxpayer_profile"):
+        sub = raw.get(container_key)
+        if sub is not None and not isinstance(sub, (str, bytes, int, float, bool, list, tuple, set)):
+            try:
+                parts.append(to_plain_dict(sub))
+            except TypeError:
+                pass
+    return tuple(parts)
+
+
 def evaluate_residential_status(payload: dict[str, Any] | Any) -> dict[str, Any]:
     """Deterministic Section 6 Indian Residential Status (`ROR`, `RNOR`, `NRI`) calculator."""
     raw = to_plain_dict(payload)
-    ay = normalize_assessment_year(raw.get("assessment_year") or raw.get("ay"), default="2026-27")
+    dicts = _unpack_residency_dicts(raw)
+    ay = normalize_assessment_year(_pick_residency(dicts, "assessment_year", "ay"), default="2026-27")
     fy = AY_TO_FY[ay]
 
-    days_cur = int(_non_neg(raw.get("days_in_india_current_fy", raw.get("days_current_fy", 200))))
+    days_cur = int(
+        _non_neg(
+            _pick_residency(dicts, "days_in_india_current_fy", "days_current_fy", "days_in_india", default=200)
+        )
+    )
     days_prev4 = int(
-        _non_neg(raw.get("days_in_india_preceding_4_fys", raw.get("days_in_india_prev_4_fys", 730)))
+        _non_neg(_pick_residency(dicts, "days_in_india_preceding_4_fys", "days_in_india_prev_4_fys", default=730))
     )
     days_prev7 = int(
-        _non_neg(raw.get("days_in_india_preceding_7_fys", raw.get("days_in_india_prev_7_fys", 1200)))
+        _non_neg(_pick_residency(dicts, "days_in_india_preceding_7_fys", "days_in_india_prev_7_fys", default=1200))
     )
 
-    res_2_of_10_raw = raw.get("resident_in_2_of_10_preceding_fys", raw.get("resident_years_in_prev_10_fys", True))
-    if isinstance(res_2_of_10_raw, bool):
-        res_2_of_10 = res_2_of_10_raw
-        res_years_10 = 2 if res_2_of_10_raw else 0
+    res_2_flag_raw = _pick_residency(dicts, "resident_in_2_of_10_preceding_fys", default=None)
+    res_2_parsed = parse_optional_bool(res_2_flag_raw)
+    if res_2_parsed is not None:
+        res_2_of_10 = res_2_parsed
+        res_years_10 = 2 if res_2_parsed else 0
     else:
-        res_years_10 = int(_non_neg(res_2_of_10_raw))
-        res_2_of_10 = res_years_10 >= 2
+        res_years_raw = _pick_residency(dicts, "resident_years_in_prev_10_fys", default=None)
+        if res_years_raw is None:
+            res_2_of_10 = True
+            res_years_10 = 2
+        elif isinstance(res_years_raw, bool):
+            res_2_of_10 = res_years_raw
+            res_years_10 = 2 if res_years_raw else 0
+        else:
+            res_years_10 = int(_non_neg(res_years_raw))
+            res_2_of_10 = res_years_10 >= 2
 
-    is_citizen_or_pio = bool(raw.get("is_indian_citizen_or_pio", True))
-    is_indian_citizen = bool(raw.get("is_indian_citizen", is_citizen_or_pio))
-    left_for_emp_or_crew = bool(raw.get("left_india_for_employment_or_crew", False))
-    visiting_from_abroad = bool(raw.get("visiting_india_from_abroad", False))
+    is_citizen_or_pio = parse_bool_flag(
+        _pick_residency(dicts, "is_indian_citizen_or_pio", "indian_citizen_or_pio", default=True),
+        default=True,
+    )
+    is_indian_citizen = parse_bool_flag(
+        _pick_residency(dicts, "is_indian_citizen", default=is_citizen_or_pio),
+        default=is_citizen_or_pio,
+    )
+    left_for_emp_or_crew = parse_bool_flag(
+        _pick_residency(dicts, "left_india_for_employment_or_crew", "left_india_for_employment", default=False),
+        default=False,
+    )
+    visiting_from_abroad = parse_bool_flag(
+        _pick_residency(dicts, "visiting_india_from_abroad", "visiting_india", default=False),
+        default=False,
+    )
 
-    indian_income = _non_neg(raw.get("indian_income", raw.get("india_sourced_income", 0.0)))
-    exceeds_15l = bool(raw.get("india_sourced_income_exceeds_15l", indian_income > 1_500_000.0))
-    tax_liable_elsewhere = bool(raw.get("tax_liable_in_any_other_country", True))
+    indian_income = _non_neg(_pick_residency(dicts, "indian_income", "india_sourced_income", default=0.0))
+    exceeds_flag = _pick_residency(
+        dicts, "india_sourced_income_exceeds_15l", "indian_income_exceeds_15l", default=None
+    )
+    exceeds_15l = parse_bool_flag(exceeds_flag, default=False) or (indian_income > 1_500_000.0)
+    tax_liable_elsewhere = parse_bool_flag(
+        _pick_residency(dicts, "tax_liable_in_any_other_country", "liable_to_tax_abroad", default=True),
+        default=True,
+    )
 
     rules_triggered: list[str] = []
     is_resident = False
@@ -319,6 +385,10 @@ def optimize(payload: dict[str, Any] | Any) -> dict[str, Any]:
     )
     selected_base_tax = baseline["selected_regime_result"]["total_tax_liability"]
 
+    bp = inp.business_profession
+    ent_norm = (bp.entity_type or inp.taxpayer_profile.entity_type or str(baseline.get("entity_type") or "individual")).strip().lower()
+    is_corp_or_firm = ent_norm in ("domestic_company", "company", "partnership_firm", "partnership", "firm_llp", "llp")
+
     recommendations: list[dict[str, Any]] = []
 
     def _eval_counterfactual(mutated_raw: dict[str, Any], target_regime: str | None = None) -> int:
@@ -327,8 +397,18 @@ def optimize(payload: dict[str, Any] | Any) -> dict[str, Any]:
             return res[f"{target_regime}_regime"]["total_tax_liability"]
         return min(res["new_regime"]["total_tax_liability"], res["old_regime"]["total_tax_liability"])
 
-    # 1. Regime Switch Check (if user forced suboptimal preferred_regime)
-    if selected_base_tax > best_base_tax:
+    sal_base = inp.salary.basic_salary + inp.salary.dearness_allowance
+    if sal_base <= 0 and inp.salary.gross_salary > 0:
+        sal_base = inp.salary.gross_salary * 0.50
+    max_nps2_new = sal_base * (0.14 if inp.assessment_year != "2024-25" else 0.10)
+    cur_nps2 = inp.deductions.sec_80ccd_2
+    cur_80c = min(150_000.0, inp.deductions.sec_80c)
+    cur_nps1b = min(50_000.0, inp.deductions.sec_80ccd_1b)
+    self_cap_80d = 50_000.0 if inp.taxpayer_profile.age >= 60 else 25_000.0
+    par_cap_80d = 50_000.0 if inp.deductions.parents_senior else 25_000.0
+
+    # 1. Regime Switch Check (if user forced suboptimal preferred_regime — Individuals/HUFs u/s 115BAC)
+    if not is_corp_or_firm and selected_base_tax > best_base_tax:
         save_switch = selected_base_tax - best_base_tax
         recommendations.append(
             {
@@ -346,25 +426,29 @@ def optimize(payload: dict[str, Any] | Any) -> dict[str, Any]:
                 "priority": "high",
                 "difficulty": "easy",
                 "plain_english": f"Switching from {inp.taxpayer_profile.preferred_regime.upper()} to {baseline['recommended_regime'].upper()} Regime saves ₹{save_switch:,} immediately with zero extra investment.",
+                "eligibility_conditions": [
+                    "Salaried taxpayers can switch regimes every year before the Sec 139(1) due date; business/profession filers (ITR-3/ITR-4) may switch back once via Form 10-IEA."
+                ],
                 "action_steps": [
                     f"Select '{baseline['recommended_regime'].upper()} Regime' in your employer payroll portal and when filing {baseline['itr_form_recommendation']['form']}."
                 ],
+                "source_ref": "tax_data/in/tax_knowledge_base.json#sec_115bac",
             }
         )
 
-    # 2. Employer NPS u/s 80CCD(2) — Works in BOTH New Regime (14%) & Old Regime!
-    sal_base = inp.salary.basic_salary + inp.salary.dearness_allowance
-    if sal_base <= 0 and inp.salary.gross_salary > 0:
-        sal_base = inp.salary.gross_salary * 0.50
-    max_nps2_new = sal_base * (0.14 if inp.assessment_year != "2024-25" else 0.10)
-    cur_nps2 = inp.deductions.sec_80ccd_2
-    if max_nps2_new - cur_nps2 >= 1_000 and inp.salary.gross_salary > 0:
+    # 2. Employer NPS u/s 80CCD(2) — Works in BOTH New Regime (14%) & Old Regime! (Individuals only)
+    if not is_corp_or_firm and max_nps2_new - cur_nps2 >= 1_000 and inp.salary.gross_salary > 0:
         probe_nps2 = copy.deepcopy(raw)
-        p_sal = to_plain_dict(probe_nps2.get("salary") or {})
+        raw_p_sal = probe_nps2.get("salary")
+        p_sal = (
+            to_plain_dict(raw_p_sal)
+            if _is_mapping_or_model(raw_p_sal)
+            else {"gross_salary": _non_neg(raw_p_sal)}
+        )
         if p_sal.get("basic_salary") is None and p_sal.get("basic_plus_da") is None:
             p_sal["basic_salary"] = sal_base
         probe_nps2["salary"] = p_sal
-        p_ded = to_plain_dict(probe_nps2.get("deductions") or {})
+        p_ded = coerce_plain_dict(probe_nps2.get("deductions"))
         p_ded["sec_80ccd_2"] = max_nps2_new
         probe_nps2["deductions"] = p_ded
         cf_tax = _eval_counterfactual(probe_nps2)
@@ -390,18 +474,22 @@ def optimize(payload: dict[str, Any] | Any) -> dict[str, Any]:
                         f"Unlike 80C/80D, Employer NPS u/s 80CCD(2) up to 14% of Basic+DA (₹{round_rupee(max_nps2_new):,}) "
                         f"is deductible EVEN IN THE NEW REGIME — saving you ₹{saved:,}/year!"
                     ),
+                    "eligibility_conditions": [
+                        "Must be contributed directly by your employer via payroll CTC into your NPS Tier-I PRAN (not personal eNPS).",
+                        "New Regime allows up to 14% of Basic + DA (10% private in Old Regime), within ₹7.50L combined EPF+NPS+Superannuation cap u/s 17(2)(vii).",
+                    ],
                     "action_steps": [
                         "Ask HR/Payroll to enable Corporate NPS Tier-I under your flexible CTC basket (up to 14% of Basic+DA).",
                         "Ensure it reflects under Section 80CCD(2) in Form 16 Part B.",
                     ],
+                    "source_ref": "tax_data/in/tax_knowledge_base.json#sec_80ccd_2",
                 }
             )
 
-    # 3. Individual Old-Regime Levers + Combined Old-Regime Unlock Check
-    cur_80c = min(150_000.0, inp.deductions.sec_80c)
-    if 150_000.0 - cur_80c >= 1_000:
+    # 3. Individual Old-Regime Levers + Combined Old-Regime Unlock Check (Individuals only)
+    if not is_corp_or_firm and 150_000.0 - cur_80c >= 1_000:
         probe_80c = copy.deepcopy(raw)
-        d = to_plain_dict(probe_80c.get("deductions") or {})
+        d = coerce_plain_dict(probe_80c.get("deductions"))
         d["sec_80c"] = 150_000.0
         probe_80c["deductions"] = d
         saved_80c_old = max(0, baseline["old_regime"]["total_tax_liability"] - _eval_counterfactual(probe_80c, "old"))
@@ -430,17 +518,21 @@ def optimize(payload: dict[str, Any] | Any) -> dict[str, Any]:
                         if saved_80c_best > 0
                         else f"Reduces Old Regime tax by ₹{saved_80c_old:,}, though New Regime remains cheaper unless combined with HRA/Home Loan."
                     ),
+                    "eligibility_conditions": [
+                        "Available ONLY under the Old Tax Regime (not deductible in Sec 115BAC New Regime).",
+                        "Combined cap u/s 80CCE (80C + 80CCC + 80CCD(1)) is ₹1,50,000 per FY across EPF, PPF, ELSS, term life, tuition fees, and home loan principal.",
+                    ],
                     "action_steps": [
                         "Check existing EPF, term life insurance, children tuition fees, and home loan principal first.",
                         f"Invest only the remaining ₹{hr_80c:,} gap in low-cost Nifty 50 ELSS Tax Saver MF (shortest 3-year lock-in) or PPF before 31 March.",
                     ],
+                    "source_ref": "tax_data/in/tax_knowledge_base.json#sec_80c_80ccd1b",
                 }
             )
 
-    cur_nps1b = min(50_000.0, inp.deductions.sec_80ccd_1b)
-    if 50_000.0 - cur_nps1b >= 1_000:
+    if not is_corp_or_firm and 50_000.0 - cur_nps1b >= 1_000:
         probe_1b = copy.deepcopy(raw)
-        d = to_plain_dict(probe_1b.get("deductions") or {})
+        d = coerce_plain_dict(probe_1b.get("deductions"))
         d["sec_80ccd_1b"] = 50_000.0
         probe_1b["deductions"] = d
         saved_1b_best = max(0, best_base_tax - _eval_counterfactual(probe_1b))
@@ -468,19 +560,22 @@ def optimize(payload: dict[str, Any] | Any) -> dict[str, Any]:
                         if saved_1b_best > 0
                         else f"Cuts Old Regime tax by ₹{saved_1b_old:,} (only beneficial if switching to Old Regime)."
                     ),
+                    "eligibility_conditions": [
+                        "Available ONLY under the Old Tax Regime over and above the ₹1.50L Sec 80C ceiling.",
+                        "Contribution must be made to an active NPS Tier-I account (or NPS Vatsalya) on or before March 31.",
+                    ],
                     "action_steps": [
                         "Contribute online via eNPS (enps.nsdl.com) into Tier-I Account before 31 March and download the Transaction Statement."
                     ],
+                    "source_ref": "tax_data/in/tax_knowledge_base.json#sec_80c_80ccd1b",
                 }
             )
 
-    self_cap_80d = 50_000.0 if inp.taxpayer_profile.age >= 60 else 25_000.0
-    par_cap_80d = 50_000.0 if inp.deductions.parents_senior else 25_000.0
     cur_80d_total = min(self_cap_80d, inp.deductions.sec_80d_self) + min(par_cap_80d, inp.deductions.sec_80d_parents)
     max_80d_total = self_cap_80d + par_cap_80d
-    if max_80d_total - cur_80d_total >= 1_000:
+    if not is_corp_or_firm and max_80d_total - cur_80d_total >= 1_000:
         probe_80d = copy.deepcopy(raw)
-        d = to_plain_dict(probe_80d.get("deductions") or {})
+        d = coerce_plain_dict(probe_80d.get("deductions"))
         d["sec_80d_self"] = self_cap_80d
         d["sec_80d_parents"] = par_cap_80d
         probe_80d["deductions"] = d
@@ -509,46 +604,224 @@ def optimize(payload: dict[str, Any] | Any) -> dict[str, Any]:
                         if saved_80d_best > 0
                         else f"Reduces Old Regime tax by ₹{saved_80d_old:,} (note: pay premiums digitally, never in cash, except up to ₹5,000 preventive checkup)."
                     ),
+                    "eligibility_conditions": [
+                        "Available ONLY under the Old Tax Regime.",
+                        "Premiums must be paid digitally (UPI/card/netbanking — cash payments disqualified except up to ₹5,000 preventive health checkup).",
+                    ],
                     "action_steps": [
                         "Pay health insurance premiums for yourself/family AND parents via UPI/card/netbanking (cash payment disqualifies 80D!).",
                         "For uninsured senior citizen parents (60+), routine medical bills paid digitally qualify up to ₹50,000 u/s 80D!",
                     ],
+                    "source_ref": "tax_data/in/tax_knowledge_base.json#sec_80d",
                 }
             )
 
-    # 4. Capital Gains Harvesting Analysis & Recommendation
-    portfolio_raw = to_plain_dict(raw.get("portfolio") or {})
-    what_if_raw = to_plain_dict(raw.get("what_if") or raw.get("what_if_overrides") or {})
+    # 4. Capital Gains Harvesting Analysis & Recommendation (Individuals/HUFs only)
+    portfolio_raw = coerce_plain_dict(raw.get("portfolio"))
+    what_if_raw = coerce_plain_dict(raw.get("what_if")) or coerce_plain_dict(raw.get("what_if_overrides"))
     if "unrealized_ltcg_equity" in what_if_raw and "unrealized_ltcg_equity" not in portfolio_raw:
         portfolio_raw["unrealized_ltcg_equity"] = what_if_raw["unrealized_ltcg_equity"]
     if "unrealized_stcg_loss" in what_if_raw and "unrealized_stcg_loss" not in portfolio_raw:
         portfolio_raw["unrealized_stcg_loss"] = what_if_raw["unrealized_stcg_loss"]
 
-    cg_harvest = _compute_capital_gains_harvesting(inp.assessment_year, baseline, portfolio_raw)
-    total_cg_harvest_save = (
-        cg_harvest["annual_tax_saved_via_gain_harvesting"]
-        + cg_harvest["tax_saved_via_loss_harvesting"]
-    )
-    if total_cg_harvest_save > 0:
-        recommendations.append(
-            {
-                "id": "ltcg_and_loss_harvesting",
-                "title": f"Annual ₹{cg_harvest['ltcg_exemption_limit']:,} LTCG Tax-Gain & Tax-Loss Harvesting",
-                "section": "Section 112A / Section 70",
-                "applicable_regime": "both",
-                "regime_applicable": "both",
-                "current_amount": cg_harvest["realized_ltcg_used"],
-                "max_limit": cg_harvest["ltcg_exemption_limit"],
-                "headroom": cg_harvest["remaining_tax_free_ltcg_headroom"],
-                "recommended_additional_investment": 0,
-                "additional_investment_needed": 0,
-                "annual_tax_saved": total_cg_harvest_save,
-                "priority": "high",
-                "difficulty": "easy",
-                "plain_english": cg_harvest["explanation"],
-                "action_steps": cg_harvest["action_plan"],
-            }
+    if is_corp_or_firm:
+        ltcg_limit = 100_000 if inp.assessment_year == "2024-25" else 125_000
+        cg_harvest = {
+            "ltcg_exemption_limit": ltcg_limit,
+            "realized_ltcg_used": 0,
+            "ltcg_used": 0,
+            "remaining_tax_free_ltcg_headroom": 0,
+            "harvestable_tax_free_gain": 0,
+            "annual_tax_saved_via_gain_harvesting": 0,
+            "tax_saved_by_harvesting_ltcg": 0,
+            "tax_loss_harvesting_offset": 0,
+            "tax_saved_via_loss_harvesting": 0,
+            "loss_harvesting_offset_tax_saved": 0,
+            "explanation": "Section 112A individual LTCG ₹1.25L harvesting is not applicable to domestic companies or partnership firms/LLPs.",
+            "action_plan": [],
+        }
+    else:
+        cg_harvest = _compute_capital_gains_harvesting(inp.assessment_year, baseline, portfolio_raw)
+        total_cg_harvest_save = (
+            cg_harvest["annual_tax_saved_via_gain_harvesting"]
+            + cg_harvest["tax_saved_via_loss_harvesting"]
         )
+        if total_cg_harvest_save > 0:
+            recommendations.append(
+                {
+                    "id": "ltcg_and_loss_harvesting",
+                    "title": f"Annual ₹{cg_harvest['ltcg_exemption_limit']:,} LTCG Tax-Gain & Tax-Loss Harvesting",
+                    "section": "Section 112A / Section 70",
+                    "applicable_regime": "both",
+                    "regime_applicable": "both",
+                    "current_amount": cg_harvest["realized_ltcg_used"],
+                    "max_limit": cg_harvest["ltcg_exemption_limit"],
+                    "headroom": cg_harvest["remaining_tax_free_ltcg_headroom"],
+                    "recommended_additional_investment": 0,
+                    "additional_investment_needed": 0,
+                    "annual_tax_saved": total_cg_harvest_save,
+                    "priority": "high",
+                    "difficulty": "easy",
+                    "plain_english": cg_harvest["explanation"],
+                    "eligibility_conditions": [
+                        f"Applies to STT-paid listed Indian equity shares and equity-oriented mutual funds held > 12 months (₹{cg_harvest['ltcg_exemption_limit']:,} annual exemption u/s 112A).",
+                        "Capital losses must be booked before March 31 and ITR filed on or before Sec 139(1) due date to carry forward unabsorbed losses.",
+                    ],
+                    "action_steps": cg_harvest["action_plan"],
+                    "source_ref": "tax_data/in/tax_knowledge_base.json#sec_111a_112a",
+                }
+            )
+
+    # 5. Business & Corporate Optimization Levers
+    bp = inp.business_profession
+    ent_norm = (bp.entity_type or inp.taxpayer_profile.entity_type or "individual").strip().lower()
+    if ent_norm in ("domestic_company", "company"):
+        corp_new = baseline["new_regime"]["total_tax_liability"]
+        corp_norm = baseline["old_regime"]["total_tax_liability"]
+        corp_save = max(0, corp_norm - corp_new)
+        corp_reg_curr = str(
+            bp.corporate_regime or ("115baa" if bp.sec_115baa_opted else "auto")
+        ).strip().lower()
+        if corp_reg_curr == "normal" and selected_base_tax > best_base_tax and corp_save > 0:
+            recommendations.append(
+                {
+                    "id": "in_company_115baa_vs_normal",
+                    "title": "Optimize Corporate Regime: Section 115BAA (25.168%, MAT Exempt) vs Normal + MAT",
+                    "section": "Section 115BAA & Section 115JB",
+                    "applicable_regime": "new",
+                    "regime_applicable": "new",
+                    "additional_investment_needed": 0,
+                    "annual_tax_saved": corp_save,
+                    "priority": "high",
+                    "difficulty": "easy",
+                    "eligibility_conditions": [
+                        "Domestic company must forego specified deductions (10AA, 32(1)(iia) additional depreciation) and file Form 10-IC electronically before Sec 139(1) due date.",
+                        "Irrevocable option once exercised; grants 100% exemption from 15% MAT u/s 115JB.",
+                    ],
+                    "plain_english": f"Section 115BAA yields ₹{corp_new:,} vs ₹{corp_norm:,} under Normal + MAT (saving ₹{corp_save:,}).",
+                    "action_steps": ["Verify Form 10-IC acknowledgement on e-Filing portal before filing ITR-6."],
+                    "source_ref": "tax_data/in/tax_knowledge_base.json#sec_115baa",
+                }
+            )
+    elif ent_norm in ("partnership_firm", "partnership", "firm_llp", "llp"):
+        cap_40b = baseline["selected_regime_result"].get("sec_40b_cap", 0)
+        cur_rem = bp.partner_remuneration
+        rem_gap = max(0.0, cap_40b - cur_rem)
+        if best_base_tax > 0 and rem_gap >= 10_000:
+            probe_firm = copy.deepcopy(raw)
+            bp_probe = coerce_plain_dict(probe_firm.get("business_profession")) or coerce_plain_dict(probe_firm.get("business"))
+            bp_probe["partner_remuneration"] = cap_40b
+            is_baseline_branch_b = (
+                bp.regular_business_profit_is_post_remuneration is True
+                or bp.book_profit is None
+                or (
+                    bp.regular_business_profit_is_post_remuneration is not False
+                    and bp.regular_business_profit != 0.0
+                    and abs(bp.regular_business_profit - bp.book_profit) >= 1.0
+                )
+            )
+            if is_baseline_branch_b:
+                if bp.book_profit is None:
+                    bp_probe["book_profit"] = bp.regular_business_profit
+                bp_probe["regular_business_profit"] = bp.regular_business_profit - rem_gap
+                bp_probe["regular_business_profit_is_post_remuneration"] = True
+                bp_probe.pop("regular_business_net_profit", None)
+                bp_probe.pop("taxable_profit", None)
+            else:
+                bp_probe["regular_business_profit_is_post_remuneration"] = False
+            probe_firm["business_profession"] = bp_probe
+            if "partner_remuneration" in probe_firm:
+                probe_firm["partner_remuneration"] = cap_40b
+            if "regular_business_profit_is_post_remuneration" in probe_firm:
+                probe_firm["regular_business_profit_is_post_remuneration"] = is_baseline_branch_b
+            cf_tax = calculate(probe_firm)["selected_regime_result"]["total_tax_liability"]
+            firm_save = max(0, best_base_tax - cf_tax)
+            if firm_save > 0:
+                recommendations.append(
+                    {
+                        "id": "in_firm_40b_remuneration_split",
+                        "title": "Utilise Remaining Section 40(b) Partner Remuneration Headroom",
+                        "section": "Section 40(b) & Section 194T",
+                        "applicable_regime": "both",
+                        "regime_applicable": "both",
+                        "additional_investment_needed": 0,
+                        "annual_tax_saved": firm_save,
+                        "priority": "high",
+                        "difficulty": "medium",
+                        "eligibility_conditions": [
+                            "Remuneration must be authorised by the partnership deed and paid only to working partners.",
+                            "Deduct 10% TDS u/s 194T if aggregate partner remuneration/interest exceeds ₹20,000/yr.",
+                        ],
+                        "plain_english": f"Increasing working partner salary by ₹{round_rupee(rem_gap):,} up to the ₹{cap_40b:,} Sec 40(b) limit reduces firm tax by ₹{firm_save:,}.",
+                        "action_steps": ["Ensure partnership deed authorises remuneration within updated ₹6L/90% + 60% Sec 40(b) limits and deduct 10% TDS u/s 194T."],
+                        "source_ref": "tax_data/in/tax_knowledge_base.json#sec_partnership_llp_40b_194t",
+                    }
+                )
+    else:
+        if bp.msme_overdue_43bh > 0:
+            save_43bh = round_rupee(bp.msme_overdue_43bh * 0.312)
+            recommendations.append(
+                {
+                    "id": "in_msme_43bh_payment_timing",
+                    "title": "Clear Udyam Micro & Small Supplier Dues Within 15/45 Days (Sec 43B(h))",
+                    "section": "Section 43B(h)",
+                    "applicable_regime": "both",
+                    "regime_applicable": "both",
+                    "additional_investment_needed": round_rupee(bp.msme_overdue_43bh),
+                    "annual_tax_saved": save_43bh,
+                    "priority": "high",
+                    "difficulty": "easy",
+                    "eligibility_conditions": [
+                        "Applies to Udyam-registered Micro and Small manufacturing/service suppliers (excludes Medium enterprises and pure traders).",
+                        "Payment must clear within 15 days (no written agreement) or max 45 days (written agreement) before March 31.",
+                    ],
+                    "plain_english": f"Paying ₹{round_rupee(bp.msme_overdue_43bh):,} overdue MSME invoices within 45 days prevents add-back and saves ~₹{save_43bh:,} tax.",
+                    "action_steps": ["Collect Udyam certificates from vendors and prioritise Micro/Small payables before March 31."],
+                    "source_ref": "tax_data/in/tax_knowledge_base.json#sec_43b_h_40a_ia_40a_3",
+                }
+            )
+        if bp.turnover > 10_000_000 and bp.digital_receipts_pct < 95.0:
+            recommendations.append(
+                {
+                    "id": "in_44ab_digital_95pct_upgrade",
+                    "title": "Shift Receipts/Payments to >= 95% Digital to Unlock ₹10 Cr Sec 44AB Audit Exemption",
+                    "section": "Section 44AB Proviso",
+                    "applicable_regime": "both",
+                    "regime_applicable": "both",
+                    "additional_investment_needed": 0,
+                    "annual_tax_saved": 25_000,
+                    "priority": "medium",
+                    "difficulty": "easy",
+                    "eligibility_conditions": [
+                        "Both aggregate cash receipts AND aggregate cash payments during the FY must be <= 5% of total receipts/payments.",
+                        "Increases non-audit business turnover ceiling from ₹1 Cr to ₹10 Cr (and enhances 44AD/44ADA limits to ₹3 Cr / ₹75L).",
+                    ],
+                    "plain_english": "Keeping cash receipts & payments <= 5% eliminates mandatory Form 3CD CA Tax Audit up to ₹10 Crore turnover.",
+                    "action_steps": ["Route >= 95% of collections and vendor payouts via NEFT/RTGS/UPI/banking channels."],
+                    "source_ref": "tax_data/in/tax_knowledge_base.json#sec_44ab_44ae_tax_audit",
+                }
+            )
+        if bp.sec_44ada_gross_receipts > 2_000_000 or bp.turnover > 2_000_000:
+            recommendations.append(
+                {
+                    "id": "in_gst_lut_or_composition",
+                    "title": "Verify CBIC GST Registration, Export LUT (0% IGST) or Composition Scheme",
+                    "section": "CGST Act 2017 ss 10, 22 & Rule 96A",
+                    "applicable_regime": "both",
+                    "regime_applicable": "both",
+                    "additional_investment_needed": 0,
+                    "annual_tax_saved": 0,
+                    "priority": "medium",
+                    "difficulty": "easy",
+                    "eligibility_conditions": [
+                        "Mandatory GST registration above ₹20L services (₹40L goods; ₹10L special-category states).",
+                        "Export of software/consulting services qualifies for 0% IGST under an annual Letter of Undertaking (LUT) on gst.gov.in.",
+                    ],
+                    "plain_english": "If exporting services > ₹20L, filing an annual GST LUT avoids paying 18% IGST upfront and blocking working capital.",
+                    "action_steps": ["File Form GST RFD-11 (LUT) on gst.gov.in before April 1 each financial year for zero-rated exports."],
+                    "source_ref": "tax_data/in/tax_knowledge_base.json#cbic_gst_thresholds",
+                }
+            )
 
     # Sort recommendations by `annual_tax_saved` descending (then `tax_saved_within_old_regime`)
     recommendations.sort(
@@ -556,53 +829,76 @@ def optimize(payload: dict[str, Any] | Any) -> dict[str, Any]:
         reverse=True,
     )
 
-    # Compute combined realistic optimized scenario (applying all positive levers simultaneously)
-    combo_probe = copy.deepcopy(raw)
-    c_sal = to_plain_dict(combo_probe.get("salary") or {})
-    if inp.salary.gross_salary > 0 and c_sal.get("basic_salary") is None and c_sal.get("basic_plus_da") is None:
-        c_sal["basic_salary"] = sal_base
-    combo_probe["salary"] = c_sal
-    c_ded = to_plain_dict(combo_probe.get("deductions") or {})
-    if inp.salary.gross_salary > 0:
-        c_ded["sec_80ccd_2"] = max(cur_nps2, max_nps2_new)
-    c_ded["sec_80c"] = max(cur_80c, 150_000.0)
-    c_ded["sec_80ccd_1b"] = max(cur_nps1b, 50_000.0)
-    c_ded["sec_80d_self"] = max(inp.deductions.sec_80d_self, self_cap_80d)
-    c_ded["sec_80d_parents"] = max(inp.deductions.sec_80d_parents, par_cap_80d)
-    combo_probe["deductions"] = c_ded
-    combo_res = calculate(combo_probe)
-    optimized_income_tax = min(
-        combo_res["new_regime"]["total_tax_liability"],
-        combo_res["old_regime"]["total_tax_liability"],
-    )
-    potential_savings = max(0, selected_base_tax - optimized_income_tax) + cg_harvest["tax_saved_via_loss_harvesting"]
+    if ent_norm in ("domestic_company", "company"):
+        optimized_income_tax = best_base_tax
+        potential_savings = max(0, selected_base_tax - best_base_tax)
+        wi_res = baseline
+        wi_best = best_base_tax
+    elif ent_norm in ("partnership_firm", "partnership", "firm_llp", "llp"):
+        optimized_income_tax = best_base_tax
+        potential_savings = sum(
+            r["annual_tax_saved"] for r in recommendations if r.get("id") != "switch_to_optimal_regime"
+        )
+        wi_res = baseline
+        wi_best = best_base_tax
+    else:
+        # Compute combined realistic optimized scenario (applying all positive levers simultaneously)
+        combo_probe = copy.deepcopy(raw)
+        raw_c_sal = combo_probe.get("salary")
+        c_sal = (
+            to_plain_dict(raw_c_sal)
+            if _is_mapping_or_model(raw_c_sal)
+            else {"gross_salary": _non_neg(raw_c_sal)}
+        )
+        if inp.salary.gross_salary > 0 and c_sal.get("basic_salary") is None and c_sal.get("basic_plus_da") is None:
+            c_sal["basic_salary"] = sal_base
+        combo_probe["salary"] = c_sal
+        c_ded = coerce_plain_dict(combo_probe.get("deductions"))
+        if inp.salary.gross_salary > 0:
+            c_ded["sec_80ccd_2"] = max(cur_nps2, max_nps2_new)
+        c_ded["sec_80c"] = max(cur_80c, 150_000.0)
+        c_ded["sec_80ccd_1b"] = max(cur_nps1b, 50_000.0)
+        c_ded["sec_80d_self"] = max(inp.deductions.sec_80d_self, self_cap_80d)
+        c_ded["sec_80d_parents"] = max(inp.deductions.sec_80d_parents, par_cap_80d)
+        combo_probe["deductions"] = c_ded
+        combo_res = calculate(combo_probe)
+        optimized_income_tax = min(
+            combo_res["new_regime"]["total_tax_liability"],
+            combo_res["old_regime"]["total_tax_liability"],
+        )
+        potential_savings = max(0, selected_base_tax - optimized_income_tax) + cg_harvest["tax_saved_via_loss_harvesting"]
+
+        # Interactive What-If Scenario Evaluation
+        wi_probe = copy.deepcopy(raw)
+        wi_ded = coerce_plain_dict(wi_probe.get("deductions"))
+        wi_cg = coerce_plain_dict(wi_probe.get("capital_gains"))
+        wi_sal_raw = wi_probe.get("salary")
+        wi_sal = (
+            to_plain_dict(wi_sal_raw)
+            if _is_mapping_or_model(wi_sal_raw)
+            else {"gross_salary": _non_neg(wi_sal_raw)}
+        )
+        if inp.salary.gross_salary > 0 and wi_sal.get("basic_salary") is None and wi_sal.get("basic_plus_da") is None:
+            wi_sal["basic_salary"] = sal_base
+        wi_probe["salary"] = wi_sal
+
+        if _non_neg(what_if_raw.get("extra_80c", 0.0)) > 0:
+            wi_ded["sec_80c"] = inp.deductions.sec_80c + _non_neg(what_if_raw["extra_80c"])
+        if _non_neg(what_if_raw.get("extra_80d", 0.0)) > 0:
+            wi_ded["sec_80d_self"] = inp.deductions.sec_80d_self + _non_neg(what_if_raw["extra_80d"])
+        if _non_neg(what_if_raw.get("extra_nps_80ccd1b", 0.0)) > 0:
+            wi_ded["sec_80ccd_1b"] = inp.deductions.sec_80ccd_1b + _non_neg(what_if_raw["extra_nps_80ccd1b"])
+        if _non_neg(what_if_raw.get("employer_nps_80ccd2", 0.0)) > 0:
+            wi_ded["sec_80ccd_2"] = _non_neg(what_if_raw["employer_nps_80ccd2"])
+        if _non_neg(what_if_raw.get("unrealized_stcg_loss", 0.0)) > 0:
+            wi_cg["stcl_setoff_or_bf"] = inp.capital_gains.stcl_setoff_or_bf + _non_neg(what_if_raw["unrealized_stcg_loss"])
+
+        wi_probe["deductions"] = wi_ded
+        wi_probe["capital_gains"] = wi_cg
+        wi_res = calculate(wi_probe)
+        wi_best = min(wi_res["new_regime"]["total_tax_liability"], wi_res["old_regime"]["total_tax_liability"])
 
     breakeven = _compute_breakeven_old_deductions(raw, baseline)
-
-    # Interactive What-If Scenario Evaluation
-    wi_probe = copy.deepcopy(raw)
-    wi_ded = to_plain_dict(wi_probe.get("deductions") or {})
-    wi_cg = to_plain_dict(wi_probe.get("capital_gains") or {})
-    wi_sal = to_plain_dict(wi_probe.get("salary") or {})
-    if inp.salary.gross_salary > 0 and wi_sal.get("basic_salary") is None and wi_sal.get("basic_plus_da") is None:
-        wi_sal["basic_salary"] = sal_base
-    wi_probe["salary"] = wi_sal
-
-    if _non_neg(what_if_raw.get("extra_80c", 0.0)) > 0:
-        wi_ded["sec_80c"] = inp.deductions.sec_80c + _non_neg(what_if_raw["extra_80c"])
-    if _non_neg(what_if_raw.get("extra_80d", 0.0)) > 0:
-        wi_ded["sec_80d_self"] = inp.deductions.sec_80d_self + _non_neg(what_if_raw["extra_80d"])
-    if _non_neg(what_if_raw.get("extra_nps_80ccd1b", 0.0)) > 0:
-        wi_ded["sec_80ccd_1b"] = inp.deductions.sec_80ccd_1b + _non_neg(what_if_raw["extra_nps_80ccd1b"])
-    if _non_neg(what_if_raw.get("employer_nps_80ccd2", 0.0)) > 0:
-        wi_ded["sec_80ccd_2"] = _non_neg(what_if_raw["employer_nps_80ccd2"])
-    if _non_neg(what_if_raw.get("unrealized_stcg_loss", 0.0)) > 0:
-        wi_cg["stcl_setoff_or_bf"] = inp.capital_gains.stcl_setoff_or_bf + _non_neg(what_if_raw["unrealized_stcg_loss"])
-
-    wi_probe["deductions"] = wi_ded
-    wi_probe["capital_gains"] = wi_cg
-    wi_res = calculate(wi_probe)
-    wi_best = min(wi_res["new_regime"]["total_tax_liability"], wi_res["old_regime"]["total_tax_liability"])
     what_if_result = {
         "scenario_tax_new": wi_res["new_regime"]["total_tax_liability"],
         "scenario_tax_old": wi_res["old_regime"]["total_tax_liability"],
@@ -611,45 +907,49 @@ def optimize(payload: dict[str, Any] | Any) -> dict[str, Any]:
         "delta_saved": max(0, best_base_tax - wi_best),
     }
 
-    # Precomputed What-If preset cards for UI sliders
-    what_if_scenarios = [
-        {
-            "id": "with_14pct_employer_nps",
-            "label": "Add 14% Employer NPS u/s 80CCD(2)",
-            "new_regime_tax": calculate({**raw, "salary": {**to_plain_dict(raw.get("salary") or {}), "basic_salary": sal_base}, "deductions": {**to_plain_dict(raw.get("deductions") or {}), "sec_80ccd_2": max_nps2_new}})["new_regime"]["total_tax_liability"] if inp.salary.gross_salary > 0 else baseline["new_regime"]["total_tax_liability"],
-            "old_regime_tax": baseline["old_regime"]["total_tax_liability"],
-        },
-        {
-            "id": "full_old_regime_stack",
-            "label": "Full 80C (₹1.5L) + 80CCD(1B) (₹50k) + 80D + Employer NPS",
-            "new_regime_tax": combo_res["new_regime"]["total_tax_liability"],
-            "old_regime_tax": combo_res["old_regime"]["total_tax_liability"],
-        },
-    ]
+    if is_corp_or_firm:
+        what_if_scenarios = []
+        salary_tips = []
+    else:
+        # Precomputed What-If preset cards for UI sliders
+        what_if_scenarios = [
+            {
+                "id": "with_14pct_employer_nps",
+                "label": "Add 14% Employer NPS u/s 80CCD(2)",
+                "new_regime_tax": calculate({**raw, "salary": {**(to_plain_dict(raw.get("salary")) if _is_mapping_or_model(raw.get("salary")) else {"gross_salary": _non_neg(raw.get("salary"))}), "basic_salary": sal_base}, "deductions": {**coerce_plain_dict(raw.get("deductions")), "sec_80ccd_2": max_nps2_new}})["new_regime"]["total_tax_liability"] if inp.salary.gross_salary > 0 else baseline["new_regime"]["total_tax_liability"],
+                "old_regime_tax": baseline["old_regime"]["total_tax_liability"],
+            },
+            {
+                "id": "full_old_regime_stack",
+                "label": "Full 80C (₹1.5L) + 80CCD(1B) (₹50k) + 80D + Employer NPS",
+                "new_regime_tax": optimized_income_tax,
+                "old_regime_tax": combo_res["old_regime"]["total_tax_liability"],
+            },
+        ]
 
-    # Salary Restructuring & Foreign RSU / DTAA Guidance
-    salary_tips = [
-        {
-            "title": "14% Employer NPS Contribution u/s 80CCD(2)",
-            "works_in_new_regime": True,
-            "potential_deduction": round_rupee(max_nps2_new),
-            "tip": "Top salary hack under Finance (No. 2) Act 2024 & Finance Act 2025: 14% of Basic+DA contributed by employer to NPS Tier-I is tax-deductible even in the New Regime!",
-        },
-        {
-            "title": "EPF Employer Contribution (Up to ₹7.5L Combined Cap)",
-            "works_in_new_regime": True,
-            "potential_deduction": round_rupee(sal_base * 0.12),
-            "tip": "Employer EPF up to 12% of Basic stays tax-exempt in BOTH regimes (aggregate employer EPF + NPS + Superannuation exempt up to ₹7,50,000/yr u/s 17(2)(vii)).",
-        },
-        {
-            "title": "HRA & Flexi Reimbursements (Old Regime Only)",
-            "works_in_new_regime": False,
-            "potential_deduction": baseline["old_regime"]["salary_breakdown"]["hra_exemption"],
-            "tip": "Only choose Old Regime salary flexi components (HRA, LTA, Meal Coupons, Books/Telecom) if total deductions cross your exact Old Regime break-even threshold.",
-        },
-    ]
+        # Salary Restructuring & Foreign RSU / DTAA Guidance
+        salary_tips = [
+            {
+                "title": "14% Employer NPS Contribution u/s 80CCD(2)",
+                "works_in_new_regime": True,
+                "potential_deduction": round_rupee(max_nps2_new),
+                "tip": "Top salary hack under Finance (No. 2) Act 2024 & Finance Act 2025: 14% of Basic+DA contributed by employer to NPS Tier-I is tax-deductible even in the New Regime!",
+            },
+            {
+                "title": "EPF Employer Contribution (Up to ₹7.5L Combined Cap)",
+                "works_in_new_regime": True,
+                "potential_deduction": round_rupee(sal_base * 0.12),
+                "tip": "Employer EPF up to 12% of Basic stays tax-exempt in BOTH regimes (aggregate employer EPF + NPS + Superannuation exempt up to ₹7,50,000/yr u/s 17(2)(vii)).",
+            },
+            {
+                "title": "HRA & Flexi Reimbursements (Old Regime Only)",
+                "works_in_new_regime": False,
+                "potential_deduction": baseline["old_regime"].get("salary_breakdown", {}).get("hra_exemption", 0),
+                "tip": "Only choose Old Regime salary flexi components (HRA, LTA, Meal Coupons, Books/Telecom) if total deductions cross your exact Old Regime break-even threshold.",
+            },
+        ]
 
-    rsu_raw = to_plain_dict(raw.get("rsu_foreign") or {})
+    rsu_raw = coerce_plain_dict(raw.get("rsu_foreign"))
     us_withheld = _non_neg(rsu_raw.get("us_tax_withheld_inr", inp.taxes_paid.foreign_tax_credit_67))
     foreign_guidance = {
         "residential_status": inp.taxpayer_profile.residential_status,

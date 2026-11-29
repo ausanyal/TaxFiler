@@ -37,6 +37,26 @@
         { "min": 1200000, "max": 1500000, "rate": 0.20 },
         { "min": 1500000, "max": null, "rate": 0.30 }
       ],
+      "health_and_education_cess_rate": 0.04,
+      "old_regime_slabs": {
+        "general_below_60": [
+          { "min": 0, "max": 250000, "rate": 0.0 },
+          { "min": 250000, "max": 500000, "rate": 0.05 },
+          { "min": 500000, "max": 1000000, "rate": 0.20 },
+          { "min": 1000000, "max": null, "rate": 0.30 }
+        ],
+        "senior_60_to_79": [
+          { "min": 0, "max": 300000, "rate": 0.0 },
+          { "min": 300000, "max": 500000, "rate": 0.05 },
+          { "min": 500000, "max": 1000000, "rate": 0.20 },
+          { "min": 1000000, "max": null, "rate": 0.30 }
+        ],
+        "super_senior_80_plus": [
+          { "min": 0, "max": 500000, "rate": 0.0 },
+          { "min": 500000, "max": 1000000, "rate": 0.20 },
+          { "min": 1000000, "max": null, "rate": 0.30 }
+        ]
+      },
       "filing_status_in_nov_2026": "ITR-U Updated Return window open (up to March 31, 2029 under 48-month rule; currently in 12–24 month 50% additional tax window up to March 31, 2027)."
     },
     "2025-26": {
@@ -60,6 +80,26 @@
         { "min": 1200000, "max": 1500000, "rate": 0.20 },
         { "min": 1500000, "max": null, "rate": 0.30 }
       ],
+      "health_and_education_cess_rate": 0.04,
+      "old_regime_slabs": {
+        "general_below_60": [
+          { "min": 0, "max": 250000, "rate": 0.0 },
+          { "min": 250000, "max": 500000, "rate": 0.05 },
+          { "min": 500000, "max": 1000000, "rate": 0.20 },
+          { "min": 1000000, "max": null, "rate": 0.30 }
+        ],
+        "senior_60_to_79": [
+          { "min": 0, "max": 300000, "rate": 0.0 },
+          { "min": 300000, "max": 500000, "rate": 0.05 },
+          { "min": 500000, "max": 1000000, "rate": 0.20 },
+          { "min": 1000000, "max": null, "rate": 0.30 }
+        ],
+        "super_senior_80_plus": [
+          { "min": 0, "max": 500000, "rate": 0.0 },
+          { "min": 500000, "max": 1000000, "rate": 0.20 },
+          { "min": 1000000, "max": null, "rate": 0.30 }
+        ]
+      },
       "filing_status_in_nov_2026": "Sec 154 Rectification open (for CPC errors) & Sec 139(8A) ITR-U Updated Return open (within 12 months from March 31, 2026 -> 25% additional tax up to March 31, 2027)."
     },
     "2026-27": {
@@ -83,6 +123,26 @@
         { "min": 2000000, "max": 2400000, "rate": 0.25 },
         { "min": 2400000, "max": null, "rate": 0.30 }
       ],
+      "health_and_education_cess_rate": 0.04,
+      "old_regime_slabs": {
+        "general_below_60": [
+          { "min": 0, "max": 250000, "rate": 0.0 },
+          { "min": 250000, "max": 500000, "rate": 0.05 },
+          { "min": 500000, "max": 1000000, "rate": 0.20 },
+          { "min": 1000000, "max": null, "rate": 0.30 }
+        ],
+        "senior_60_to_79": [
+          { "min": 0, "max": 300000, "rate": 0.0 },
+          { "min": 300000, "max": 500000, "rate": 0.05 },
+          { "min": 500000, "max": 1000000, "rate": 0.20 },
+          { "min": 1000000, "max": null, "rate": 0.30 }
+        ],
+        "super_senior_80_plus": [
+          { "min": 0, "max": 500000, "rate": 0.0 },
+          { "min": 500000, "max": 1000000, "rate": 0.20 },
+          { "min": 1000000, "max": null, "rate": 0.30 }
+        ]
+      },
       "filing_status_in_nov_2026": "CURRENT ACTIVE ASSESSMENT YEAR! Belated Return u/s 139(4) and Revised Return u/s 139(5) open through December 31, 2026."
     },
     "2027-28": {
@@ -107,6 +167,26 @@
         { "min": 2000000, "max": 2400000, "rate": 0.25 },
         { "min": 2400000, "max": null, "rate": 0.30 }
       ],
+      "health_and_education_cess_rate": 0.04,
+      "old_regime_slabs": {
+        "general_below_60": [
+          { "min": 0, "max": 250000, "rate": 0.0 },
+          { "min": 250000, "max": 500000, "rate": 0.05 },
+          { "min": 500000, "max": 1000000, "rate": 0.20 },
+          { "min": 1000000, "max": null, "rate": 0.30 }
+        ],
+        "senior_60_to_79": [
+          { "min": 0, "max": 300000, "rate": 0.0 },
+          { "min": 300000, "max": 500000, "rate": 0.05 },
+          { "min": 500000, "max": 1000000, "rate": 0.20 },
+          { "min": 1000000, "max": null, "rate": 0.30 }
+        ],
+        "super_senior_80_plus": [
+          { "min": 0, "max": 500000, "rate": 0.0 },
+          { "min": 500000, "max": 1000000, "rate": 0.20 },
+          { "min": 1000000, "max": null, "rate": 0.30 }
+        ]
+      },
       "filing_status_in_nov_2026": "ONGOING TAX YEAR 2026-27 (Advance Tax & Tax Planning window active now; Q3 Advance Tax due Dec 15, 2026, Q4 due Mar 15, 2027)."
     }
   },
@@ -183,8 +263,84 @@
         "Applicable exclusively to Individuals and HUFs (companies/LLPs use ITR-5/ITR-6)."
       ],
       "official_url": "https://www.incometax.gov.in/iec/foportal/help/individual/return-applicable-1"
+    },
+    {
+      "form": "ITR-5",
+      "who_can_file": "Partnership Firms, Limited Liability Partnerships (LLPs), Association of Persons (AOPs), Body of Individuals (BOIs), Artificial Juridical Persons, and Business Trusts.",
+      "disqualifiers": [
+        "Not for Individuals, HUFs, or Companies (Domestic/Foreign Companies file ITR-6)."
+      ],
+      "official_url": "https://www.incometax.gov.in/iec/foportal/help/return-applicable"
+    },
+    {
+      "form": "ITR-6",
+      "who_can_file": "Domestic and Foreign Companies other than companies claiming exemption u/s 11 (charitable/religious). Covers Sec 115BAA (22% + 10% + 4% = 25.168%), Sec 115BAB (15% + 10% + 4% = 17.16%), and normal corporate regime (25% <= ₹400 Cr turnover / 30% + 7%/12% surcharge + 15% MAT u/s 115JB).",
+      "disqualifiers": [
+        "Companies claiming exemption u/s 11 must file ITR-7; Individuals/HUFs/Firms/LLPs cannot file ITR-6."
+      ],
+      "official_url": "https://www.incometax.gov.in/iec/foportal/help/company/return-applicable"
     }
   ],
+  "entity_types": [
+    {
+      "entity_type": "individual",
+      "label": "Individual / HUF (Salaried, Capital Gains, House Property)",
+      "itr_forms": ["ITR-1", "ITR-2", "ITR-3"],
+      "tax_rate_summary": "Sec 115BAC(1A) New Regime (0%–30% with ₹12L 87A rebate in AY 26-27+) or Old Regime (0%–30% with HRA/80C/80D/24b)."
+    },
+    {
+      "entity_type": "sole_proprietor_presumptive",
+      "label": "Sole Proprietor / Freelancer / Small Business (44AD / 44ADA / 44AE / Regular Books)",
+      "itr_forms": ["ITR-4", "ITR-3"],
+      "tax_rate_summary": "Individual slab rates (New or Old Regime; 1-time switch back via Form 10-IEA). Presumptive 6%/8% (44AD), 50% (44ADA), or ₹7,500/₹1,000 per ton (44AE)."
+    },
+    {
+      "entity_type": "partnership_llp",
+      "label": "Partnership Firm / LLP",
+      "itr_forms": ["ITR-5"],
+      "tax_rate_summary": "Flat 30% tax + 12% surcharge (> ₹1 Cr) + 4% Cess; partner remuneration capped u/s 40(b), interest <= 12% p.a., 10% TDS u/s 194T (> ₹20,000 w.e.f. 1 Apr 2025)."
+    },
+    {
+      "entity_type": "domestic_company",
+      "label": "Domestic Company (Pvt Ltd / Ltd)",
+      "itr_forms": ["ITR-6"],
+      "tax_rate_summary": "Sec 115BAA 22% (25.168% effective, Form 10-IC, MAT exempt) | Sec 115BAB 15% (17.16% effective, Form 10-ID, mfg <= 31-Mar-2024) | Normal 25% (<= ₹400 Cr FY23-24/22-23) or 30% + 7%/12% surcharge + 15% MAT u/s 115JB."
+    }
+  ],
+  "business_regimes": {
+    "domestic_company": {
+      "sec_115baa": { "base_rate": 0.22, "surcharge": 0.10, "cess": 0.04, "effective_rate": 0.25168, "mat_applicable": false, "form": "Form 10-IC" },
+      "sec_115bab": { "base_rate": 0.15, "surcharge": 0.10, "cess": 0.04, "effective_rate": 0.1716, "mat_applicable": false, "form": "Form 10-ID", "mfg_commence_deadline": "2024-03-31" },
+      "normal": { "turnover_threshold_inr": 4000000000, "rate_below_threshold": 0.25, "rate_above_threshold": 0.30, "surcharge_1cr_to_10cr": 0.07, "surcharge_above_10cr": 0.12, "cess": 0.04, "mat_rate_115jb": 0.15 }
+    },
+    "partnership_llp": {
+      "flat_rate": 0.30,
+      "surcharge_above_1cr": 0.12,
+      "cess": 0.04,
+      "sec_40b_remuneration": { "first_slab_book_profit": 600000, "first_slab_rate": 0.90, "first_slab_min": 300000, "balance_rate": 0.60, "partner_interest_cap": 0.12 },
+      "sec_194t_tds": { "rate": 0.10, "threshold": 20000, "effective_from": "2025-04-01" }
+    },
+    "presumptive": {
+      "sec_44ad": { "limit": 20000000, "enhanced_limit_cash_le_5pct": 30000000, "digital_rate": 0.06, "cash_rate": 0.08 },
+      "sec_44ada": { "limit": 5000000, "enhanced_limit_cash_le_5pct": 7500000, "deemed_profit_rate": 0.50 },
+      "sec_44ae": { "max_vehicles": 10, "heavy_goods_per_ton_per_month": 1000, "other_per_vehicle_per_month": 7500 }
+    },
+    "tax_audit_44ab": {
+      "business_limit": 10000000,
+      "business_enhanced_limit_cash_le_5pct": 100000000,
+      "profession_limit": 5000000,
+      "audit_report_form": "Form 3CD (with 3CA / 3CB)"
+    },
+    "cbic_gst": {
+      "goods_threshold": 4000000,
+      "services_threshold": 2000000,
+      "special_category_threshold": 1000000,
+      "composition_goods_limit": 15000000,
+      "composition_goods_rate": 0.01,
+      "composition_services_limit": 5000000,
+      "composition_services_rate": 0.06
+    }
+  },
   "sections": [
     {
       "id": "sec_115bac",
@@ -535,6 +691,21 @@
       ]
     },
     {
+      "id": "sec_44ad_business_limit",
+      "section": "Section 44AD (ITA 1961) / Section 58 (ITA 2025)",
+      "title": "Section 44AD Presumptive Business Turnover Limits (₹2 Crore vs ₹3 Crore 5% Cash Rule)",
+      "category": "Freelance & Business",
+      "keywords": ["44ad", "section 44ad", "2 crore", "3 crore", "2 cr", "3 cr", "5% cash", "cash receipts", "20%", "itr-4", "itr-3", "44ab"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Both",
+      "plain_english_summary": "Under Section 44AD, the standard presumptive turnover limit for eligible small businesses is ₹2 Crore (₹2,00,00,000). The enhanced ₹3 Crore (₹3,00,00,000) limit applies ONLY when aggregate cash receipts do NOT exceed 5% of total turnover/gross receipts. If cash receipts exceed 5% (for example, 20% cash receipts), the Section 44AD ceiling drops strictly to ₹2 Crore — any turnover above ₹2 Crore disqualifies Section 44AD and ITR-4 (Sugam), requiring regular books of account (Sec 44AA), mandatory Tax Audit (Sec 44AB Form 3CB-3CD), and filing ITR-3.",
+      "eli5": "If your cash receipts are above 5% (like 20% cash), the Section 44AD limit is ₹2 Crore — NOT ₹3 Crore! Turnover above ₹2 Crore with >5% cash disqualifies ITR-4 and routes you to ITR-3 with mandatory Sec 44AB tax audit.",
+      "formula_or_rule": "Sec 44AD Limit = ₹3,00,00,000 if (Cash_Receipts / Total_Turnover) <= 5%; otherwise ₹2,00,00,000. Exceeding limit -> Sec 44AB Tax Audit + ITR-3.",
+      "official_urls": [
+        "https://www.incometax.gov.in/iec/foportal/help/presumptive-taxation-scheme"
+      ]
+    },
+    {
       "id": "sec_6_foreign_rsu_fa_form67",
       "section": "Section 6, Schedule FA, Schedule FSI & Rule 128 (Form 67 DTAA)",
       "title": "NRI/RNOR/ROR Residency, US RSUs/ESPPs, Schedule FA & Form 67 Foreign Tax Credit",
@@ -633,6 +804,100 @@
       "official_urls": [
         "https://incometaxindia.gov.in/Pages/charts-and-tables.aspx"
       ]
+    },
+    {
+      "id": "sec_115baa",
+      "section": "Section 115BAA (ITA 1961)",
+      "title": "Concessional 22% Domestic Company Tax Regime (25.168% Effective, MAT Exempt)",
+      "category": "Corporate & Business Tax",
+      "keywords": ["115baa", "22%", "25.168%", "form 10-ic", "domestic company", "corporate tax", "mat exempt", "itr-6"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Corporate",
+      "plain_english_summary": "Any domestic company can irrevocably opt for Section 115BAA by filing Form 10-IC on or before the 139(1) due date: flat 22% base tax + mandatory 10% surcharge (from ₹1!) + 4% Health & Education Cess = 25.168% effective rate, with 100% exemption from Minimum Alternate Tax (MAT u/s 115JB) in exchange for foregoing specified exemptions/accelerated deductions (10AA, 32(1)(iia) additional depreciation, 35(2AB)).",
+      "eli5": "Most Indian Private Limited startups and SMEs choose Section 115BAA: pay a clean 25.168% effective rate (22% + 10% surcharge + 4% cess) and never worry about 15% MAT calculations!",
+      "formula_or_rule": "Tax = Taxable_Income * 0.22 * 1.10 * 1.04 = 25.168% (10% surcharge applies regardless of profit size; Form 10-IC required; MAT u/s 115JB is Nil).",
+      "common_mistakes": [
+        "Forgetting to file Form 10-IC electronically BEFORE filing the first ITR-6 return under Sec 115BAA — missing Form 10-IC triggers CPC demand at 25%/30% normal rate!"
+      ],
+      "official_urls": ["https://incometaxindia.gov.in/Pages/acts/income-tax-act.aspx"]
+    },
+    {
+      "id": "sec_115bab",
+      "section": "Section 115BAB (ITA 1961)",
+      "title": "Concessional 15% New Manufacturing Domestic Company Regime (17.16% Effective)",
+      "category": "Corporate & Business Tax",
+      "keywords": ["115bab", "15%", "17.16%", "form 10-id", "manufacturing", "31 march 2024", "itr-6"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Corporate",
+      "plain_english_summary": "New domestic manufacturing companies incorporated on/after Oct 1, 2019 that commenced manufacturing or production on or before March 31, 2024 (Form 10-ID) pay 15% base tax + 10% surcharge + 4% cess = 17.16% effective rate, and are exempt from MAT u/s 115JB.",
+      "eli5": "Eligible manufacturing companies set up by March 31, 2024 enjoy India's lowest corporate tax rate of 17.16% all-in.",
+      "formula_or_rule": "Tax = Taxable_Income * 0.15 * 1.10 * 1.04 = 17.16% (Form 10-ID; manufacturing commenced <= 31-Mar-2024; 22% on non-manufacturing income; MAT exempt).",
+      "official_urls": ["https://incometaxindia.gov.in/Pages/acts/income-tax-act.aspx"]
+    },
+    {
+      "id": "sec_domestic_company_normal_mat",
+      "section": "Finance Act Corporate Schedule & Section 115JB (MAT)",
+      "title": "Normal Domestic Company Rates (25% / 30% + 7%/12% Surcharge) & 15% MAT u/s 115JB",
+      "category": "Corporate & Business Tax",
+      "keywords": ["normal company", "25%", "30%", "400 crore", "mat", "115jb", "15%", "7% surcharge", "12% surcharge", "itr-6"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Corporate",
+      "plain_english_summary": "Domestic companies not opting for 115BAA/115BAB pay 25% if total turnover/gross receipts in the specified base FY (<= ₹400 Crore), else 30%. Surcharge is 0% up to ₹1 Cr, 7% (> ₹1 Cr to ₹10 Cr), and 12% (> ₹10 Cr), plus 4% cess. Minimum Alternate Tax (MAT u/s 115JB) requires paying at least 15% (+ surcharge + 4% cess) on Book Profit if regular tax is lower.",
+      "eli5": "If your company uses special tax holidays or SEZ/R&D deductions under the normal regime, remember MAT ensures at least 15% tax on accounting book profits.",
+      "formula_or_rule": "Normal Tax = max(Regular_Tax_25_or_30_plus_Surcharge_Cess, 15%_MAT_on_Book_Profit_plus_Surcharge_Cess). Surcharge: 0% (<=₹1Cr), 7% (₹1Cr–₹10Cr), 12% (>₹10Cr).",
+      "official_urls": ["https://incometaxindia.gov.in/Pages/acts/income-tax-act.aspx"]
+    },
+    {
+      "id": "sec_partnership_llp_40b_194t",
+      "section": "Sections 167A/Rates, 40(b) & 194T (ITA 1961)",
+      "title": "Partnership Firm & LLP Taxation: 30% Rate, Sec 40(b) Partner Limits & Sec 194T 10% TDS",
+      "category": "Corporate & Business Tax",
+      "keywords": ["partnership", "llp", "itr-5", "40(b)", "40b", "194t", "partner remuneration", "6 lakh", "90%", "60%", "12% interest"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Partnership / LLP",
+      "plain_english_summary": "Partnership firms and LLPs pay flat 30% income tax + 12% surcharge (if total income > ₹1 Crore) + 4% cess. Partner salary/remuneration is deductible u/s 40(b) up to the enhanced Finance (No. 2) Act 2024 cap: on first ₹6,00,000 of Book Profit -> max(₹3,00,000, 90% of Book Profit), and 60% on balance Book Profit; partner capital interest is capped at 12% p.a. Effective April 1, 2025, Section 194T requires 10% TDS by the firm/LLP on partner salary, bonus, commission, or interest exceeding ₹20,000/year!",
+      "eli5": "Firms & LLPs pay 30%, so paying working partners up to the Sec 40(b) limit moves income to partners' lower individual slabs — just remember to deduct 10% TDS u/s 194T above ₹20,000 from April 2025!",
+      "formula_or_rule": "Sec 40(b) Max Remuneration = max(₹3,00,000, 0.90 * min(Book_Profit, ₹6,00,000)) + 0.60 * max(0, Book_Profit - ₹6,00,000). Interest cap: 12% p.a. Sec 194T: 10% TDS > ₹20,000/yr (w.e.f. 1-Apr-2025).",
+      "official_urls": ["https://incometaxindia.gov.in/Pages/acts/income-tax-act.aspx"]
+    },
+    {
+      "id": "sec_44ab_44ae_tax_audit",
+      "section": "Sections 44AB, 44AE, 44AD & 44ADA (ITA 1961)",
+      "title": "Tax Audit Thresholds (Sec 44AB Form 3CD) & Transport Presumptive (Sec 44AE)",
+      "category": "Business Compliance & Audit",
+      "keywords": ["44ab", "tax audit", "form 3cd", "10 crore", "1 crore", "50 lakh", "44ae", "heavy goods vehicle", "5% cash"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Business / Profession",
+      "plain_english_summary": "Mandatory CA Tax Audit (Form 3CA/3CB + 3CD, due Sep 30) applies u/s 44AB if business turnover exceeds ₹1 Crore — enhanced to **₹10 Crore** if both cash receipts AND cash payments are <= 5% of total! For professions, Tax Audit triggers above ₹50 Lakh (or > ₹75L if 44ADA <=5% cash eligibility ceases, or if claiming lower profit than 44AD/44ADA presumptive 50%/6%/8% while income exceeds basic exemption). Section 44AE covers goods carriage owners (<= 10 vehicles): ₹1,000/ton/month for heavy goods vehicles (>12 MT) and ₹7,500/vehicle/month for others.",
+      "eli5": "Keep business cash receipts and payments under 5% and you avoid mandatory CA Tax Audit all the way up to ₹10 Crore turnover!",
+      "formula_or_rule": "44AB Business Limit: ₹1 Cr (₹10 Cr if cash receipts <= 5% AND cash payments <= 5%). Profession Limit: ₹50L. 44AE: ₹1,000/ton/mo (HGV > 12,000 kg) or ₹7,500/vehicle/mo (<=10 vehicles).",
+      "official_urls": ["https://www.incometax.gov.in/iec/foportal/help/company/return-applicable"]
+    },
+    {
+      "id": "sec_43b_h_40a_ia_40a_3",
+      "section": "Sections 43B(h), 40(a)(ia) & 40A(3) (ITA 1961)",
+      "title": "Business Expense Disallowances: MSME 43B(h) 15/45-Day Rule, TDS 40(a)(ia) & Cash 40A(3)",
+      "category": "Business Compliance & Audit",
+      "keywords": ["43b(h)", "43bh", "msme", "udyam", "15 days", "45 days", "40(a)(ia)", "30% disallowance", "40a(3)", "10000 cash", "35000"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Business (Non-Presumptive Books)",
+      "plain_english_summary": "Three major audit traps for regular-books businesses (ITR-3/ITR-5/ITR-6): (1) **Section 43B(h)**: Pay Udyam-registered Micro & Small enterprise suppliers within 15 days (no written agreement) or max 45 days (written agreement) — unpaid year-end dues beyond the deadline are DISALLOWED in that year and taxed at 30%! (2) **Section 40(a)(ia)**: Failing to deduct or deposit TDS on resident contractor/professional/rent bills (194C/194J/194I) triggers 30% expense disallowance. (3) **Section 40A(3)**: Cash payments > ₹10,000 in a single day to one person (> ₹35,000 for goods transporters) are 100% disallowed!",
+      "eli5": "Clear all Micro & Small (Udyam) vendor invoices within 45 days (or 15 days if no contract), deduct TDS on 194C/194J bills, and never pay > ₹10,000 in cash — otherwise Tax Audit Form 3CD forces you to pay tax on disallowed expenses!",
+      "formula_or_rule": "43B(h): Max 15d (no written contract) / 45d (written) for Micro & Small (not Medium, not Traders). 40(a)(ia): 30% disallowance if TDS not deducted/paid before 139(1) due date. 40A(3): 100% disallowance > ₹10,000/day cash (₹35,000 transporters).",
+      "official_urls": ["https://incometaxindia.gov.in/Pages/acts/income-tax-act.aspx"]
+    },
+    {
+      "id": "cbic_gst_thresholds",
+      "section": "CGST Act 2017 Sections 10, 22 & 24 (CBIC)",
+      "title": "CBIC GST Registration Thresholds, Composition Scheme & Export LUT",
+      "category": "GST & Indirect Tax",
+      "keywords": ["gst", "cbic", "40 lakh", "20 lakh", "composition", "1.5 crore", "lut", "gstr-1", "gstr-3b", "inter-state"],
+      "applicable_ays": ["2024-25", "2025-26", "2026-27", "2027-28"],
+      "regime_applicability": "Business / Freelance",
+      "plain_english_summary": "Mandatory GST registration triggers when Aggregate Turnover exceeds ₹40 Lakh (exclusive goods suppliers in normal states), ₹20 Lakh (services / mixed supply, or ₹10 Lakh in special-category states), or from ₹1 if making inter-state taxable supplies of goods or e-commerce supplies liable u/s 9(5)/TCS. Composition Scheme u/s 10 allows small traders/manufacturers up to ₹1.5 Crore turnover to pay flat 1% GST (5% restaurants) and service providers up to ₹50 Lakh to pay 6% (without ITC). Freelancers exporting software/design services > ₹20L file a zero-fee LUT (Letter of Undertaking) on gst.gov.in for 0% IGST exports.",
+      "eli5": "Crossed ₹20L in freelance/service billing (or ₹40L in goods)? Register for GST on gst.gov.in — and if billing overseas SaaS clients, file an annual LUT so you charge 0% GST legally!",
+      "formula_or_rule": "Goods: ₹40L | Services: ₹20L (₹10L special states) | Composition: ₹1.5 Cr goods (1%) / ₹50L services (6%). Export under LUT: 0% IGST + eligible for unutilised ITC refund.",
+      "official_urls": ["https://www.gst.gov.in", "https://cbic-gst.gov.in"]
     }
   ],
   "notices": [

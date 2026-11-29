@@ -529,6 +529,36 @@ class BackendApiTestSuite(unittest.TestCase):
     def test_16_official_itr2_json_smart_26as_pdf_password_and_traces_txt(self) -> None:
         test_official_itr2_json_smart_26as_pdf_password_and_traces_txt()
 
+    def test_17_au_and_us_metadata_personas_and_portal_guides(self) -> None:
+        test_au_and_us_metadata_personas_and_portal_guides()
+
+    def test_18_calculate_au_and_us_individual_and_business(self) -> None:
+        test_calculate_au_and_us_individual_and_business()
+
+    def test_19_optimize_au_and_us_what_if_and_residency(self) -> None:
+        test_optimize_au_and_us_what_if_and_residency()
+
+    def test_20_audit_au_us_and_document_backed_audit(self) -> None:
+        test_audit_au_us_and_document_backed_audit()
+
+    def test_21_documents_parse_au_and_us_all_disk_samples(self) -> None:
+        test_documents_parse_au_and_us_all_disk_samples()
+
+    def test_22_notices_decode_au_us_in_json_and_multipart(self) -> None:
+        test_notices_decode_au_us_in_json_and_multipart()
+
+    def test_23_assistant_ask_and_live_updates_au_in_us(self) -> None:
+        test_assistant_ask_and_live_updates_au_in_us()
+
+    def test_24_m3_remediation_regressions(self) -> None:
+        test_m3_remediation_regressions()
+
+    def test_25_au_clean_audit_with_personal_super(self) -> None:
+        test_au_clean_audit_with_personal_super()
+
+    def test_26_m3_iter4_audit_edge_case_regressions(self) -> None:
+        test_m3_iter4_audit_edge_case_regressions()
+
 
 def test_simultaneous_hra_homeloan_and_all_loan_shields() -> None:
     # 1) Simultaneous Rent (HRA u/s 10(13A)) + Self-Occupied Home Loan (Sec 24b) + Pre-Construction + Loans (80E, 80EEB, 80EEA, Renovation)
@@ -1181,6 +1211,780 @@ def test_official_itr2_json_smart_26as_pdf_password_and_traces_txt() -> None:
     assert d_tr["mapped_tax_payload"]["taxes_paid"]["tds_salary"] == 615000
     assert d_tr["mapped_tax_payload"]["taxes_paid"]["tds_other"] == 11200
     assert d_tr["mapped_tax_payload"]["taxes_paid"]["advance_tax"] == 35000
+
+
+def test_au_and_us_metadata_personas_and_portal_guides() -> None:
+    countries = client.get("/api/countries").json()["countries"]
+    codes = {c["code"] for c in countries}
+    assert {"AU", "IN", "US"}.issubset(codes)
+
+    for cc in ("AU", "IN", "US"):
+        rp = client.get(f"/api/personas?country={cc}")
+        assert rp.status_code == 200
+        plist = rp.json()["personas"]
+        assert len(plist) >= 3
+        assert all(p["country"] == cc for p in plist)
+
+        rg = client.get(f"/api/portal-guides?country={cc}")
+        assert rg.status_code == 200
+        gdata = rg.json()
+        assert gdata["country"] == cc
+        assert len(gdata["guides"]) >= 3
+
+    for pid in (
+        "au_individual_maya",
+        "au_sole_trader_liam",
+        "au_company_acme",
+        "us_individual_alex",
+        "us_scorp_summit",
+        "us_audit_cp2000_dana",
+        "in_presumptive_44ad_vikram",
+        "in_company_115baa_nexa",
+    ):
+        resp = client.get(f"/api/personas/{pid}")
+        assert resp.status_code == 200, f"Missing persona {pid}"
+        assert resp.json()["persona"]["id"] == pid
+
+
+def test_calculate_au_and_us_individual_and_business() -> None:
+    maya = client.get("/api/personas/au_individual_maya").json()["persona"]["tax_input"]
+    r_maya = client.post("/api/calculate", json=maya)
+    assert r_maya.status_code == 200
+    d_maya = r_maya.json()
+    assert d_maya["country"] == "AU"
+    assert abs(d_maya["new_regime"]["total_tax_liability"] - 36582.13) < 0.05
+    assert abs(d_maya["new_regime"]["net_tax_payable"] - 8582.13) < 0.05
+
+    liam = client.get("/api/personas/au_sole_trader_liam").json()["persona"]["tax_input"]
+    r_liam = client.post("/api/calculate", json=liam)
+    assert r_liam.status_code == 200
+    d_liam = r_liam.json()
+    assert abs(d_liam["new_regime"]["total_tax_liability"] - 47418.0) < 0.05
+    assert abs(d_liam["new_regime"]["sbito_offset"] - 1000.0) < 0.05
+
+    acme = client.get("/api/personas/au_company_acme").json()["persona"]["tax_input"]
+    r_acme = client.post("/api/calculate", json=acme)
+    assert r_acme.status_code == 200
+    assert abs(r_acme.json()["new_regime"]["total_tax_liability"] - 80000.0) < 0.05
+
+    # AU Partnership / Trust flow-through + s 99A undistributed check
+    r_trust = client.post(
+        "/api/calculate",
+        json={
+            "country": "AU",
+            "financial_year": "2025-26",
+            "entity_type": "partnership_trust",
+            "taxpayer_profile": {"has_private_hospital_cover": True},
+            "business_profession": {
+                "entity_type": "partnership_trust",
+                "turnover": 100000.0,
+                "operating_expenses": 20000.0,
+                "undistributed_trust_income": 10000.0,
+            },
+        },
+    )
+    assert r_trust.status_code == 200
+    d_trust = r_trust.json()
+    assert "Partnership / Trust" in d_trust["itr_form"]["recommended"]
+    assert abs(d_trust["new_regime"]["s99a_trustee_tax"] - 4700.0) < 0.05
+
+    alex = client.get("/api/personas/us_individual_alex").json()["persona"]["tax_input"]
+    r_alex = client.post("/api/calculate", json=alex)
+    assert r_alex.status_code == 200
+    d_alex = r_alex.json()
+    assert d_alex["country"] == "US"
+    assert abs(d_alex["new_regime"]["total_tax_liability"] - 28868.94) < 0.05
+
+    summit = client.get("/api/personas/us_scorp_summit").json()["persona"]["tax_input"]
+    r_summit = client.post("/api/calculate", json=summit)
+    assert r_summit.status_code == 200
+    d_summit = r_summit.json()
+    assert abs(d_summit["new_regime"]["total_tax_liability"] - 42521.20) < 0.05
+    assert abs(d_summit["new_regime"]["total_fica_tax"] - 15300.0) < 0.05
+
+    vikram = client.get("/api/personas/in_presumptive_44ad_vikram").json()["persona"]["tax_input"]
+    r_vik = client.post("/api/calculate", json=vikram)
+    assert r_vik.status_code == 200
+    assert r_vik.json()["new_regime"]["total_tax_liability"] == 90480
+
+    nexa = client.get("/api/personas/in_company_115baa_nexa").json()["persona"]["tax_input"]
+    r_nexa = client.post("/api/calculate", json=nexa)
+    assert r_nexa.status_code == 200
+    assert r_nexa.json()["new_regime"]["total_tax_liability"] == 2013440
+
+
+def test_optimize_au_and_us_what_if_and_residency() -> None:
+    maya = client.get("/api/personas/au_individual_maya").json()["persona"]["tax_input"]
+    r_au_opt = client.post(
+        "/api/optimize",
+        json={**maya, "what_if": {"extra_personal_super": 5000, "has_private_hospital_cover": True}},
+    )
+    assert r_au_opt.status_code == 200
+    au_opt = r_au_opt.json()
+    assert au_opt["country"] == "AU"
+    assert len(au_opt["recommendations"]) >= 1
+    assert au_opt["what_if_result"]["delta_saved"] > 0
+
+    r_us_opt = client.post(
+        "/api/optimize",
+        json={
+            "country": "US",
+            "tax_year": "2025",
+            "assessment_year": "2025",
+            "taxpayer_profile": {"filing_status": "single"},
+            "salary": {"gross_salary": 120000.0},
+            "what_if": {"extra_401k": 10000.0, "extra_hsa": 4300.0},
+        },
+    )
+    assert r_us_opt.status_code == 200
+    us_opt = r_us_opt.json()
+    assert us_opt["country"] == "US"
+    assert len(us_opt["recommendations"]) >= 1
+    assert us_opt["what_if_result"]["delta_saved"] > 0
+
+    aarav = client.get("/api/personas/aarav").json()["persona"]["tax_input"]
+    in_opt = client.post("/api/optimize", json=aarav).json()
+    assert all("source_ref" in r for r in in_opt["recommendations"])
+
+    for cc, payload in [
+        ("AU", {"country": "AU", "days_in_australia": 220, "resides_in_australia": True}),
+        ("US", {"country": "US", "days_current_year": 140, "days_prev_year_1": 150, "days_prev_year_2": 120}),
+        ("IN", {"country": "IN", "days_in_india_current_fy": 45, "is_indian_citizen_or_pio": True, "left_india_for_employment_or_crew": True}),
+    ]:
+        r_res = client.post("/api/residency/check", json=payload)
+        assert r_res.status_code == 200
+        res_body = r_res.json()
+        assert res_body["country"] == cc
+        assert bool(res_body.get("assessment_year"))
+
+
+def test_audit_au_us_and_document_backed_audit() -> None:
+    maya_audit = client.get("/api/personas/au_individual_maya").json()["persona"]["audit_input"]
+    r_maya = client.post("/api/audit", json=maya_audit)
+    assert r_maya.status_code == 200
+    d_maya = r_maya.json()
+    assert d_maya["country"] == "AU"
+    assert len(d_maya["discrepancies"]) >= 1
+
+    dana_audit = client.get("/api/personas/us_audit_cp2000_dana").json()["persona"]["audit_input"]
+    r_dana = client.post("/api/audit", json=dana_audit)
+    assert r_dana.status_code == 200
+    d_dana = r_dana.json()
+    assert d_dana["country"] == "US"
+    assert len(d_dana["discrepancies"]) >= 1
+
+    rohan_audit = client.get("/api/personas/rohan").json()["persona"]["audit_input"]
+    d_rohan = client.post("/api/audit", json=rohan_audit).json()
+    assert all("source_ref" in d for d in d_rohan["discrepancies"])
+
+    # Document-backed AU & US audit hydration
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    stp_txt = (root / "tax_data" / "au" / "sample_documents" / "maya_payg_summary_fy2025_26.txt").read_text()
+    noa_txt = (root / "tax_data" / "au" / "sample_documents" / "maya_noa_fy2025_26.txt").read_text()
+    r_au_doc_audit = client.post(
+        "/api/audit",
+        json={
+            "country": "AU",
+            "financial_year": "2025-26",
+            "lodged_return": {"reported_salary": 95000, "payg_withheld_claimed": 28000},
+            "supporting_documents": [
+                {"filename": "maya_payg_summary_fy2025_26.txt", "raw_text": stp_txt},
+                {"filename": "maya_noa_fy2025_26.txt", "raw_text": noa_txt},
+            ],
+        },
+    )
+    assert r_au_doc_audit.status_code == 200
+    assert len(r_au_doc_audit.json()["discrepancies"]) >= 1
+
+    w2_txt = (root / "tax_data" / "us" / "sample_documents" / "alex_w2_2025.txt").read_text()
+    nec_txt = (root / "tax_data" / "us" / "sample_documents" / "alex_1099nec_2025.txt").read_text()
+    r_us_doc_audit = client.post(
+        "/api/audit",
+        json={
+            "country": "US",
+            "tax_year": "2025",
+            "filed_return": {"form": "Form 1040", "reported_w2_wages": 140000, "reported_nec_1099": 0, "tax_paid_withheld": 24000},
+            "supporting_documents": [
+                {"filename": "alex_w2_2025.txt", "raw_text": w2_txt},
+                {"filename": "alex_1099nec_2025.txt", "raw_text": nec_txt},
+            ],
+        },
+    )
+    assert r_us_doc_audit.status_code == 200
+    assert len(r_us_doc_audit.json()["discrepancies"]) >= 1
+
+
+def test_documents_parse_au_and_us_all_disk_samples() -> None:
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    for cc in ("au", "in", "us"):
+        sdir = root / "tax_data" / cc / "sample_documents"
+        files = sorted(p for p in sdir.iterdir() if p.is_file())
+        assert len(files) >= 4
+        for path in files:
+            mime = "application/json" if path.suffix == ".json" else ("text/csv" if path.suffix == ".csv" else "text/plain")
+            resp = client.post(
+                "/api/documents/parse",
+                files={"file": (path.name, path.read_bytes(), mime)},
+                data={"country": cc.upper()},
+            )
+            assert resp.status_code == 200, f"Failed parsing {cc}/{path.name}"
+            parsed = resp.json()
+            assert len(parsed["extracted_fields"]) >= 1, f"Zero fields for {cc}/{path.name}"
+            assert parsed["mapped_tax_payload"]["country"] == cc.upper()
+
+    # Verify AU dividend & US 1099-INT/1099-B JSON text parsing
+    r_div = client.post(
+        "/api/documents/parse",
+        json={"country": "AU", "raw_text": "ASX Dividend Statement FY 2025-26\nFranked Dividend: A$ 3,500.00\nFranking Credit: A$ 1,500.00", "filename": "asx_div.txt"},
+    )
+    assert r_div.status_code == 200
+    assert r_div.json()["detected_doc_type"] == "ato_dividend"
+    assert r_div.json()["mapped_tax_payload"]["other_income"]["franking_credits"] == 1500.0
+
+    r_int = client.post(
+        "/api/documents/parse",
+        json={"country": "US", "raw_text": "Form 1099-INT 2025\nBox 1 Interest income: $1,850.00\nBox 4 Federal income tax withheld: $150.00", "filename": "1099int.txt"},
+    )
+    assert r_int.status_code == 200
+    assert r_int.json()["detected_doc_type"] == "form_1099_int"
+    assert r_int.json()["mapped_tax_payload"]["other_income"]["taxable_interest"] == 1850.0
+
+    r_1099b = client.post(
+        "/api/documents/parse",
+        json={"country": "US", "raw_text": "Form 1099-B 2025 Proceeds from Broker\nShort-Term Net Gain: $4,200.00\nLong-Term Net Gain: $15,000.00", "filename": "1099b.txt"},
+    )
+    assert r_1099b.status_code == 200
+    assert r_1099b.json()["detected_doc_type"] == "form_1099_b"
+    assert r_1099b.json()["mapped_tax_payload"]["capital_gains"]["us_long_term_gains"] == 15000.0
+
+
+def test_notices_decode_au_us_in_json_and_multipart() -> None:
+    from pathlib import Path
+
+    noa_txt = (Path(__file__).resolve().parents[1] / "tax_data" / "au" / "sample_documents" / "maya_noa_fy2025_26.txt").read_text()
+    r_noa = client.post("/api/notices/decode", json={"country": "AU", "notice_text": noa_txt})
+    assert r_noa.status_code == 200
+    d_noa = r_noa.json()
+    assert d_noa["country"] == "AU"
+    assert d_noa["notice_code"] == "ATO_NOA"
+    assert abs(d_noa["demand_amount_detected"] - 8582.13) < 0.05
+    assert d_noa["severity"] in ("low", "medium", "high")
+    assert d_noa.get("statutory_section")
+
+    r_bal = client.post(
+        "/api/notices/decode",
+        json={"country": "AU", "notice_text": "Australian Taxation Office Notice of Assessment FY 2025-26 Balance payable $2,450.00 TFN 123-456-789"},
+    )
+    assert r_bal.status_code == 200
+    assert abs(r_bal.json()["demand_amount_detected"] - 2450.0) < 0.05
+
+    for cc, code, txt in [
+        ("AU", "ATO_BAS_REVIEW", "ATO BAS Review GST audit inquiry ABN 73 918 204 512"),
+        ("AU", "ATO_DIV7A_SG_AUDIT", "Australian Taxation Office Division 7A and Superannuation Guarantee SGC Audit"),
+        ("AU", "ATO_PAYG_DEBT", "ATO Overdue PAYG Instalment Debt Notice Amount Payable A$ 3,200.00"),
+        ("US", "IRS_CP2000", "IRS Notice CP2000 Proposed Amount Due $3,120.00"),
+        ("US", "IRS_CP14", "Internal Revenue Service CP14 Balance Due $1,450.00"),
+        ("US", "IRS_CP504", "IRS CP504 Notice of Intent to Levy Amount Due $9,500.00"),
+        ("US", "IRS_LETTER_525", "IRS Letter 525 Examination Report 30-day letter"),
+    ]:
+        resp = client.post("/api/notices/decode", json={"country": cc, "notice_text": txt})
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["country"] == cc
+        assert body["notice_code"] == code
+        assert body["severity"] in ("low", "medium", "high")
+
+    # Multipart notice upload with country
+    r_mp = client.post(
+        "/api/notices/decode",
+        files={"file": ("cp2000.txt", b"IRS Notice CP2000 Proposed Amount Due $2,100.00", "text/plain")},
+        data={"country": "US", "assessment_year": "2025"},
+    )
+    assert r_mp.status_code == 200
+    assert r_mp.json()["country"] == "US"
+    assert abs(r_mp.json()["demand_amount_detected"] - 2100.0) < 0.05
+
+
+def test_assistant_ask_and_live_updates_au_in_us() -> None:
+    for cc, ay, q in [
+        ("AU", "2025-26", "Explain Stage 3 tax brackets and Medicare Levy Surcharge"),
+        ("IN", "2026-27", "How does Section 87A ₹12L rebate work?"),
+        ("US", "2025", "Explain QBI Section 199A and OBBBA SALT cap"),
+    ]:
+        r = client.post(
+            "/api/assistant/ask",
+            json={"country": cc, "assessment_year": ay, "question": q, "include_live_web": False},
+        )
+        assert r.status_code == 200
+        body = r.json()
+        assert body["country"] == cc
+        assert len(body["citations"]) >= 1
+        assert len(body["sources"]) >= 1
+
+    r_ctx = client.post(
+        "/api/assistant/ask",
+        json={
+            "country": "AU",
+            "assessment_year": "2025-26",
+            "question": "Should I get private hospital cover to avoid MLS?",
+            "include_live_web": False,
+            "user_context": {"taxable_income": 120000, "has_private_hospital_cover": False},
+        },
+    )
+    assert r_ctx.status_code == 200
+    assert "1,500" in r_ctx.json()["answer_markdown"] or "1.25%" in r_ctx.json()["answer_markdown"]
+
+    for cc in ("AU", "IN", "US"):
+        ru = client.get(f"/api/tax-laws/live-updates?country={cc}")
+        assert ru.status_code == 200
+        u_body = ru.json()
+        assert u_body["country"] == cc
+        assert len(u_body["updates"]) >= 3
+        assert all(u.get("country") == cc for u in u_body["updates"])
+
+    r_bad = client.get("/api/tax-laws/live-updates?country=ZZ")
+    assert r_bad.status_code == 422
+
+
+def test_m3_remediation_regressions() -> None:
+    import json
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+
+    # (a) AU negative gearing: rental loss reduces TI while net_inv_loss adds back for MLS/HELP/Div293
+    r_ng = client.post(
+        "/api/calculate",
+        json={
+            "country": "AU",
+            "assessment_year": "2025-26",
+            "salary": {"gross_salary": 120000.0},
+            "other_income": {"net_rental_income": -8000.0},
+        },
+    )
+    assert r_ng.status_code == 200
+    ng_reg = r_ng.json()["selected_regime_result"]
+    assert abs(ng_reg["total_taxable_income"] - 112000.0) < 0.01
+    assert abs(ng_reg["mls_and_repayment_income"] - 120000.0) < 0.01
+
+    # (b) AU Liam What-If extra_iawo merges business.instant_asset_write_off (12000 + 5000 = 17000)
+    liam = client.get("/api/personas/au_sole_trader_liam").json()["persona"]["tax_input"]
+    r_iawo = client.post("/api/optimize", json={**liam, "what_if": {"extra_iawo": 5000}})
+    assert r_iawo.status_code == 200
+    assert abs(r_iawo.json()["what_if_result"]["delta_saved"] - 1950.0) < 0.05
+
+    # (c) US dual-alias unrealized_stcg_loss updates both short_term_cg and capital_gains.us_short_term_gains
+    r_stcg = client.post(
+        "/api/optimize",
+        json={
+            "country": "US",
+            "tax_year": "2025",
+            "filing_status": "single",
+            "short_term_cg": 5000.0,
+            "salary": {"w2_wages": 100000.0},
+            "capital_gains": {"us_short_term_gains": 5000.0},
+            "what_if": {"unrealized_stcg_loss": 5000.0},
+        },
+    )
+    assert r_stcg.status_code == 200
+    assert r_stcg.json()["what_if_result"]["delta_saved"] > 500.0
+
+    # (d) AU document-backed /api/audit from maya_noa_fy2025_26.txt without explicit lodged_return
+    noa_txt = (root / "tax_data" / "au" / "sample_documents" / "maya_noa_fy2025_26.txt").read_text(encoding="utf-8")
+    r_noa_audit = client.post(
+        "/api/audit",
+        json={
+            "country": "AU",
+            "financial_year": "2025-26",
+            "supporting_documents": [{"filename": "maya_noa_fy2025_26.txt", "raw_text": noa_txt}],
+        },
+    )
+    assert r_noa_audit.status_code == 200
+    assert abs(r_noa_audit.json()["filed_summary"]["total_taxable_income"] - 117164.0) < 0.05
+
+    # (e) Direct top-level JSON paste of vikram_ais_fy2025_26.json on /api/documents/parse
+    vikram_ais = json.loads((root / "tax_data" / "in" / "sample_documents" / "vikram_ais_fy2025_26.json").read_text(encoding="utf-8"))
+    r_ais = client.post("/api/documents/parse", json=vikram_ais)
+    assert r_ais.status_code == 200
+    assert r_ais.json()["detected_doc_type"] == "ais"
+
+    # Reviewer minor notes: non-dict JSON body guard on /api/notices/decode & AU Partnership/Trust form parity
+    r_list = client.post("/api/notices/decode", json=["not", "an", "object"])
+    assert r_list.status_code == 400
+    au_meta = [c for c in client.get("/api/countries").json()["countries"] if c["code"] == "AU"][0]
+    assert "Partnership / Trust Tax Return" in au_meta["supported_forms"]
+
+
+def test_au_clean_audit_with_personal_super() -> None:
+    """Clean AU return with personal_super_contribution > 0 must yield 0 discrepancies and exact MLS/HELP parity."""
+    r = client.post(
+        "/api/audit",
+        json={
+            "country": "AU",
+            "financial_year": "2025-26",
+            "lodged_return": {
+                "reported_salary": 115000.0,
+                "reported_franked_dividend_cash": 3500.0,
+                "reported_franking_credits": 1500.0,
+                "reported_capital_gains_net": 4000.0,
+                "payg_withheld_claimed": 28000.0,
+                "claimed_deductions": {
+                    "wfh_deduction": 1836.0,
+                    "personal_super_contribution": 5000.0,
+                },
+                "has_help_debt": True,
+                "has_private_hospital_cover": False,
+            },
+            "ato_prefill_and_records": {
+                "stp_salary": 115000.0,
+                "payg_withheld": 28000.0,
+                "franked_dividend_cash": 3500.0,
+                "franking_credits": 1500.0,
+                "gross_ltcg_held_12m": 8000.0,
+                "other_substantiated_deductions": 1836.0,
+                "eligible_personal_super": 5000.0,
+                "has_help_debt": True,
+                "has_private_hospital_cover": False,
+            },
+        },
+    )
+    assert r.status_code == 200
+    body = r.json()
+    assert len(body["discrepancies"]) == 0
+    assert body["health_score"] == 100
+    assert abs(body["financial_impact"]["tax_as_filed"] - 36582.13) < 0.01
+    assert abs(body["financial_impact"]["correct_optimal_tax"] - 36582.13) < 0.01
+    assert body["financial_impact"]["tax_as_filed"] == body["financial_impact"]["correct_optimal_tax"]
+
+
+def test_m3_iter4_audit_edge_case_regressions() -> None:
+    """Regression coverage for AU scalar substantiated_deductions, US HSA/IRA audit, and IN omitted tax_liability_filed."""
+    # (a) AU scalar substantiated_deductions=6836.0 with personal_super_contribution=5000.0
+    r_au = client.post(
+        "/api/audit",
+        json={
+            "country": "AU",
+            "financial_year": "2025-26",
+            "lodged_return": {
+                "reported_salary": 115000.0,
+                "payg_withheld_claimed": 28000.0,
+                "claimed_deductions": {
+                    "wfh_deduction": 1836.0,
+                    "personal_super_contribution": 5000.0,
+                },
+                "has_help_debt": True,
+                "has_private_hospital_cover": False,
+            },
+            "ato_prefill_and_records": {
+                "stp_salary": 115000.0,
+                "payg_withheld": 28000.0,
+                "substantiated_deductions": 6836.0,
+                "has_help_debt": True,
+                "has_private_hospital_cover": False,
+            },
+        },
+    )
+    assert r_au.status_code == 200
+    b_au = r_au.json()
+    assert b_au["discrepancies"] == []
+    assert b_au["health_score"] == 100
+    assert b_au["financial_impact"]["tax_as_filed"] == 33456.72
+    assert b_au["financial_impact"]["correct_optimal_tax"] == 33456.72
+    assert b_au["financial_impact"]["overpaid_refund_recoverable"] == 0.0
+
+    # (b) US clean audit with k401_contribution=10000.0, hsa_contribution=3000.0, ira_contribution=2000.0
+    calc_us = client.post(
+        "/api/calculate",
+        json={
+            "country": "US",
+            "tax_year": "2025",
+            "taxpayer_profile": {"filing_status": "single"},
+            "salary": {"w2_wages": 120000.0},
+            "deductions": {
+                "k401_contribution": 10000.0,
+                "hsa_contribution": 3000.0,
+                "ira_contribution": 2000.0,
+            },
+        },
+    ).json()["selected_regime_result"]
+    r_us = client.post(
+        "/api/audit",
+        json={
+            "country": "US",
+            "tax_year": "2025",
+            "filed_return": {
+                "filing_status": "single",
+                "reported_w2_wages": 120000.0,
+                "tax_paid_withheld": 15000.0,
+                "tax_liability_filed": calc_us["total_tax_liability"],
+                "claimed_deductions": {
+                    "k401_contribution": 10000.0,
+                    "hsa_contribution": 3000.0,
+                    "ira_contribution": 2000.0,
+                },
+            },
+            "irs_transcript_and_records": {
+                "w2_wages": 120000.0,
+                "federal_withheld": 15000.0,
+            },
+        },
+    )
+    assert r_us.status_code == 200
+    b_us = r_us.json()
+    assert b_us["discrepancies"] == []
+    assert b_us["health_score"] == 100
+    assert b_us["financial_impact"]["additional_tax_due"] == 0.0
+    assert b_us["financial_impact"]["tax_as_filed"] == b_us["financial_impact"]["correct_optimal_tax"]
+    assert b_us["recomputed_optimal_summary"]["adjusted_gross_income"] == 105000.0
+
+    # (c) IN clean Old Regime audit omitting tax_liability_filed
+    r_in = client.post(
+        "/api/audit",
+        json={
+            "country": "IN",
+            "assessment_year": "2025-26",
+            "filed_itr": {
+                "itr_form": "ITR-1",
+                "regime_chosen": "old",
+                "reported_gross_salary": 1800000.0,
+                "salary": {
+                    "gross_salary": 1800000.0,
+                    "basic_salary": 900000.0,
+                    "hra_received": 360000.0,
+                    "rent_paid": 360000.0,
+                    "is_metro": True,
+                },
+                "claimed_deductions": {
+                    "sec_80c": 150000.0,
+                    "sec_80d_self": 25000.0,
+                },
+                "tax_paid_claimed": 212160.0,
+            },
+            "actual_truth_or_ais": {
+                "form16_gross_salary": 1800000.0,
+                "basic_plus_da": 900000.0,
+                "hra_received": 360000.0,
+                "rent_paid": 360000.0,
+                "is_metro": True,
+                "eligible_80c": 150000.0,
+                "eligible_80d_self": 25000.0,
+                "form26as_total_tds": 212160.0,
+            },
+        },
+    )
+    assert r_in.status_code == 200
+    b_in = r_in.json()
+    assert b_in["discrepancies"] == []
+    assert b_in["health_score"] == 100
+    assert b_in["financial_impact"]["tax_as_filed"] == 212160.0
+    assert b_in["financial_impact"]["correct_optimal_tax"] == 212160.0
+
+
+def test_tier5_notices_copilot_and_binary_scanner() -> None:
+    """Tier-5 adversarial regression tests for Defects 6, 9, and 11."""
+    # Defect 6: NoticeDecoder sample demand extraction & CP504 levy false-refund prevention
+    samples = [
+        (
+            "IN",
+            "INTIMATION U/S 143(1) OF THE INCOME TAX ACT 1961. CPC Bengaluru computation shows Income from Other Sources mismatch with AIS SFT-005 FD interest. Net Tax Demand Payable: Rs. 14,820.",
+            14820.0,
+            0.0,
+        ),
+        (
+            "US",
+            "INTERNAL REVENUE SERVICE — NOTICE CP2000 (TAX YEAR 2025). Proposed changes to Form 1040 based on unreported Form 1099-NEC ($12,400) and Form 1099-INT ($1,850). Proposed increase in tax: $4,887. Respond within 30 days.",
+            4887.0,
+            0.0,
+        ),
+        (
+            "US",
+            "IRS NOTICE CP504 — URGENT NOTICE OF INTENT TO LEVY STATE TAX REFUND. Unpaid balance due: $4,200.",
+            4200.0,
+            0.0,
+        ),
+        (
+            "AU",
+            "ATO REVIEW — DIVISION 7A SHAREHOLDER LOAN & SUPERANNUATION GUARANTEE CHARGE (SGAA 1992). Verify complying s 109N loan agreement (8.37% benchmark) and quarterly 12% SG payments. Potential liability: A$6,800.",
+            6800.0,
+            0.0,
+        ),
+    ]
+    for country, text, exp_demand, exp_refund in samples:
+        r = client.post("/api/notices/decode", json={"country": country, "notice_text": text})
+        assert r.status_code == 200, f"Notice decode failed for {country}: {r.text}"
+        body = r.json()
+        assert body["demand_amount_detected"] == exp_demand, (country, body)
+        assert body["refund_amount_detected"] == exp_refund, (country, body)
+
+    # Defect 9: Copilot empty/whitespace rejection (422) + statutory KB retrieval + year label accuracy
+    r_empty = client.post("/api/assistant/ask", json={"country": "IN", "question": "   "})
+    assert r_empty.status_code == 422, r_empty.text
+
+    r_in_44ad = client.post(
+        "/api/assistant/ask",
+        json={
+            "country": "IN",
+            "assessment_year": "2026-27",
+            "question": "What is the Section 44AD turnover limit and 5% cash receipts rule for ITR-4?",
+        },
+    )
+    assert r_in_44ad.status_code == 200
+    b_44ad = r_in_44ad.json()
+    assert any("44AD" in str(rule.get("section", "")) for rule in b_44ad["cited_rules"])
+    assert "3" in b_44ad["answer_markdown"] and "5%" in b_44ad["answer_markdown"]
+
+    r_au_fc = client.post(
+        "/api/assistant/ask",
+        json={
+            "country": "AU",
+            "assessment_year": "2025-26",
+            "question": "Are franking credits refundable for a non-resident or foreign resident in Australia?",
+        },
+    )
+    assert r_au_fc.status_code == 200
+    b_au = r_au_fc.json()
+    assert "FY 2025-26" in b_au["answer_markdown"]
+    assert "FY 2026-27" not in b_au["answer_markdown"]
+    assert "not refundable" in b_au["answer_markdown"].lower() or "non-resident" in b_au["answer_markdown"].lower()
+
+    r_us_obbba = client.post(
+        "/api/assistant/ask",
+        json={
+            "country": "US",
+            "assessment_year": "2025",
+            "question": "How does the OBBBA $6,000 senior bonus deduction phase out?",
+        },
+    )
+    assert r_us_obbba.status_code == 200
+    b_us = r_us_obbba.json()
+    assert "2025" in b_us["answer_markdown"]
+    assert "6,000" in b_us["answer_markdown"] or "6000" in b_us["answer_markdown"]
+
+    # Defect 11: Document scanner rejects unreadable binary bytes instead of defaulting to form16 @ 0.5
+    r_bin = client.post(
+        "/api/documents/parse",
+        files={"file": ("invalid.bin", b"\x00\xff\xfe\xfa\x89\x90\x01\x02\x81\x82\x83\x84" * 20, "application/octet-stream")},
+    )
+    assert r_bin.status_code == 200
+    b_bin = r_bin.json()
+    assert b_bin["detected_doc_type"] == "unknown"
+    assert b_bin["overall_confidence"] < 0.2
+    assert len(b_bin.get("warnings") or b_bin.get("extraction_warnings") or []) >= 1
+
+
+def test_tier5_iter6_backend_regressions() -> None:
+    """Tier-5 Iter6 backend regressions across US sole_prop/withholding, IN optimizer, IN AIS CG, US verified itemized."""
+    # Gap 1: US_DEF_SOLE_PROP_REG_BIZ via REST API
+    r_sp = client.post(
+        "/api/calculate",
+        json={
+            "country": "US",
+            "assessment_year": "2026",
+            "tax_year": "2026",
+            "entity_type": "sole_proprietor",
+            "taxpayer_profile": {"entity_type": "sole_proprietor", "filing_status": "single"},
+            "business_profession": {
+                "entity_type": "sole_proprietor",
+                "nec_1099_income": 0.0,
+                "regular_business_profit": 80000.0,
+            },
+        },
+    )
+    assert r_sp.status_code == 200
+    b_sp = r_sp.json()
+    assert b_sp["new_regime"]["total_tax_liability"] == 16647.46
+    assert b_sp["old_regime"]["total_tax_liability"] == 19100.92
+
+    # Ensure C-Corp / S-Corp / Partnership still compute accurately without nec_1099_income interference
+    r_cc = client.post(
+        "/api/calculate",
+        json={
+            "country": "US",
+            "tax_year": "2026",
+            "entity_type": "c_corp",
+            "business_profession": {"entity_type": "c_corp", "regular_business_profit": 100000.0},
+        },
+    )
+    assert r_cc.status_code == 200
+    assert r_cc.json()["selected_regime_result"]["total_tax_liability"] == 21000.0
+
+    # Gap 2: US_DEF_GROSS_SAL_TDS_SAL
+    r_wh = client.post(
+        "/api/calculate",
+        json={
+            "country": "US",
+            "tax_year": "2026",
+            "salary": {"gross_salary": 100000.0},
+            "taxes_paid": {"federal_withheld": 0.0, "tds_salary": 15000.0},
+        },
+    )
+    assert r_wh.status_code == 200
+    assert r_wh.json()["selected_regime_result"]["net_tax_payable"] == 0.0
+
+    # Gap 3: IN_OPT_DEF_BASIC_CG & IN_OPT_DEF_HRA
+    r_opt_cg = client.post(
+        "/api/optimize",
+        json={
+            "country": "IN",
+            "assessment_year": "2026-27",
+            "salary": {"gross_salary": 1800000.0, "basic_salary": 900000.0},
+            "capital_gains": {"stcg_111a": 200000.0, "ltcg_112a": 100000.0},
+            "what_if": {"extra_80c": 150000.0, "unrealized_stcg_loss": 50000.0},
+        },
+    )
+    assert r_opt_cg.status_code == 200
+    assert r_opt_cg.json()["what_if_result"]["delta_saved"] == 10400.0
+
+    r_opt_hra = client.post(
+        "/api/optimize",
+        json={
+            "country": "IN",
+            "assessment_year": "2026-27",
+            "salary": {"gross_salary": 1800000.0, "hra_received": 360000.0, "rent_paid": 200000.0, "is_metro": True},
+            "what_if": {"extra_hra_rent_paid": 160000.0, "extra_80c": 150000.0},
+        },
+    )
+    assert r_opt_hra.status_code == 200
+    assert r_opt_hra.json()["what_if_result"]["scenario_tax_old"] == 219960.0
+
+    # Gap 4: IN_AIS_CG_DICT_POST_JUL23_KEYS & IN_AIS_CG_EMPTY_DICT_FALLBACK
+    for ais_payload in (
+        {"form16_gross_salary": 1200000.0, "ais_capital_gains": {"stcg_111a_post_jul23": 200000.0, "ltcg_112a_post_jul23": 300000.0}},
+        {"form16_gross_salary": 1200000.0, "ais_capital_gains": {}, "ais_stcg_111a": 200000.0, "ais_ltcg_112a": 300000.0},
+    ):
+        r_aud_cg = client.post(
+            "/api/audit",
+            json={
+                "country": "IN",
+                "assessment_year": "2026-27",
+                "filed_itr": {"regime_chosen": "new", "reported_gross_salary": 1200000.0},
+                "actual_truth_or_ais": ais_payload,
+            },
+        )
+        assert r_aud_cg.status_code == 200
+        b_aud_cg = r_aud_cg.json()
+        assert b_aud_cg["financial_impact"]["correct_optimal_tax"] == 64350.0
+        assert any(d["id"] == "omitted_ais_capital_gains" for d in b_aud_cg["discrepancies"])
+
+    # Gap 5: US_SALT_WITH_VERIFIED_ITEMIZED
+    r_us_ver = client.post(
+        "/api/audit",
+        json={
+            "country": "US",
+            "tax_year": "2026",
+            "filing_status": "single",
+            "filed_return": {"reported_w2_wages": 250000.0, "salt_paid": 60000.0, "itemized_deductions": 65000.0},
+            "irs_transcript_and_records": {"w2_wages": 250000.0, "verified_itemized_deductions": 30000.0},
+        },
+    )
+    assert r_us_ver.status_code == 200
+    b_us_ver = r_us_ver.json()
+    assert b_us_ver["financial_impact"]["correct_optimal_tax"] == 47306.0
+    assert b_us_ver["financial_impact"]["underpaid_tax_due"] == 9858.0
 
 
 if __name__ == "__main__":

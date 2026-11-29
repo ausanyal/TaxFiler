@@ -1,0 +1,17 @@
+AUSTRALIAN TAXATION OFFICE - SINGLE TOUCH PAYROLL (STP) INCOME STATEMENT
+Status: TAX READY | Income Year: 1 July 2025 to 30 June 2026 (FY 2025-26)
+================================================================================
+Employee Name          : MAYA CHEN
+TFN (Masked)           : XXX-XXX-842
+Employer Name          : SOUTHERN CROSS ANALYTICS PTY LTD
+Employer ABN           : 48 192 038 471
+--------------------------------------------------------------------------------
+Gross Payments (Salary & Wages)               : A$ 115,000.00
+Total Tax Withheld (PAYG)                     : A$  28,000.00
+Employer Super Guarantee (12.0% FY25-26)      : A$  13,800.00
+Reportable Fringe Benefits Amount (RFBA)      : A$       0.00
+Reportable Employer Super Contributions (RESC): A$       0.00
+================================================================================
+Note: Personal deductible super contributions (A$ 5,000.00 with acknowledged
+Notice of Intent) are reported separately in myTax under Deductions -> Personal
+Superannuation Contributions and added back to Repayment Income & MLS Income.

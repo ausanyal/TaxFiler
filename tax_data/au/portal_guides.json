@@ -1,0 +1,133 @@
+{
+  "country": "AU",
+  "schema_version": "1.0.0",
+  "portal_name": "Australian Taxation Office (myGov & Online Services for Business)",
+  "portal_url": "https://my.gov.au",
+  "business_portal_url": "https://onlineservices.ato.gov.au/business",
+  "last_updated": "2026-11-28",
+  "prerequisites": [
+    {
+      "id": "tfn_and_mygov",
+      "title": "Tax File Number (TFN) & Linked myGov / myID Account",
+      "description": "Link the Australian Taxation Office (ATO) service to your myGov account (using at least Standard myID or bank/super verification details) to view STP income statements and pre-fill data."
+    },
+    {
+      "id": "abn_and_myid",
+      "title": "ABN, RAM & Online Services for Business (For Sole Traders & Companies)",
+      "description": "For businesses, set up myID (Strong identity) linked in Relationship Authorisation Manager (RAM) to access Online Services for Business (OSfB) for BAS, STP, and company lodgments."
+    }
+  ],
+  "guides": [
+    {
+      "id": "au_mygov_prefill",
+      "category": "download",
+      "title": "Download ATO Pre-Fill Report & STP Income Statement (myGov)",
+      "short_title": "ATO Pre-Fill & STP",
+      "document_type": "prefill",
+      "difficulty": "Beginner",
+      "estimated_minutes": 3,
+      "what_it_is": "The ATO Pre-fill Report consolidates Single Touch Payroll (STP) 'Tax Ready' salary & PAYG withholding, bank interest, ASX share dividends & franking credits, private health insurance statement, and HELP loan balance.",
+      "why_needed": "Reconciling against ATO Pre-fill ensures you never omit bank interest or franked dividends and claim 100% of PAYG tax withheld.",
+      "file_formats": ["JSON", "PDF"],
+      "password_hint": "No password on downloaded myTax summary PDF/JSON; protect locally.",
+      "portal_navigation_path": "my.gov.au -> Australian Taxation Office -> Employment -> Income statements / Tax -> Lodgments -> Income tax -> Pre-fill",
+      "direct_url": "https://my.gov.au",
+      "steps": [
+        {
+          "step_number": 1,
+          "step": 1,
+          "action": "Sign in to myGov and select the ATO linked service",
+          "ui_location": "https://my.gov.au -> Sign in -> Australian Taxation Office",
+          "portal_path": "https://my.gov.au -> Sign in -> Australian Taxation Office",
+          "detail": "Wait until mid-to-late July for employers to mark your STP Income Statement as 'Tax ready' and banks/registries to finish pre-filling.",
+          "pro_tip": "Lodging before your STP Income Statement shows 'Tax ready' can cause pre-fill variances and an ATO amendment later.",
+          "tip": "Lodging before your STP Income Statement shows 'Tax ready' can cause pre-fill variances and an ATO amendment later."
+        },
+        {
+          "step_number": 2,
+          "step": 2,
+          "action": "Check Income Statements (STP) & Pre-fill Details",
+          "ui_location": "ATO Online -> Employment -> Income statements -> Print-friendly summary",
+          "portal_path": "ATO Online -> Employment -> Income statements -> Print-friendly summary",
+          "detail": "Verify Gross payments, Tax withheld (PAYG), Reportable fringe benefits, and Reportable employer super contributions (RESC).",
+          "pro_tip": "Always double-check bank interest and dividend franking credits before clicking Lodge in myTax.",
+          "tip": "Always double-check bank interest and dividend franking credits before clicking Lodge in myTax."
+        }
+      ]
+    },
+    {
+      "id": "au_osfb_bas_stp",
+      "category": "download",
+      "title": "Lodge BAS & Reconcile STP / PAYG via Online Services for Business (OSfB)",
+      "short_title": "OSfB BAS & STP",
+      "document_type": "bas",
+      "difficulty": "Intermediate",
+      "estimated_minutes": 4,
+      "what_it_is": "Online Services for Business (OSfB) is the ATO portal for Sole Traders, Partnerships, Trusts, and Pty Ltd Companies to lodge quarterly/monthly Business Activity Statements (BAS), report GST (1A/1B), PAYG withholding (W1/W2), and PAYG instalments (T7/5A).",
+      "why_needed": "Ensures business revenue, GST collected/credits, and PAYG instalments reconcile cleanly with your annual Income Tax Return.",
+      "file_formats": ["CSV", "PDF"],
+      "password_hint": "Accessed via myID + Relationship Authorisation Manager (RAM) — no file password.",
+      "portal_navigation_path": "onlineservices.ato.gov.au/business -> Lodgments -> Activity statements -> Prepare / History",
+      "direct_url": "https://onlineservices.ato.gov.au/business",
+      "steps": [
+        {
+          "step_number": 1,
+          "step": 1,
+          "action": "Log in to Online Services for Business using myID",
+          "ui_location": "https://onlineservices.ato.gov.au/business -> Login with myID",
+          "portal_path": "https://onlineservices.ato.gov.au/business -> Login with myID",
+          "detail": "Select the ABN entity in RAM and navigate to Lodgments -> Activity statements.",
+          "pro_tip": "Keep G1 (Total sales) GST-inclusive or GST-exclusive consistently per your accounting setup and tick the G1 checkbox accordingly.",
+          "tip": "Keep G1 (Total sales) GST-inclusive or GST-exclusive consistently per your accounting setup and tick the G1 checkbox accordingly."
+        },
+        {
+          "step_number": 2,
+          "step": 2,
+          "action": "Export Activity Statement & Integrated Client Account Summary",
+          "ui_location": "Accounts and payments -> Integrated client account -> Export CSV/PDF",
+          "portal_path": "Accounts and payments -> Integrated client account -> Export CSV/PDF",
+          "detail": "Export your 4 quarterly BAS rows (G1, 1A, 1B, 5A PAYG instalment) into CSV for TaxFiler reconciliation.",
+          "pro_tip": "Remember: PAYG instalments paid on BAS (5A) are pre-payments toward your annual income tax bill—never forget to claim them!",
+          "tip": "Remember: PAYG instalments paid on BAS (5A) are pre-payments toward your annual income tax bill—never forget to claim them!"
+        }
+      ]
+    },
+    {
+      "id": "au_tfn_abn_and_amendment",
+      "category": "amend_and_register",
+      "title": "Apply for TFN/ABN & Lodge an Online Tax Return Amendment (2-Yr / 4-Yr Rule)",
+      "short_title": "TFN/ABN & Amendments",
+      "document_type": "amendment",
+      "difficulty": "Beginner",
+      "estimated_minutes": 3,
+      "what_it_is": "Guide to registering an ABN on abr.gov.au (free), lodging a Notice of Intent for personal super contributions, and amending a lodged Notice of Assessment within the 2-year (individuals/SBEs) or 4-year (complex/companies) statutory window.",
+      "why_needed": "Fixing omitted deductions (WFH, car, DGR) or missed pre-fill interest promptly via online Amendment avoids penalties and recovers refunds.",
+      "file_formats": ["PDF"],
+      "password_hint": "No file password; Notice of Assessment PDF downloads directly from myGov ATO mailbox.",
+      "portal_navigation_path": "myGov -> ATO -> Tax -> Lodgments -> Income tax -> History -> Amend (or abr.gov.au for free ABN)",
+      "direct_url": "https://www.abr.gov.au",
+      "steps": [
+        {
+          "step_number": 1,
+          "step": 1,
+          "action": "Register an ABN for Free via Australian Business Register (ABR)",
+          "ui_location": "https://www.abr.gov.au -> Apply for an ABN",
+          "portal_path": "https://www.abr.gov.au -> Apply for an ABN",
+          "detail": "Never pay third-party sites for an ABN—abr.gov.au issues ABNs free of charge. Register for GST simultaneously only if turnover >= $75,000 (or rideshare).",
+          "pro_tip": "If freelancing under your own legal name without a separate trading name, you don't even need an ASIC business name registration.",
+          "tip": "If freelancing under your own legal name without a separate trading name, you don't even need an ASIC business name registration."
+        },
+        {
+          "step_number": 2,
+          "step": 2,
+          "action": "Amend an Existing Return in myGov (Wait for Original NOA First!)",
+          "ui_location": "myGov -> ATO -> Tax -> Lodgments -> Income tax -> History -> Amend",
+          "portal_path": "myGov -> ATO -> Tax -> Lodgments -> Income tax -> History -> Amend",
+          "detail": "Wait until your original return is processed and your Notice of Assessment (NOA) is issued before lodging an amendment; otherwise the ATO can process them out of order.",
+          "pro_tip": "Individuals and small businesses generally have 2 years from the day after the NOA date to lodge an amendment.",
+          "tip": "Individuals and small businesses generally have 2 years from the day after the NOA date to lodge an amendment."
+        }
+      ]
+    }
+  ]
+}

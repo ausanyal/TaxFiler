@@ -39,18 +39,36 @@ const NAV_ITEMS: { id: NavTab; label: string; shortLabel: string; icon: React.FC
   { id: 'copilot', label: 'Live Tax Law Copilot', shortLabel: 'AI Copilot', icon: Bot },
 ];
 
-const AY_OPTIONS: { value: AssessmentYear; label: string }[] = [
-  { value: '2026-27', label: 'AY 2026-27 (FY 2025-26 · ₹12L Zero-Tax)' },
-  { value: '2025-26', label: 'AY 2025-26 (FY 2024-25)' },
-  { value: '2024-25', label: 'AY 2024-25 (FY 2023-24)' },
-  { value: '2027-28', label: 'TY 2026-27 (New Income-Tax Act 2025)' },
-];
+const AY_OPTIONS_BY_COUNTRY: Record<CountryCode, { value: AssessmentYear; label: string }[]> = {
+  AU: [
+    { value: '2025-26', label: 'FY 2025-26 (Stage 3 · Marginal HELP · 12% SG)' },
+    { value: '2024-25', label: 'FY 2024-25 (Stage 3 · 11.5% SG)' },
+  ],
+  IN: [
+    { value: '2026-27', label: 'AY 2026-27 (FY 2025-26 · ₹12L Zero-Tax)' },
+    { value: '2025-26', label: 'AY 2025-26 (FY 2024-25)' },
+    { value: '2024-25', label: 'AY 2024-25 (FY 2023-24)' },
+    { value: '2027-28', label: 'TY 2026-27 (New Income-Tax Act 2025)' },
+  ],
+  US: [
+    { value: '2025', label: 'TY 2025 (OBBBA · $40k SALT · 100% Bonus)' },
+    { value: '2026', label: 'TY 2026 (Rev. Proc. 2025-32 · $24.5k 401k)' },
+  ],
+};
 
 const PERSONA_SHORT_LABELS: Record<string, string> = {
   riya: 'Riya — Salaried Beginner',
   aarav: 'Aarav — Tech RSUs & Capital Gains',
   priya: 'Priya — Freelancer 44ADA',
   rohan: 'Rohan — Audit Botched Past ITR',
+  in_presumptive_44ad_vikram: 'Vikram — Sec 44AD Trader',
+  in_company_115baa_nexa: 'Nexa — Pvt Ltd 115BAA',
+  au_individual_maya: 'Maya — Individual + Audit',
+  au_sole_trader_liam: 'Liam — Sole Trader SBITO/IAWO',
+  au_company_acme: 'Acme — Pty Ltd 25% BRE',
+  us_individual_alex: 'Alex — Form 1040 + Sch C',
+  us_scorp_summit: 'Summit — S-Corp 1120-S',
+  us_audit_cp2000_dana: 'Dana — CP2000 Audit',
 };
 
 export const TopNavBar: React.FC<TopNavBarProps> = ({
@@ -67,6 +85,17 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
   onLoadPersona,
   health,
 }) => {
+  const ayOptions = AY_OPTIONS_BY_COUNTRY[country] || AY_OPTIONS_BY_COUNTRY.IN;
+  const filteredPersonas = personas.filter((p) => p.country === country);
+  const visiblePersonas = filteredPersonas.length > 0 ? filteredPersonas : personas;
+
+  const subtitle =
+    country === 'AU'
+      ? 'ATO-accurate myTax, Sole Trader & Company Tax + Pre-Fill Auditor'
+      : country === 'US'
+      ? 'IRS-accurate Form 1040, S-Corp 1120-S & CP2000 Transcript Auditor'
+      : 'Rupee-accurate ITR Filing, AIS Return Auditor & Statutory Tax Copilot';
+
   return (
     <header className="sticky top-0 z-30 border-b border-stone-200/90 dark:border-slate-800/90 bg-[#FAF9F6]/95 dark:bg-[#0B0F17]/95 backdrop-blur-md no-print">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -90,16 +119,14 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                     100% Deterministic
                   </span>
                 </div>
-                <p className="text-[11px] text-stone-500 dark:text-slate-400 hidden sm:block">
-                  Rupee-accurate ITR Filing, AIS Return Auditor & Statutory Tax Copilot
-                </p>
+                <p className="text-[11px] text-stone-500 dark:text-slate-400 hidden sm:block">{subtitle}</p>
               </div>
             </button>
           </div>
 
           {/* Controls: Country, Assessment Year, Status, Dark Mode */}
           <div className="flex flex-wrap items-center gap-2">
-            {/* Country Switcher */}
+            {/* 1-Click Country Switcher */}
             <div
               role="group"
               aria-label="Jurisdiction selector"
@@ -107,6 +134,20 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
             >
               <button
                 type="button"
+                aria-pressed={country === 'AU'}
+                onClick={() => onChangeCountry('AU')}
+                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
+                  country === 'AU'
+                    ? 'bg-slate-900 text-white dark:bg-emerald-500 dark:text-slate-950 shadow-sm'
+                    : 'text-stone-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                }`}
+              >
+                {country === 'AU' && <Globe className="w-3.5 h-3.5" />}
+                <span>AU · Australia</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={country === 'IN'}
                 onClick={() => onChangeCountry('IN')}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
                   country === 'IN'
@@ -114,11 +155,12 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                     : 'text-stone-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <Globe className="w-3.5 h-3.5" />
+                {country === 'IN' && <Globe className="w-3.5 h-3.5" />}
                 <span>IN · India</span>
               </button>
               <button
                 type="button"
+                aria-pressed={country === 'US'}
                 onClick={() => onChangeCountry('US')}
                 className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-semibold transition-all cursor-pointer ${
                   country === 'US'
@@ -126,18 +168,19 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
                     : 'text-stone-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
-                <span>US · Form 1040</span>
+                {country === 'US' && <Globe className="w-3.5 h-3.5" />}
+                <span>US · USA</span>
               </button>
             </div>
 
-            {/* Assessment Year Selector */}
+            {/* Assessment / Financial / Tax Year Selector */}
             <select
-              aria-label="Assessment Year"
+              aria-label="Tax Year"
               value={assessmentYear}
               onChange={(e) => onChangeAssessmentYear(e.target.value as AssessmentYear)}
               className="rounded-full border border-stone-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-slate-800 dark:text-slate-200 focus:outline-none focus:border-emerald-500 cursor-pointer"
             >
-              {AY_OPTIONS.map((opt) => (
+              {ayOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
                 </option>
@@ -203,10 +246,10 @@ export const TopNavBar: React.FC<TopNavBarProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center gap-2">
           <span className="inline-flex items-center gap-1.5 text-[11px] font-mono uppercase tracking-wider text-stone-500 dark:text-slate-400 mr-1">
             <UserCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>1-Click Demo Personas:</span>
+            <span>1-Click {country} Demo Personas:</span>
           </span>
           <div className="flex flex-wrap items-center gap-1.5">
-            {personas.map((p) => {
+            {visiblePersonas.map((p) => {
               const isSelected = activePersonaId === p.id;
               const label = PERSONA_SHORT_LABELS[p.id] || `${p.name} — ${p.badge}`;
               return (

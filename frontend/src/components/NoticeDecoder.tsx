@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   AlertTriangle,
   CheckCircle2,
@@ -9,44 +9,107 @@ import {
   Sparkles,
   UploadCloud,
 } from 'lucide-react';
-import type { NoticeDecodeResponse } from '../types/tax';
+import type { CountryCode, NoticeDecodeResponse } from '../types/tax';
 import { decodeNoticeApi } from '../lib/api';
 import { fallbackDecodeNotice } from '../lib/fallbacks';
 import { formatMoney } from '../lib/format';
 
-const SAMPLE_NOTICES = [
-  {
-    id: '143_1',
-    label: 'Sec 143(1) Intimation Demand',
-    text: 'INTIMATION U/S 143(1) OF THE INCOME TAX ACT 1961. CPC Bengaluru computation shows Income from Other Sources mismatch with AIS SFT-005 FD interest. Net Tax Demand Payable: Rs. 14,820.',
-  },
-  {
-    id: '139_9',
-    label: 'Sec 139(9) Defective Return',
-    text: 'NOTICE UNDER SECTION 139(9) DEFECTIVE RETURN. Error Code 85: Gross receipts shown in Form 26AS u/s 194J exceed receipts declared in ITR-1. Respond within 15 days.',
-  },
-  {
-    id: '133_6',
-    label: 'Sec 133(6) Verification Query',
-    text: 'NOTICE UNDER SECTION 133(6) E-VERIFICATION SCHEME. Kindly furnish documentary evidence for HRA exemption u/s 10(13A) and Section 80G deduction claimed for AY 2025-26.',
-  },
-  {
-    id: '148',
-    label: 'Sec 148 / 148A Escaped Income',
-    text: 'SHOW CAUSE NOTICE UNDER SECTION 148A(b) — Income Escaping Assessment. High-value SFT equity/crypto/property transaction flagged on Insight Portal.',
-  },
-];
+interface NoticeDecoderProps {
+  country?: CountryCode;
+  assessmentYear?: string;
+}
 
-export const NoticeDecoder: React.FC = () => {
-  const [noticeText, setNoticeText] = useState<string>(SAMPLE_NOTICES[0].text);
-  const [decoded, setDecoded] = useState<NoticeDecodeResponse>(() => fallbackDecodeNotice(SAMPLE_NOTICES[0].text));
+const SAMPLE_NOTICES_BY_COUNTRY: Record<CountryCode, { id: string; label: string; text: string }[]> = {
+  AU: [
+    {
+      id: 'ATO_NOA',
+      label: 'ATO Notice of Assessment (NOA)',
+      text: 'AUSTRALIAN TAXATION OFFICE — NOTICE OF ASSESSMENT FY 2025-26. Taxable Income: A$117,164. Medicare Levy + MLS Tier 2 (no private hospital cover) + Marginal HELP Repayment applied. Net Amount Payable: A$8,582.',
+    },
+    {
+      id: 'ATO_BAS_REVIEW',
+      label: 'ATO BAS / GST Review',
+      text: 'ATO ACTIVITY STATEMENT (BAS) REVIEW. Variance detected between G1 Total Sales / 1B GST Credits and annual ledger. Proposed adjustment: A$2,450.',
+    },
+    {
+      id: 'ATO_DIV7A_SG_AUDIT',
+      label: 'ATO Div 7A / SG Audit',
+      text: 'ATO REVIEW — DIVISION 7A SHAREHOLDER LOAN & SUPERANNUATION GUARANTEE CHARGE (SGAA 1992). Verify complying s 109N loan agreement (8.37% benchmark) and quarterly 12% SG payments. Potential liability: A$6,800.',
+    },
+    {
+      id: 'ATO_PAYG_DEBT',
+      label: 'ATO PAYG Instalment Notice',
+      text: 'ATO PAYG INSTALMENT VARIATION & TAX DEBT REMINDER. Quarterly 5A instalment payable for FY 2025-26.',
+    },
+  ],
+  IN: [
+    {
+      id: '143_1',
+      label: 'Sec 143(1) Intimation Demand',
+      text: 'INTIMATION U/S 143(1) OF THE INCOME TAX ACT 1961. CPC Bengaluru computation shows Income from Other Sources mismatch with AIS SFT-005 FD interest. Net Tax Demand Payable: Rs. 14,820.',
+    },
+    {
+      id: '139_9',
+      label: 'Sec 139(9) Defective Return',
+      text: 'NOTICE UNDER SECTION 139(9) DEFECTIVE RETURN. Error Code 85: Gross receipts shown in Form 26AS u/s 194J exceed receipts declared in ITR-1. Respond within 15 days.',
+    },
+    {
+      id: '133_6',
+      label: 'Sec 133(6) Verification Query',
+      text: 'NOTICE UNDER SECTION 133(6) E-VERIFICATION SCHEME. Kindly furnish documentary evidence for HRA exemption u/s 10(13A) and Section 80G deduction claimed for AY 2025-26.',
+    },
+    {
+      id: '148',
+      label: 'Sec 148 / 148A Escaped Income',
+      text: 'SHOW CAUSE NOTICE UNDER SECTION 148A(b) — Income Escaping Assessment. High-value SFT equity/crypto/property transaction flagged on Insight Portal.',
+    },
+  ],
+  US: [
+    {
+      id: 'IRS_CP2000',
+      label: 'IRS CP2000 Underreporter',
+      text: 'INTERNAL REVENUE SERVICE — NOTICE CP2000 (TAX YEAR 2025). Proposed changes to Form 1040 based on unreported Form 1099-NEC ($12,400) and Form 1099-INT ($1,850). Proposed increase in tax: $4,887. Respond within 30 days.',
+    },
+    {
+      id: 'IRS_CP14',
+      label: 'IRS CP14 Balance Due',
+      text: 'IRS NOTICE CP14 — UNPAID BALANCE DUE ON FORM 1040. Amount due: $2,400. Check whether Form 1040-ES estimated payments were credited under spouse SSN.',
+    },
+    {
+      id: 'IRS_CP504',
+      label: 'IRS CP504 Intent to Levy',
+      text: 'IRS NOTICE CP504 — URGENT NOTICE OF INTENT TO LEVY STATE TAX REFUND. Unpaid balance due: $4,200.',
+    },
+    {
+      id: 'IRS_LETTER_525',
+      label: 'IRS Letter 525 Audit Report',
+      text: 'IRS LETTER 525 — 30-DAY EXAMINATION REPORT (FORM 4549). Substantiate Schedule C deductions within 30 days.',
+    },
+  ],
+};
+
+export const NoticeDecoder: React.FC<NoticeDecoderProps> = ({
+  country = 'IN',
+  assessmentYear,
+}) => {
+  const sampleList = SAMPLE_NOTICES_BY_COUNTRY[country] || SAMPLE_NOTICES_BY_COUNTRY.IN;
+  const [noticeText, setNoticeText] = useState<string>(sampleList[0].text);
+  const [decoded, setDecoded] = useState<NoticeDecodeResponse>(() =>
+    fallbackDecodeNotice(sampleList[0].text, country)
+  );
   const [loading, setLoading] = useState<boolean>(false);
   const [noticePassword, setNoticePassword] = useState<string>('');
+
+  useEffect(() => {
+    const nextSamples = SAMPLE_NOTICES_BY_COUNTRY[country] || SAMPLE_NOTICES_BY_COUNTRY.IN;
+    setNoticeText(nextSamples[0].text);
+    setDecoded(fallbackDecodeNotice(nextSamples[0].text, country));
+  }, [country]);
 
   const runDecode = async (text: string, file?: File, sectionHint?: string) => {
     setLoading(true);
     try {
-      const res = await decodeNoticeApi(text, file, sectionHint, noticePassword);
+      const res = await decodeNoticeApi(text, file, sectionHint, noticePassword, country, assessmentYear);
       setDecoded(res);
     } finally {
       setLoading(false);
@@ -60,34 +123,43 @@ export const NoticeDecoder: React.FC = () => {
       ? 'bg-amber-100 text-amber-800 dark:bg-amber-950/70 dark:text-amber-300 border-amber-300 dark:border-amber-800'
       : 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300 border-emerald-300 dark:border-emerald-800';
 
+  const headerPrompt =
+    country === 'AU'
+      ? 'Got a notice or review letter from the ATO?'
+      : country === 'US'
+      ? 'Got a CP2000, CP14, or Letter 525 from the IRS?'
+      : 'Got an email from the Income Tax Department?';
+
+  const subPrompt =
+    country === 'AU'
+      ? 'Paste or upload any ATO letter (Notice of Assessment, BAS Review, Div 7A / SG Audit, PAYG Debt) to see statutory deadlines and myGov / OSfB steps.'
+      : country === 'US'
+      ? 'Paste or upload any IRS notice (CP2000, CP14, CP504, Letter 525) to verify whether the proposed tax is accurate and get exact IRS rebuttal steps.'
+      : 'Paste or upload any notice (143(1), 139(9), 133(6), 148, 245) to see how urgent it really is, whether the tax demand is valid, and the exact buttons to click on eportal.incometax.gov.in.';
+
   return (
     <div className="space-y-6">
-      {/* Header */}
       <div className="rounded-3xl border border-stone-200/90 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-6 sm:p-8 shadow-editorial">
         <div className="max-w-2xl">
           <div className="inline-flex items-center gap-2 rounded-full bg-amber-50 dark:bg-amber-950/60 border border-amber-200 dark:border-amber-800/60 px-3 py-1 text-xs font-semibold text-amber-800 dark:text-amber-300 mb-3">
             <FileWarning className="w-3.5 h-3.5" />
-            <span>Calm Income Tax Notice Decoder · Zero Panic</span>
+            <span>Calm {country} Tax Notice Decoder · Zero Panic</span>
           </div>
           <h1 className="font-serif text-3xl sm:text-4xl text-slate-900 dark:text-white leading-tight">
-            Got an email from the Income Tax Department?{' '}
+            {headerPrompt}{' '}
             <span className="italic text-emerald-700 dark:text-emerald-400">Let’s translate it into plain English.</span>
           </h1>
-          <p className="mt-2 text-sm text-stone-600 dark:text-slate-300">
-            Paste or upload any notice (`143(1)`, `139(9)`, `133(6)`, `148`, `245`) to see how urgent it really is,
-            whether the tax demand is valid, and the exact buttons to click on `eportal.incometax.gov.in`.
-          </p>
+          <p className="mt-2 text-sm text-stone-600 dark:text-slate-300">{subPrompt}</p>
         </div>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        {/* Left Input Card */}
         <div className="lg:col-span-5 rounded-3xl border border-stone-200/90 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-6 shadow-editorial space-y-4">
           <div className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-slate-400">
-            1-Click Sample Notices
+            1-Click {country} Sample Notices
           </div>
           <div className="flex flex-wrap gap-1.5">
-            {SAMPLE_NOTICES.map((s) => (
+            {sampleList.map((s) => (
               <button
                 key={s.id}
                 type="button"
@@ -106,7 +178,7 @@ export const NoticeDecoder: React.FC = () => {
             rows={5}
             value={noticeText}
             onChange={(e) => setNoticeText(e.target.value)}
-            placeholder="Paste text from your Income Tax Notice email or PDF..."
+            placeholder={`Paste text from your ${country === 'AU' ? 'ATO' : country === 'US' ? 'IRS' : 'Income Tax'} notice...`}
             className="w-full rounded-2xl border border-stone-200 dark:border-slate-700 bg-[#FAF9F6] dark:bg-slate-950 p-3.5 text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none focus:border-emerald-500"
           />
 
@@ -116,7 +188,11 @@ export const NoticeDecoder: React.FC = () => {
               type="text"
               value={noticePassword}
               onChange={(e) => setNoticePassword(e.target.value)}
-              placeholder="143(1) PDF password (optional): pan + DDMMYYYY"
+              placeholder={
+                country === 'IN'
+                  ? '143(1) PDF password (optional): pan + DDMMYYYY'
+                  : 'PDF password (if encrypted, optional)'
+              }
               className="w-full text-xs font-mono text-slate-800 dark:text-slate-200 focus:outline-none"
             />
           </div>
@@ -153,7 +229,6 @@ export const NoticeDecoder: React.FC = () => {
           </div>
         </div>
 
-        {/* Right Decoded Result */}
         <div className="lg:col-span-7 rounded-3xl border border-stone-200/90 dark:border-slate-800 bg-white dark:bg-slate-900/80 p-6 sm:p-7 shadow-editorial space-y-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
@@ -180,9 +255,9 @@ export const NoticeDecoder: React.FC = () => {
               </div>
               <div className="text-xs font-mono font-bold text-slate-900 dark:text-white mt-1">
                 {decoded.demand_amount_detected > 0
-                  ? `Demand: ${formatMoney(decoded.demand_amount_detected)}`
+                  ? `Demand: ${formatMoney(decoded.demand_amount_detected, country)}`
                   : decoded.refund_amount_detected > 0
-                  ? `Refund: +${formatMoney(decoded.refund_amount_detected)}`
+                  ? `Refund: +${formatMoney(decoded.refund_amount_detected, country)}`
                   : 'No immediate monetary demand'}
               </div>
             </div>
@@ -200,11 +275,10 @@ export const NoticeDecoder: React.FC = () => {
             </p>
           </div>
 
-          {/* What to Check */}
           <div className="space-y-2">
             <div className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-slate-400 flex items-center gap-1.5">
               <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-              <span>What to Verify Before Clicking Agree/Disagree</span>
+              <span>What to Verify Before Responding</span>
             </div>
             <ul className="space-y-1.5 text-xs text-stone-700 dark:text-slate-300">
               {decoded.what_to_check.map((item, idx) => (
@@ -216,7 +290,6 @@ export const NoticeDecoder: React.FC = () => {
             </ul>
           </div>
 
-          {/* Exact Portal Response Steps */}
           <div className="space-y-2.5 pt-2 border-t border-stone-200/80 dark:border-slate-800">
             <div className="text-xs font-bold uppercase tracking-wider text-stone-500 dark:text-slate-400">
               Exact Portal Response Steps

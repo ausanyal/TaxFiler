@@ -33,13 +33,41 @@ DOC_TYPE_LABELS: Dict[str, str] = {
     "intimation_143_1": "CPC Intimation Order u/s 143(1)",
     "capital_gains": "Broker Capital Gains & VDA Tax P&L Statement",
     "notice": "Income Tax Department Notice / Communication",
+    # AU
+    "ato_stp": "ATO Single Touch Payroll (STP) Income Statement / Pre-Fill",
+    "ato_noa": "ATO Notice of Assessment (NOA)",
+    "ato_dividend": "Australian Franked Dividend & Imputation Statement",
+    "ato_bas": "ATO Business Activity Statement (BAS / GST Summary)",
+    # US
+    "form_w2": "IRS Form W-2 (Wage and Tax Statement)",
+    "form_1099_nec": "IRS Form 1099-NEC (Nonemployee Compensation)",
+    "form_1099_int": "IRS Form 1099-INT / 1099-DIV (Interest & Dividends)",
+    "form_1099_b": "IRS Form 1099-B (Brokerage Capital Gains Statement)",
+    "irs_transcript": "IRS Wage & Income Transcript",
+    "form_1040": "IRS Form 1040 / Schedule C / Form 1120-S Return",
+    "unknown": "Unrecognized / Unreadable Document",
 }
+
+def _is_unreadable_binary(file_bytes: Optional[bytes], text: str) -> bool:
+    """Detect raw binary garbage or non-text control payloads."""
+    if file_bytes is not None:
+        if b"\x00" in file_bytes:
+            return True
+    if not text:
+        return False
+    if "\ufffd" in text:
+        return True
+    non_ws = [ch for ch in text if not ch.isspace()]
+    if not non_ws:
+        return True
+    ctrl_count = sum(1 for ch in non_ws if ord(ch) < 32 or (127 <= ord(ch) <= 159))
+    return (ctrl_count / len(non_ws)) > 0.15
 
 _ENCRYPTED_AIS_RE = re.compile(r"^[0-9a-fA-F]{64}[A-Za-z0-9+/=\s]{32,}$")
 
 
 def parse_indian_number(val: Any) -> float:
-    """Parse rupee strings like 'Rs. 12,75,000.00', '3,38,17,047', '₹ 42,000', '(15,000)' into float."""
+    """Parse currency strings like 'Rs. 12,75,000.00', 'A$ 115,000.00', 'A$ (1,500.00)', '$24,000.00' into float."""
     if val is None or isinstance(val, bool):
         return 0.0
     if isinstance(val, (int, float)):
@@ -47,8 +75,9 @@ def parse_indian_number(val: Any) -> float:
     s = str(val).strip()
     if not s or s.upper() in ("NA", "N/A", "NIL", "-", "--", "NULL", "NONE"):
         return 0.0
-    negative = (s.startswith("(") and s.endswith(")")) or s.startswith("-")
-    cleaned = re.sub(r"(?i)(rs\.?|inr|₹|,|\s)", "", s.strip("()"))
+    cleaned_cur = re.sub(r"(?i)(rs\.?|inr|aud|usd|a\$|₹|\$|,|\s)", "", s)
+    negative = (cleaned_cur.startswith("(") and cleaned_cur.endswith(")")) or cleaned_cur.startswith("-")
+    cleaned = cleaned_cur.strip("()")
     match = re.search(r"-?\d+(?:\.\d+)?", cleaned)
     if not match:
         return 0.0
@@ -323,12 +352,34 @@ def detect_document_type(
     raw_json: Optional[Dict[str, Any]] = None,
     filename: str = "",
     hint: Optional[str] = None,
+    country_hint: Optional[str] = None,
 ) -> str:
-    """Deterministically classify tax document into one of the 7 canonical types."""
+    """Deterministically classify tax document across AU, IN, and US document types."""
+    cc = str(country_hint or "").strip().upper() or None
     if hint:
         norm_hint = hint.strip().lower().replace("-", "_")
         if norm_hint in DOC_TYPE_LABELS:
             return norm_hint
+        if norm_hint in ("ato_stp", "stp", "payg_summary", "ato_prefill", "income_statement"):
+            return "ato_stp"
+        if norm_hint in ("ato_noa", "noa", "notice_of_assessment"):
+            return "ato_noa"
+        if norm_hint in ("ato_dividend", "franking", "asx_dividend", "dividend_statement"):
+            return "ato_dividend"
+        if norm_hint in ("ato_bas", "bas", "bas_summary"):
+            return "ato_bas"
+        if norm_hint in ("form_w2", "w2"):
+            return "form_w2"
+        if norm_hint in ("form_1099_nec", "1099_nec", "1099nec"):
+            return "form_1099_nec"
+        if norm_hint in ("form_1099_int", "1099_int", "1099_div", "1099int", "1099div"):
+            return "form_1099_int"
+        if norm_hint in ("form_1099_b", "1099_b", "1099b"):
+            return "form_1099_b"
+        if norm_hint in ("irs_transcript", "transcript", "wage_and_income", "irs_wage_and_income_transcript"):
+            return "irs_transcript"
+        if norm_hint in ("form_1040", "1040", "scorp_ledger", "1120s", "form_1120s"):
+            return "form_1040"
         if "16" in norm_hint:
             return "form16"
         if "26as" in norm_hint:
@@ -345,6 +396,17 @@ def detect_document_type(
             return "notice"
 
     if isinstance(raw_json, dict) and raw_json:
+        doc_t = str(raw_json.get("document_type") or "").strip().lower()
+        raw_cc = str(raw_json.get("country") or "").strip().upper()
+        if raw_cc == "AU" or doc_t == "ato_prefill" or "stp_income_statements" in raw_json:
+            if doc_t in DOC_TYPE_LABELS:
+                return doc_t
+            return "ato_stp"
+        if raw_cc == "US" or doc_t == "irs_wage_and_income_transcript" or "forms_reported" in raw_json:
+            if doc_t in DOC_TYPE_LABELS:
+                return doc_t
+            return "irs_transcript"
+
         keys_upper = {str(k).upper() for k in raw_json.keys()}
         if "ITR" in keys_upper or any(
             k in keys_upper
@@ -383,6 +445,49 @@ def detect_document_type(
 
     fname = (filename or "").lower()
     upper = (text or "").upper()
+
+    # AU rules (prioritized before generic .csv -> capital_gains)
+    if "NOTICE OF ASSESSMENT" in upper and (
+        "ATO" in upper or "AUSTRALIAN TAXATION" in upper or "MEDICARE LEVY" in upper or "A$" in upper or cc == "AU"
+    ):
+        return "ato_noa"
+    if (
+        "SINGLE TOUCH PAYROLL" in upper
+        or "ATO INCOME STATEMENT" in upper
+        or ("PAYG" in upper and "GROSS PAYMENTS" in upper)
+        or "payg_summary" in fname
+        or "stp_" in fname
+    ):
+        return "ato_stp"
+    if (
+        "G1_TOTAL_SALES" in upper
+        or "1A_GST_ON_SALES" in upper
+        or "IAWO_ASSET_COST" in upper
+        or "BUSINESS ACTIVITY STATEMENT" in upper
+        or ("bas" in fname and fname.endswith(".csv"))
+        or (cc == "AU" and "BAS" in upper)
+    ):
+        return "ato_bas"
+    if ("FRANKING CREDIT" in upper or "FRANKED DIVIDEND" in upper or "DIVIDEND STATEMENT" in upper) and (
+        cc == "AU" or "ASX" in upper or "A$" in upper
+    ):
+        return "ato_dividend"
+
+    # US rules (prioritized before generic .csv -> capital_gains)
+    if "WAGE AND INCOME TRANSCRIPT" in upper or "WAGE & INCOME TRANSCRIPT" in upper or "IRS TRANSCRIPT" in upper or "irs_transcript" in fname:
+        return "irs_transcript"
+    if "FORM W-2" in upper or "WAGE AND TAX STATEMENT" in upper or ("BOX 1" in upper and "WAGES, TIPS" in upper):
+        return "form_w2"
+    if "1099-NEC" in upper or "NONEMPLOYEE COMPENSATION" in upper or "1099nec" in fname or "1099_nec" in fname:
+        return "form_1099_nec"
+    if "1099-INT" in upper or "1099-DIV" in upper or (
+        "ORDINARY DIVIDENDS" in upper and (cc == "US" or "OMB" in upper or "IRS" in upper)
+    ):
+        return "form_1099_int"
+    if "1099-B" in upper or "PROCEEDS FROM BROKER" in upper or "FORM 8949" in upper:
+        return "form_1099_b"
+    if "FORM 1040" in upper or "FORM_1120S_LINE" in upper or "1120-S" in upper or "1120S" in upper or "1120s" in fname:
+        return "form_1040"
 
     if "INTIMATION UNDER SECTION 143(1)" in upper or ("143(1)" in upper and ("CENTRALIZED PROCESSING" in upper or "CPC" in upper or "COMPUTED UNDER SECTION 143" in upper)):
         return "intimation_143_1"
@@ -435,7 +540,30 @@ def detect_document_type(
         return "form26as"
     if "ais" in fname or "tis" in fname:
         return "ais"
-    return "form16"
+
+    has_au_tokens = any(
+        tok in upper
+        for tok in ("ATO", "TFN", "ABN", "PAYG", "SUPER GUARANTEE", "FRANKING", "TAXABLE INCOME", "STP")
+    )
+    has_us_tokens = any(
+        tok in upper
+        for tok in ("IRS", "W-2", "1099", "1040", "WAGES", "WITHHELD", "SSN", "EIN", "SCHEDULE C", "QBI")
+    )
+    has_in_tokens = any(
+        tok in upper
+        for tok in ("PAN", "TDS", "ASSESSMENT YEAR", "GROSS SALARY", "SECTION 17", "SECTION 80", "BASIC", "HRA", "TAN")
+    )
+    if cc == "AU" and has_au_tokens:
+        return "ato_stp"
+    if cc == "US" and has_us_tokens:
+        return "form_w2"
+    if has_in_tokens:
+        return "form16"
+    if has_au_tokens:
+        return "ato_stp"
+    if has_us_tokens:
+        return "form_w2"
+    return "unknown"
 
 
 def _regex_amount(text: str, patterns: List[str]) -> Tuple[Optional[float], str]:
@@ -1242,6 +1370,8 @@ def _parse_ais_json_or_text(
                 ltcg += amt
 
         tis = raw_json.get("tisSummary") if isinstance(raw_json.get("tisSummary"), dict) else {}
+        sec44ad_dig = 0.0
+        sec44ad_cash = 0.0
         if tis:
             salary_amt = salary_amt or parse_indian_number(tis.get("salary"))
             sav_int = sav_int or parse_indian_number(tis.get("savingsInterest"))
@@ -1250,6 +1380,11 @@ def _parse_ais_json_or_text(
             stcg = stcg or parse_indian_number(tis.get("stcg111A"))
             ltcg = ltcg or parse_indian_number(tis.get("ltcg112A"))
             emp_nps_80ccd2 = emp_nps_80ccd2 or parse_indian_number(tis.get("employerNps80CCD2"))
+            sec44ad_dig = parse_indian_number(tis.get("sec44ADDigitalTurnover"))
+            sec44ad_cash = parse_indian_number(tis.get("sec44ADCashTurnover"))
+            prof_receipts = prof_receipts or parse_indian_number(tis.get("sec44ADAGrossReceipts"))
+            if tds_sal == 0 and tds_other == 0:
+                tds_other = parse_indian_number(tis.get("totalTdsCredited"))
 
         try:
             from tax_engine import parse_itr_or_ais_json  # type: ignore
@@ -1300,9 +1435,22 @@ def _parse_ais_json_or_text(
             fields.append({"field_key": "deductions.sec_80ccd_2", "label": "Employer NPS u/s 80CCD(2) in AIS", "value": emp_nps_80ccd2, "confidence": 0.98, "source_snippet": f"NPS 80CCD(2): ₹{emp_nps_80ccd2:,.0f}"})
         mapped["salary"] = sal_dict
         fields.append({"field_key": "salary.gross_salary", "label": "AIS Salary (TDS-192)", "value": salary_amt, "confidence": 0.98, "source_snippet": f"TDS-192 Salary Credited: ₹{salary_amt:,.0f}"})
-    if prof_receipts > 0:
-        mapped["business_profession"] = {"sec_44ada_gross_receipts": prof_receipts}
-        fields.append({"field_key": "business_profession.sec_44ada_gross_receipts", "label": "Professional Receipts (TDS-194J)", "value": prof_receipts, "confidence": 0.97, "source_snippet": f"TDS-194J Receipts: ₹{prof_receipts:,.0f}"})
+    if prof_receipts > 0 or (isinstance(raw_json, dict) and (raw_json.get("tisSummary") or {}).get("sec44ADDigitalTurnover")):
+        tis_d = (raw_json or {}).get("tisSummary") or {} if isinstance(raw_json, dict) else {}
+        s44_dig = parse_indian_number(tis_d.get("sec44ADDigitalTurnover"))
+        s44_cash = parse_indian_number(tis_d.get("sec44ADCashTurnover"))
+        bp_ais: Dict[str, Any] = {}
+        if prof_receipts > 0:
+            bp_ais["sec_44ada_gross_receipts"] = prof_receipts
+            fields.append({"field_key": "business_profession.sec_44ada_gross_receipts", "label": "Professional Receipts (TDS-194J)", "value": prof_receipts, "confidence": 0.97, "source_snippet": f"TDS-194J Receipts: ₹{prof_receipts:,.0f}"})
+        if s44_dig > 0:
+            bp_ais["sec_44ad_digital_turnover"] = s44_dig
+            fields.append({"field_key": "business_profession.sec_44ad_digital_turnover", "label": "AIS Sec 44AD Digital Turnover", "value": s44_dig, "confidence": 0.97, "source_snippet": f"44AD Digital: ₹{s44_dig:,.0f}"})
+        if s44_cash > 0:
+            bp_ais["sec_44ad_cash_turnover"] = s44_cash
+            fields.append({"field_key": "business_profession.sec_44ad_cash_turnover", "label": "AIS Sec 44AD Cash Turnover", "value": s44_cash, "confidence": 0.95, "source_snippet": f"44AD Cash: ₹{s44_cash:,.0f}"})
+        if bp_ais:
+            mapped["business_profession"] = bp_ais
 
     other_inc_legacy: Dict[str, Any] = {}
     if sav_int > 0:
@@ -1941,6 +2089,540 @@ def _parse_intimation_or_notice(text: str) -> Tuple[List[Dict[str, Any]], Dict[s
     return fields, {"country": "IN", "assessment_year": ay}, ay
 
 
+def _extract_au_fy(text: str, default_fy: str = "2025-26") -> str:
+    m = re.search(r"(?:FY|Financial\s*Year|Income\s*Year)\s*[:\-]?\s*(20\d{2}\s*-\s*\d{2,4})", text or "", re.IGNORECASE)
+    if m:
+        val = m.group(1).replace(" ", "")
+        if len(val) == 9 and "-" in val:
+            val = val[:5] + val[-2:]
+        return val
+    return default_fy
+
+
+def _extract_us_ty(text: str, default_ty: str = "2025") -> str:
+    m = re.search(r"(?:Tax\s*Year|Form\s*(?:W-2|1099-[A-Z]+|1040|1120-?S)|Statement)\s*[:\-]?\s*(202[4-9])", text or "", re.IGNORECASE)
+    if m:
+        return m.group(1)
+    m2 = re.search(r"\b(202[5-6])\b", text or "")
+    return m2.group(1) if m2 else default_ty
+
+
+def _parse_au_stp_or_prefill(
+    text: str = "", raw_json: Optional[Dict[str, Any]] = None
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any], str]:
+    fields: List[Dict[str, Any]] = []
+    fy = _extract_au_fy(text, "2025-26")
+    sal_gross = 0.0
+    payg_wh = 0.0
+    emp_sg = 0.0
+    pers_super = 0.0
+    franked_cash = 0.0
+    franking_cr = 0.0
+    unfranked = 0.0
+    bank_int = 0.0
+    au_ltcg = 0.0
+    au_stcg = 0.0
+    prof_extra: Dict[str, Any] = {}
+
+    if isinstance(raw_json, dict) and raw_json:
+        fy = str(raw_json.get("financial_year") or raw_json.get("assessment_year") or fy)
+        for stp in raw_json.get("stp_income_statements") or []:
+            if isinstance(stp, dict):
+                sal_gross += parse_indian_number(stp.get("gross_payments") or stp.get("gross_salary"))
+                payg_wh += parse_indian_number(stp.get("tax_withheld") or stp.get("payg_withheld"))
+                emp_sg += parse_indian_number(stp.get("super_guarantee_12pct") or stp.get("employer_sg_super"))
+        for div in raw_json.get("dividends") or []:
+            if isinstance(div, dict):
+                franked_cash += parse_indian_number(div.get("franked_amount") or div.get("franked_dividends"))
+                franking_cr += parse_indian_number(div.get("franking_credit") or div.get("franking_credits"))
+                unfranked += parse_indian_number(div.get("unfranked_amount") or div.get("unfranked_dividends"))
+        for bi in raw_json.get("interest") or raw_json.get("bank_interest") or []:
+            if isinstance(bi, dict):
+                bank_int += parse_indian_number(bi.get("amount") or bi.get("gross_interest"))
+        for cg_ev in raw_json.get("capital_gains_events") or []:
+            if isinstance(cg_ev, dict):
+                gain = parse_indian_number(cg_ev.get("gross_capital_gain"))
+                if cg_ev.get("held_12_months_plus", True):
+                    au_ltcg += gain
+                else:
+                    au_stcg += gain
+        sup = raw_json.get("superannuation") or {}
+        if isinstance(sup, dict):
+            pers_super += parse_indian_number(sup.get("personal_deductible_contribution_noi_acknowledged") or sup.get("personal_super_contribution"))
+        phi = raw_json.get("private_health_insurance") or {}
+        if isinstance(phi, dict) and "hospital_cover_held" in phi:
+            prof_extra["has_private_hospital_cover"] = bool(phi["hospital_cover_held"])
+        help_obj = raw_json.get("help_study_loan") or {}
+        if isinstance(help_obj, dict):
+            if "has_help_debt" in help_obj:
+                prof_extra["has_help_debt"] = bool(help_obj["has_help_debt"])
+            if help_obj.get("opening_balance") is not None:
+                prof_extra["help_debt_balance"] = parse_indian_number(help_obj.get("opening_balance"))
+    else:
+        g_sal, _ = _regex_amount(text, [
+            r"Gross\s*Payments(?:\s*\([^)]+\))?\s*[:\-]?\s*((?:A\$|\$|AUD)?\s*[\d,]+(?:\.\d+)?)",
+            r"(?:Salary\s*&\s*Wages|Gross\s*Salary)\s*[:\-]?\s*((?:A\$|\$|AUD)?\s*[\d,]+(?:\.\d+)?)",
+        ])
+        if g_sal is not None:
+            sal_gross = g_sal
+        p_wh, _ = _regex_amount(text, [
+            r"(?:Total\s*Tax\s*Withheld(?:\s*\(PAYG\))?|PAYG\s*(?:tax\s*)?withheld)\s*[:\-]?\s*((?:A\$|\$|AUD)?\s*[\d,]+(?:\.\d+)?)",
+        ])
+        if p_wh is not None:
+            payg_wh = p_wh
+        sg_amt, _ = _regex_amount(text, [
+            r"Employer\s*Super(?:annuation)?\s*Guarantee(?:\s*\([^)]+\))?\s*[:\-]?\s*((?:A\$|\$|AUD)?\s*[\d,]+(?:\.\d+)?)",
+        ])
+        if sg_amt is not None:
+            emp_sg = sg_amt
+        ps_amt, _ = _regex_amount(text, [
+            r"Personal\s*deductible\s*super\s*contributions?\s*\(?\s*((?:A\$|\$|AUD)?\s*[\d,]+(?:\.\d+)?)",
+        ])
+        if ps_amt is not None:
+            pers_super = ps_amt
+
+    mapped: Dict[str, Any] = {"country": "AU", "assessment_year": fy, "financial_year": fy}
+    if prof_extra:
+        mapped["taxpayer_profile"] = prof_extra
+    if sal_gross > 0:
+        sal_d: Dict[str, Any] = {"gross_salary": sal_gross}
+        if emp_sg > 0:
+            sal_d["employer_sg_super"] = emp_sg
+        mapped["salary"] = sal_d
+        fields.append({"field_key": "salary.gross_salary", "label": "Gross Payments (STP Salary)", "value": sal_gross, "confidence": 0.98, "source_snippet": f"Gross Payments: A${sal_gross:,.2f}"})
+    if payg_wh > 0:
+        mapped["taxes_paid"] = {"payg_withheld": payg_wh}
+        fields.append({"field_key": "taxes_paid.payg_withheld", "label": "PAYG Tax Withheld", "value": payg_wh, "confidence": 0.98, "source_snippet": f"PAYG Withheld: A${payg_wh:,.2f}"})
+    if emp_sg > 0:
+        fields.append({"field_key": "salary.employer_sg_super", "label": "Employer Super Guarantee (SG)", "value": emp_sg, "confidence": 0.96, "source_snippet": f"Employer SG: A${emp_sg:,.2f}"})
+    if pers_super > 0:
+        mapped["deductions"] = {"personal_super_contribution": pers_super}
+        fields.append({"field_key": "deductions.personal_super_contribution", "label": "Personal Deductible Super", "value": pers_super, "confidence": 0.94, "source_snippet": f"Personal Super: A${pers_super:,.2f}"})
+    oi_map: Dict[str, Any] = {}
+    if franked_cash > 0:
+        oi_map["franked_dividends"] = franked_cash
+        fields.append({"field_key": "other_income.franked_dividends", "label": "Franked Dividends (Cash)", "value": franked_cash, "confidence": 0.98, "source_snippet": f"Franked Dividends: A${franked_cash:,.2f}"})
+    if franking_cr > 0:
+        oi_map["franking_credits"] = franking_cr
+        fields.append({"field_key": "other_income.franking_credits", "label": "Franking Credits", "value": franking_cr, "confidence": 0.98, "source_snippet": f"Franking Credits: A${franking_cr:,.2f}"})
+    if unfranked > 0:
+        oi_map["unfranked_dividends"] = unfranked
+        fields.append({"field_key": "other_income.unfranked_dividends", "label": "Unfranked Dividends", "value": unfranked, "confidence": 0.96, "source_snippet": f"Unfranked Dividends: A${unfranked:,.2f}"})
+    if bank_int > 0:
+        oi_map["bank_interest"] = bank_int
+        fields.append({"field_key": "other_income.bank_interest", "label": "Bank Interest", "value": bank_int, "confidence": 0.96, "source_snippet": f"Bank Interest: A${bank_int:,.2f}"})
+    if oi_map:
+        mapped["other_income"] = oi_map
+    if au_ltcg > 0 or au_stcg > 0:
+        cg_d: Dict[str, Any] = {}
+        if au_ltcg > 0:
+            cg_d["au_ltcg_gross"] = au_ltcg
+            fields.append({"field_key": "capital_gains.au_ltcg_gross", "label": "Gross LTCG (>=12m)", "value": au_ltcg, "confidence": 0.97, "source_snippet": f"LTCG: A${au_ltcg:,.2f}"})
+        if au_stcg > 0:
+            cg_d["au_stcg_gross"] = au_stcg
+            fields.append({"field_key": "capital_gains.au_stcg_gross", "label": "Gross STCG (<12m)", "value": au_stcg, "confidence": 0.97, "source_snippet": f"STCG: A${au_stcg:,.2f}"})
+        mapped["capital_gains"] = cg_d
+    return fields, mapped, fy
+
+
+def _parse_au_noa(text: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any], str]:
+    fy = _extract_au_fy(text, "2025-26")
+    fields: List[Dict[str, Any]] = []
+    lodged: Dict[str, Any] = {}
+
+    ti, snip_ti = _regex_amount(text, [
+        r"(?:Your\s*Taxable\s*Income|Taxable\s*Income)\s*[:\-]?\s*((?:A\$|\$|AUD)?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    if ti is not None:
+        lodged["taxable_income_lodged"] = ti
+        fields.append({"field_key": "lodged_return.taxable_income_lodged", "label": "Taxable Income (NOA)", "value": ti, "confidence": 0.98, "source_snippet": snip_ti})
+
+    tot_tax, snip_tt = _regex_amount(text, [
+        r"Total\s*Tax\s*Payable\s*[:\-]?\s*((?:A\$|\$|AUD)?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    if tot_tax is not None:
+        lodged["tax_liability_lodged"] = tot_tax
+        fields.append({"field_key": "lodged_return.tax_liability_lodged", "label": "Total Tax Payable (NOA)", "value": tot_tax, "confidence": 0.98, "source_snippet": snip_tt})
+
+    payg_wh, snip_pw = _regex_amount(text, [
+        r"PAYG\s*Withholding\s*Credits\s*[:\-]?\s*((?:A\$|\$|AUD)?\s*\(?[\d,]+(?:\.\d+)?\)?)",
+    ])
+    payg_abs = abs(payg_wh) if payg_wh is not None else 0.0
+    if payg_wh is not None:
+        lodged["payg_withheld_claimed"] = payg_abs
+        fields.append({"field_key": "taxes_paid.payg_withheld", "label": "PAYG Withholding Credits", "value": payg_abs, "confidence": 0.98, "source_snippet": snip_pw})
+
+    net_pay, snip_np = _regex_amount(text, [
+        r"(?:NET\s*AMOUNT\s*PAYABLE|Balance\s*Payable)(?:\s*\([^)\n]{0,45}\))?\s*[:\-]?\s*((?:A\$|\$|AUD)?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    if net_pay is not None:
+        fields.append({"field_key": "net_amount_payable", "label": "Net Amount Payable (ATO NOA)", "value": net_pay, "confidence": 0.98, "source_snippet": snip_np})
+
+    ref_m = re.search(r"Reference\s*Number\s*[:\-]?\s*([A-Z0-9\-]{6,24})", text, re.IGNORECASE)
+    if ref_m:
+        fields.append({"field_key": "reference_number", "label": "ATO Reference Number", "value": ref_m.group(1), "confidence": 0.99, "source_snippet": ref_m.group(0)})
+
+    mapped: Dict[str, Any] = {"country": "AU", "assessment_year": fy, "financial_year": fy}
+    if lodged:
+        mapped["lodged_return"] = lodged
+    if payg_abs > 0:
+        mapped["taxes_paid"] = {"payg_withheld": payg_abs}
+    return fields, mapped, fy
+
+
+def _parse_au_dividend(
+    text: str = "", raw_json: Optional[Dict[str, Any]] = None
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any], str]:
+    fy = _extract_au_fy(text, "2025-26")
+    fields: List[Dict[str, Any]] = []
+    franked, _ = _regex_amount(text, [
+        r"(?:Franked\s*Dividend(?:s)?(?:\s*\(Cash\))?)\s*[:\-]?\s*((?:A\$|\$|AUD)?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    credits, _ = _regex_amount(text, [
+        r"(?:Franking\s*Credit(?:s)?|Imputation\s*Credit(?:s)?)\s*[:\-]?\s*((?:A\$|\$|AUD)?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    unfranked, _ = _regex_amount(text, [
+        r"Unfranked\s*Dividend(?:s)?\s*[:\-]?\s*((?:A\$|\$|AUD)?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    oi: Dict[str, Any] = {}
+    if franked:
+        oi["franked_dividends"] = franked
+        fields.append({"field_key": "other_income.franked_dividends", "label": "Franked Dividends", "value": franked, "confidence": 0.97, "source_snippet": f"Franked: A${franked:,.2f}"})
+    if credits:
+        oi["franking_credits"] = credits
+        fields.append({"field_key": "other_income.franking_credits", "label": "Franking Credits", "value": credits, "confidence": 0.97, "source_snippet": f"Franking Credits: A${credits:,.2f}"})
+    if unfranked:
+        oi["unfranked_dividends"] = unfranked
+        fields.append({"field_key": "other_income.unfranked_dividends", "label": "Unfranked Dividends", "value": unfranked, "confidence": 0.96, "source_snippet": f"Unfranked: A${unfranked:,.2f}"})
+    mapped: Dict[str, Any] = {"country": "AU", "assessment_year": fy, "financial_year": fy}
+    if oi:
+        mapped["other_income"] = oi
+    return fields, mapped, fy
+
+
+def _parse_au_bas(text: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any], str]:
+    fy = _extract_au_fy(text, "2025-26")
+    fields: List[Dict[str, Any]] = []
+    net_sales = 0.0
+    op_exp = 0.0
+    iawo = 0.0
+    payg_inst = 0.0
+    gst_sales = 0.0
+    gst_purch = 0.0
+
+    lines = [ln for ln in (text or "").splitlines() if ln.strip()]
+    if lines and "," in lines[0] and "net_sales" in lines[0].lower():
+        reader = csv.DictReader(io.StringIO(text))
+        for row in reader:
+            net_sales += parse_indian_number(row.get("net_sales_ex_gst") or row.get("g1_total_sales_inc_gst"))
+            op_exp += parse_indian_number(row.get("operating_expenses_ex_gst"))
+            iawo += parse_indian_number(row.get("iawo_asset_cost_ex_gst"))
+            payg_inst += parse_indian_number(row.get("5a_payg_instalment"))
+            gst_sales += parse_indian_number(row.get("1a_gst_on_sales"))
+            gst_purch += parse_indian_number(row.get("1b_gst_on_purchases"))
+    else:
+        ns, _ = _regex_amount(text, [r"(?:Net\s*Sales|G1\s*Total\s*Sales|ABN\s*Turnover)\s*[:\-]?\s*((?:A\$|\$|AUD)?\s*[\d,]+(?:\.\d+)?)"])
+        if ns is not None:
+            net_sales = ns
+        oe, _ = _regex_amount(text, [r"Operating\s*Expenses\s*[:\-]?\s*((?:A\$|\$|AUD)?\s*[\d,]+(?:\.\d+)?)"])
+        if oe is not None:
+            op_exp = oe
+        pi, _ = _regex_amount(text, [r"(?:5A\s*PAYG\s*Instalment|PAYG\s*Instalments?)\s*[:\-]?\s*((?:A\$|\$|AUD)?\s*[\d,]+(?:\.\d+)?)"])
+        if pi is not None:
+            payg_inst = pi
+
+    bp: Dict[str, Any] = {"entity_type": "sole_trader"}
+    if net_sales > 0:
+        bp["turnover"] = net_sales
+        bp["abn_turnover"] = net_sales
+        fields.append({"field_key": "business_profession.turnover", "label": "BAS Net Sales (Excl. GST)", "value": net_sales, "confidence": 0.99, "source_snippet": f"Turnover: A${net_sales:,.2f}"})
+    if op_exp > 0:
+        bp["operating_expenses"] = op_exp
+        fields.append({"field_key": "business_profession.operating_expenses", "label": "BAS Operating Expenses", "value": op_exp, "confidence": 0.98, "source_snippet": f"Expenses: A${op_exp:,.2f}"})
+    if iawo > 0:
+        bp["instant_asset_write_off"] = iawo
+        bp["asset_cost"] = iawo
+        fields.append({"field_key": "business_profession.instant_asset_write_off", "label": "Instant Asset Write-Off Cost", "value": iawo, "confidence": 0.98, "source_snippet": f"IAWO: A${iawo:,.2f}"})
+    if gst_sales > 0 or gst_purch > 0:
+        fields.append({"field_key": "net_gst_payable", "label": "Net BAS GST (1A - 1B)", "value": round(gst_sales - gst_purch, 2), "confidence": 0.98, "source_snippet": f"1A A${gst_sales:,.0f} - 1B A${gst_purch:,.0f}"})
+    mapped: Dict[str, Any] = {
+        "country": "AU",
+        "assessment_year": fy,
+        "financial_year": fy,
+        "entity_type": "sole_trader",
+        "business_profession": bp,
+    }
+    if payg_inst > 0:
+        mapped["taxes_paid"] = {"payg_instalments": payg_inst}
+        fields.append({"field_key": "taxes_paid.payg_instalments", "label": "BAS 5A PAYG Instalments Paid", "value": payg_inst, "confidence": 0.99, "source_snippet": f"PAYG Instalments: A${payg_inst:,.2f}"})
+    return fields, mapped, fy
+
+
+def _parse_us_w2(text: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any], str]:
+    ty = _extract_us_ty(text, "2025")
+    fields: List[Dict[str, Any]] = []
+    box1, _ = _regex_amount(text, [
+        r"Box\s*1\s*Wages[^\d\n]{0,40}(\$?\s*[\d,]+(?:\.\d+)?)",
+        r"Wages,\s*tips,\s*other\s*compensation[^\d\n]{0,30}(\$?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    box2, _ = _regex_amount(text, [
+        r"Box\s*2\s*Federal\s*income\s*tax\s*withheld[^\d\n]{0,30}(\$?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    box3, _ = _regex_amount(text, [
+        r"Box\s*3\s*Social\s*security\s*wages[^\d\n]{0,30}(\$?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    box12d, _ = _regex_amount(text, [
+        r"Box\s*12a?\s*Code\s*D[^\d\n]{0,40}(\$?\s*[\d,]+(?:\.\d+)?)",
+        r"401\(k\)\s*Elective\s*Deferrals[^\d\n]{0,30}(\$?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    b1 = box1 or 0.0
+    b2 = box2 or 0.0
+    b3 = box3 or 0.0
+    b12 = box12d or 0.0
+    gross_w2 = b1 + b12 if (b3 > 0 and b12 > 0 and abs((b1 + b12) - b3) < 1.0) else b1
+
+    mapped: Dict[str, Any] = {"country": "US", "assessment_year": ty, "tax_year": ty}
+    if gross_w2 > 0:
+        mapped["salary"] = {"gross_salary": gross_w2, "w2_wages": gross_w2}
+        mapped["w2_wages"] = gross_w2
+        fields.append({"field_key": "salary.w2_wages", "label": "Form W-2 Gross Wages", "value": gross_w2, "confidence": 0.99, "source_snippet": f"W-2 Wages: ${gross_w2:,.2f}"})
+    if b12 > 0:
+        mapped["deductions"] = {"k401_contribution": b12}
+        mapped["k401_contribution"] = b12
+        fields.append({"field_key": "deductions.k401_contribution", "label": "Box 12 Code D 401(k)", "value": b12, "confidence": 0.99, "source_snippet": f"401(k): ${b12:,.2f}"})
+    if b2 > 0:
+        mapped["taxes_paid"] = {"federal_withheld": b2, "tds_salary": b2}
+        mapped["federal_withheld"] = b2
+        fields.append({"field_key": "taxes_paid.federal_withheld", "label": "Box 2 Federal Tax Withheld", "value": b2, "confidence": 0.99, "source_snippet": f"Federal Withheld: ${b2:,.2f}"})
+    return fields, mapped, ty
+
+
+def _parse_us_1099_nec(text: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any], str]:
+    ty = _extract_us_ty(text, "2025")
+    fields: List[Dict[str, Any]] = []
+    nec, _ = _regex_amount(text, [
+        r"Box\s*1\s*Nonemployee\s*compensation[^\d\n]{0,30}(\$?\s*[\d,]+(?:\.\d+)?)",
+        r"Nonemployee\s*compensation[^\d\n]{0,30}(\$?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    wh, _ = _regex_amount(text, [
+        r"Box\s*4\s*Federal\s*income\s*tax\s*withheld[^\d\n]{0,30}(\$?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    mapped: Dict[str, Any] = {"country": "US", "assessment_year": ty, "tax_year": ty, "entity_type": "sole_proprietor"}
+    if nec is not None and nec > 0:
+        mapped["business_profession"] = {"entity_type": "sole_proprietor", "nec_1099_income": nec}
+        mapped["nec_1099_income"] = nec
+        fields.append({"field_key": "business_profession.nec_1099_income", "label": "Form 1099-NEC Nonemployee Comp", "value": nec, "confidence": 0.99, "source_snippet": f"1099-NEC Box 1: ${nec:,.2f}"})
+    if wh is not None and wh > 0:
+        mapped["taxes_paid"] = {"federal_withheld": wh}
+        mapped["federal_withheld"] = wh
+        fields.append({"field_key": "taxes_paid.federal_withheld", "label": "1099-NEC Federal Withheld", "value": wh, "confidence": 0.98, "source_snippet": f"Withheld: ${wh:,.2f}"})
+    return fields, mapped, ty
+
+
+def _parse_us_1099_int(text: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any], str]:
+    ty = _extract_us_ty(text, "2025")
+    fields: List[Dict[str, Any]] = []
+    tax_int, _ = _regex_amount(text, [
+        r"(?:Box\s*1\s*Interest\s*income|Taxable\s*Interest)\s*[:\-]?\s*(\$?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    ord_div, _ = _regex_amount(text, [
+        r"(?:Box\s*1a\s*Total\s*ordinary\s*dividends|Ordinary\s*dividends)\s*[:\-]?\s*(\$?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    qual_div, _ = _regex_amount(text, [
+        r"(?:Box\s*1b\s*Qualified\s*dividends|Qualified\s*dividends)\s*[:\-]?\s*(\$?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    wh, _ = _regex_amount(text, [
+        r"Box\s*4\s*Federal\s*income\s*tax\s*withheld[^\d\n]{0,30}(\$?\s*[\d,]+(?:\.\d+)?)",
+    ])
+    oi: Dict[str, Any] = {}
+    if tax_int:
+        oi["taxable_interest"] = tax_int
+        oi["savings_interest"] = tax_int
+        fields.append({"field_key": "other_income.taxable_interest", "label": "1099-INT Taxable Interest", "value": tax_int, "confidence": 0.98, "source_snippet": f"Interest: ${tax_int:,.2f}"})
+    if ord_div:
+        oi["ordinary_dividends"] = ord_div
+        oi["dividends"] = ord_div
+        fields.append({"field_key": "other_income.ordinary_dividends", "label": "1099-DIV Ordinary Dividends", "value": ord_div, "confidence": 0.98, "source_snippet": f"Dividends: ${ord_div:,.2f}"})
+    if qual_div:
+        oi["qualified_dividends"] = qual_div
+        fields.append({"field_key": "other_income.qualified_dividends", "label": "1099-DIV Qualified Dividends", "value": qual_div, "confidence": 0.98, "source_snippet": f"Qualified Div: ${qual_div:,.2f}"})
+    mapped: Dict[str, Any] = {"country": "US", "assessment_year": ty, "tax_year": ty}
+    if oi:
+        mapped["other_income"] = oi
+    if wh:
+        mapped["taxes_paid"] = {"federal_withheld": wh}
+        fields.append({"field_key": "taxes_paid.federal_withheld", "label": "Federal Withheld", "value": wh, "confidence": 0.98, "source_snippet": f"Withheld: ${wh:,.2f}"})
+    return fields, mapped, ty
+
+
+def _parse_us_1099_b(text: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any], str]:
+    ty = _extract_us_ty(text, "2025")
+    fields: List[Dict[str, Any]] = []
+    stcg, _ = _regex_amount(text, [r"Short[- ]Term\s*(?:Net\s*)?(?:Gain|Capital\s*Gain)[^\d\-\n]{0,30}(-?\s*\$?\s*[\d,]+(?:\.\d+)?)"])
+    ltcg, _ = _regex_amount(text, [r"Long[- ]Term\s*(?:Net\s*)?(?:Gain|Capital\s*Gain)[^\d\-\n]{0,30}(-?\s*\$?\s*[\d,]+(?:\.\d+)?)"])
+    cg: Dict[str, Any] = {}
+    if stcg is not None:
+        cg["us_short_term_gains"] = stcg
+        fields.append({"field_key": "capital_gains.us_short_term_gains", "label": "1099-B Short-Term Gains", "value": stcg, "confidence": 0.97, "source_snippet": f"STCG: ${stcg:,.2f}"})
+    if ltcg is not None:
+        cg["us_long_term_gains"] = ltcg
+        fields.append({"field_key": "capital_gains.us_long_term_gains", "label": "1099-B Long-Term Gains", "value": ltcg, "confidence": 0.97, "source_snippet": f"LTCG: ${ltcg:,.2f}"})
+    mapped: Dict[str, Any] = {"country": "US", "assessment_year": ty, "tax_year": ty}
+    if cg:
+        mapped["capital_gains"] = cg
+    return fields, mapped, ty
+
+
+def _parse_us_transcript(
+    text: str = "", raw_json: Optional[Dict[str, Any]] = None
+) -> Tuple[List[Dict[str, Any]], Dict[str, Any], str]:
+    ty = _extract_us_ty(text, "2025")
+    fields: List[Dict[str, Any]] = []
+    w2_wages = 0.0
+    k401 = 0.0
+    fed_wh = 0.0
+    nec = 0.0
+    tax_int = 0.0
+    ord_div = 0.0
+    stcg = 0.0
+    ltcg = 0.0
+
+    if isinstance(raw_json, dict) and raw_json:
+        ty = str(raw_json.get("tax_year") or raw_json.get("assessment_year") or ty)
+        for item in raw_json.get("forms_reported") or []:
+            if not isinstance(item, dict):
+                continue
+            fcode = str(item.get("form") or "").upper()
+            if "W-2" in fcode:
+                w2_wages += parse_indian_number(item.get("gross_pay_before_401k") or item.get("box_1_wages"))
+                k401 += parse_indian_number(item.get("box_12_code_d_401k"))
+                fed_wh += parse_indian_number(item.get("box_2_federal_withheld"))
+            elif "1099-NEC" in fcode:
+                nec += parse_indian_number(item.get("box_1_nonemployee_comp"))
+                fed_wh += parse_indian_number(item.get("box_4_federal_withheld"))
+            elif "1099-INT" in fcode:
+                tax_int += parse_indian_number(item.get("box_1_interest") or item.get("interest_income"))
+                fed_wh += parse_indian_number(item.get("box_4_federal_withheld"))
+            elif "1099-DIV" in fcode:
+                ord_div += parse_indian_number(item.get("box_1a_ordinary_dividends") or item.get("ordinary_dividends"))
+                fed_wh += parse_indian_number(item.get("box_4_federal_withheld"))
+            elif "1099-B" in fcode:
+                ltcg += parse_indian_number(item.get("net_long_term_capital_gain"))
+                stcg += parse_indian_number(item.get("net_short_term_capital_gain"))
+                if not item.get("net_long_term_capital_gain") and not item.get("net_short_term_capital_gain"):
+                    ltcg += parse_indian_number(item.get("proceeds")) - parse_indian_number(item.get("cost_basis"))
+
+    mapped: Dict[str, Any] = {"country": "US", "assessment_year": ty, "tax_year": ty}
+    if w2_wages > 0:
+        mapped["salary"] = {"gross_salary": w2_wages, "w2_wages": w2_wages}
+        mapped["w2_wages"] = w2_wages
+        fields.append({"field_key": "salary.w2_wages", "label": "IRS Transcript W-2 Wages", "value": w2_wages, "confidence": 0.99, "source_snippet": f"W-2: ${w2_wages:,.2f}"})
+    if k401 > 0:
+        mapped["deductions"] = {"k401_contribution": k401}
+        fields.append({"field_key": "deductions.k401_contribution", "label": "401(k) Box 12 Code D", "value": k401, "confidence": 0.99, "source_snippet": f"401(k): ${k401:,.2f}"})
+    if nec > 0:
+        mapped["business_profession"] = {"nec_1099_income": nec}
+        mapped["nec_1099_income"] = nec
+        fields.append({"field_key": "business_profession.nec_1099_income", "label": "1099-NEC Compensation", "value": nec, "confidence": 0.99, "source_snippet": f"1099-NEC: ${nec:,.2f}"})
+    oi: Dict[str, Any] = {}
+    if tax_int > 0:
+        oi["taxable_interest"] = tax_int
+        fields.append({"field_key": "other_income.taxable_interest", "label": "1099-INT Interest", "value": tax_int, "confidence": 0.98, "source_snippet": f"Interest: ${tax_int:,.2f}"})
+    if ord_div > 0:
+        oi["ordinary_dividends"] = ord_div
+        fields.append({"field_key": "other_income.ordinary_dividends", "label": "1099-DIV Dividends", "value": ord_div, "confidence": 0.98, "source_snippet": f"Dividends: ${ord_div:,.2f}"})
+    if oi:
+        mapped["other_income"] = oi
+    cg: Dict[str, Any] = {}
+    if stcg != 0:
+        cg["us_short_term_gains"] = stcg
+        fields.append({"field_key": "capital_gains.us_short_term_gains", "label": "1099-B Short-Term Gains", "value": stcg, "confidence": 0.98, "source_snippet": f"STCG: ${stcg:,.2f}"})
+    if ltcg != 0:
+        cg["us_long_term_gains"] = ltcg
+        fields.append({"field_key": "capital_gains.us_long_term_gains", "label": "1099-B Long-Term Gains", "value": ltcg, "confidence": 0.98, "source_snippet": f"LTCG: ${ltcg:,.2f}"})
+    if cg:
+        mapped["capital_gains"] = cg
+    if fed_wh > 0:
+        mapped["taxes_paid"] = {"federal_withheld": fed_wh}
+        mapped["federal_withheld"] = fed_wh
+        fields.append({"field_key": "taxes_paid.federal_withheld", "label": "Federal Tax Withheld", "value": fed_wh, "confidence": 0.99, "source_snippet": f"Withheld: ${fed_wh:,.2f}"})
+    return fields, mapped, ty
+
+
+def _parse_us_form_1040(text: str) -> Tuple[List[Dict[str, Any]], Dict[str, Any], str]:
+    ty = _extract_us_ty(text, "2025")
+    fields: List[Dict[str, Any]] = []
+    lines = [ln for ln in (text or "").splitlines() if ln.strip()]
+    if lines and "form_1120s_line" in lines[0].lower():
+        rev = 0.0
+        op_exp = 0.0
+        bonus = 0.0
+        meals_gross = 0.0
+        officer_w2 = 0.0
+        emp_fica = 0.0
+        k1_inc = 0.0
+        reader = csv.DictReader(io.StringIO(text))
+        for row in reader:
+            li = str(row.get("line_item") or "").lower()
+            ln = str(row.get("form_1120s_line") or "").lower()
+            amt = abs(parse_indian_number(row.get("amount_usd")))
+            if "gross receipts" in li or "line 1a" in ln:
+                rev = amt
+            elif "operating expenses" in li or "lines 8-19" in ln:
+                op_exp = amt
+            elif "bonus depreciation" in li or "form 4562" in ln:
+                bonus = amt
+            elif "meals" in li:
+                m_gross = re.search(r"\$([\d,]+)", li)
+                meals_gross = parse_indian_number(m_gross.group(1)) if m_gross else amt * 2.0
+            elif "officer w-2" in li or "line 7" in ln:
+                officer_w2 = amt
+            elif "employer fica" in li or "line 12" in ln:
+                emp_fica = amt
+            elif "k-1" in ln or "ordinary business income" in li:
+                k1_inc = amt
+        bp: Dict[str, Any] = {"entity_type": "s_corp"}
+        if rev > 0:
+            bp["gross_revenue"] = rev
+            fields.append({"field_key": "business_profession.gross_revenue", "label": "1120-S Gross Receipts", "value": rev, "confidence": 0.99, "source_snippet": f"Revenue: ${rev:,.2f}"})
+        if op_exp > 0:
+            bp["operating_expenses"] = op_exp
+            fields.append({"field_key": "business_profession.operating_expenses", "label": "1120-S Operating Expenses", "value": op_exp, "confidence": 0.99, "source_snippet": f"Expenses: ${op_exp:,.2f}"})
+        if bonus > 0:
+            bp["bonus_depreciation"] = bonus
+            fields.append({"field_key": "business_profession.bonus_depreciation", "label": "100% Bonus Depreciation", "value": bonus, "confidence": 0.98, "source_snippet": f"Bonus Dep: ${bonus:,.2f}"})
+        if meals_gross > 0:
+            bp["meals_expense"] = meals_gross
+        if officer_w2 > 0:
+            bp["officer_w2_salary"] = officer_w2
+            fields.append({"field_key": "business_profession.officer_w2_salary", "label": "S-Corp Officer W-2", "value": officer_w2, "confidence": 0.99, "source_snippet": f"Officer W-2: ${officer_w2:,.2f}"})
+        if emp_fica > 0:
+            bp["employer_fica"] = emp_fica
+        if k1_inc > 0:
+            bp["k1_ordinary_income"] = k1_inc
+            fields.append({"field_key": "business_profession.k1_ordinary_income", "label": "Schedule K-1 Box 1 Income", "value": k1_inc, "confidence": 0.99, "source_snippet": f"K-1 Box 1: ${k1_inc:,.2f}"})
+        mapped: Dict[str, Any] = {
+            "country": "US",
+            "assessment_year": ty,
+            "tax_year": ty,
+            "entity_type": "s_corp",
+            "salary": {"w2_wages": officer_w2, "gross_salary": officer_w2},
+            "business_profession": bp,
+        }
+        return fields, mapped, ty
+
+    w2, _ = _regex_amount(text, [r"(?:Line\s*1[az]?\s*Wages|Total\s*Wages)\s*[:\-]?\s*(\$?\s*[\d,]+(?:\.\d+)?)"])
+    wh, _ = _regex_amount(text, [r"(?:Federal\s*income\s*tax\s*withheld|Line\s*25)\s*[:\-]?\s*(\$?\s*[\d,]+(?:\.\d+)?)"])
+    mapped_1040: Dict[str, Any] = {"country": "US", "assessment_year": ty, "tax_year": ty, "entity_type": "individual"}
+    if w2:
+        mapped_1040["salary"] = {"w2_wages": w2, "gross_salary": w2}
+        fields.append({"field_key": "salary.w2_wages", "label": "Form 1040 Wages", "value": w2, "confidence": 0.95, "source_snippet": f"Wages: ${w2:,.2f}"})
+    if wh:
+        mapped_1040["taxes_paid"] = {"federal_withheld": wh}
+        fields.append({"field_key": "taxes_paid.federal_withheld", "label": "Federal Tax Withheld", "value": wh, "confidence": 0.95, "source_snippet": f"Withheld: ${wh:,.2f}"})
+    return fields, mapped_1040, ty
+
+
 def _try_gemini_multimodal_extract(
     file_bytes: Optional[bytes],
     mime_type: str,
@@ -2028,8 +2710,15 @@ def parse_tax_document(
     doc_type_hint: Optional[str] = None,
     password: Optional[str] = None,
     pan_hint: Optional[str] = None,
+    country_hint: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Unified deterministic + encrypted CBDT AIS + optional Gemini multimodal tax document scanner."""
+    cc_hint: Optional[str] = None
+    if country_hint is not None and str(country_hint).strip():
+        cc_hint = str(country_hint).strip().upper()
+        if cc_hint not in ("AU", "IN", "US"):
+            raise ValueError(f"Unsupported country '{country_hint}'. Supported values: AU, IN, US.")
+
     warnings: List[str] = []
     parser_used = "deterministic_text"
     text = raw_text or ""
@@ -2047,7 +2736,9 @@ def parse_tax_document(
             is_encrypted = pdf_enc
             warnings.extend(pdf_warns)
             if pdf_locked:
-                locked_type = detect_document_type(text="", filename=filename, hint=doc_type_hint)
+                locked_type = detect_document_type(text="", filename=filename, hint=doc_type_hint, country_hint=cc_hint)
+                locked_cc = cc_hint or ("AU" if locked_type.startswith("ato_") else ("US" if locked_type.startswith(("form_", "irs_")) else "IN"))
+                locked_ay = "2025-26" if locked_cc == "AU" else ("2025" if locked_cc == "US" else "2026-27")
                 return {
                     "detected_doc_type": locked_type,
                     "doc_type_label": DOC_TYPE_LABELS.get(locked_type, "Tax Document"),
@@ -2056,9 +2747,9 @@ def parse_tax_document(
                     "is_encrypted": True,
                     "requires_password": True,
                     "overall_confidence": 0.0,
-                    "assessment_year": "2026-27",
+                    "assessment_year": locked_ay,
                     "extracted_fields": [],
-                    "mapped_tax_payload": {"country": "IN", "assessment_year": "2026-27"},
+                    "mapped_tax_payload": {"country": locked_cc, "assessment_year": locked_ay},
                     "warnings": warnings,
                 }
         elif fname_lower.endswith((".png", ".jpg", ".jpeg", ".webp")) or mime.startswith("image/"):
@@ -2137,11 +2828,56 @@ def parse_tax_document(
         except Exception:
             pass
 
+    if parser_used in ("deterministic_text", "deterministic_csv") and _is_unreadable_binary(file_bytes, text):
+        detected_type = "unknown"
+        fields = []
+        ay = "2025-26" if cc_hint == "AU" else ("2025" if cc_hint == "US" else "2026-27")
+        mapped = {"country": cc_hint or "IN", "assessment_year": ay}
+        warnings.append(
+            "Uploaded content appears to be unreadable binary or non-tax data. Please upload a valid PDF, JSON, CSV, or plain-text tax document."
+        )
+        return {
+            "detected_doc_type": "unknown",
+            "doc_type_label": DOC_TYPE_LABELS["unknown"],
+            "parser_used": "unrecognized_binary",
+            "ai_enhanced": False,
+            "is_encrypted": False,
+            "requires_password": False,
+            "overall_confidence": 0.0,
+            "assessment_year": ay,
+            "extracted_fields": [],
+            "mapped_tax_payload": mapped,
+            "warnings": warnings,
+        }
+
     detected_type = detect_document_type(
-        text=text, raw_json=raw_json, filename=filename, hint=doc_type_hint
+        text=text, raw_json=raw_json, filename=filename, hint=doc_type_hint, country_hint=cc_hint
     )
 
-    if detected_type == "itr_json" and isinstance(raw_json, dict):
+    if detected_type == "unknown":
+        ay = "2025-26" if cc_hint == "AU" else ("2025" if cc_hint == "US" else "2026-27")
+        fields, mapped = [], {"country": cc_hint or "IN", "assessment_year": ay}
+    elif detected_type == "ato_stp":
+        fields, mapped, ay = _parse_au_stp_or_prefill(text=text, raw_json=raw_json)
+    elif detected_type == "ato_noa":
+        fields, mapped, ay = _parse_au_noa(text=text)
+    elif detected_type == "ato_dividend":
+        fields, mapped, ay = _parse_au_dividend(text=text, raw_json=raw_json)
+    elif detected_type == "ato_bas":
+        fields, mapped, ay = _parse_au_bas(text=text)
+    elif detected_type == "form_w2":
+        fields, mapped, ay = _parse_us_w2(text=text)
+    elif detected_type == "form_1099_nec":
+        fields, mapped, ay = _parse_us_1099_nec(text=text)
+    elif detected_type == "form_1099_int":
+        fields, mapped, ay = _parse_us_1099_int(text=text)
+    elif detected_type == "form_1099_b":
+        fields, mapped, ay = _parse_us_1099_b(text=text)
+    elif detected_type == "irs_transcript":
+        fields, mapped, ay = _parse_us_transcript(text=text, raw_json=raw_json)
+    elif detected_type == "form_1040":
+        fields, mapped, ay = _parse_us_form_1040(text=text)
+    elif detected_type == "itr_json" and isinstance(raw_json, dict):
         fields, mapped, ay = _parse_itr_json(raw_json)
     elif detected_type == "ais":
         fields, mapped, ay = _parse_ais_json_or_text(text=text, raw_json=raw_json)
@@ -2177,11 +2913,20 @@ def parse_tax_document(
             "Image uploaded without GEMINI_API_KEY set. Set GEMINI_API_KEY for vision OCR, or upload PDF/JSON/CSV/TXT for 100% deterministic offline parsing."
         )
 
-    overall_conf = (
-        round(sum(float(f.get("confidence", 0.9)) for f in fields) / len(fields), 2)
-        if fields
-        else 0.5
-    )
+    if not fields and not ai_enhanced:
+        if detected_type == "unknown":
+            warnings.append(
+                "Could not recognize a supported AU, IN, or US tax document format; no tax fields were extracted."
+            )
+            overall_conf = 0.0
+        else:
+            if not warnings:
+                warnings.append(
+                    f"Document classified as {DOC_TYPE_LABELS.get(detected_type, detected_type)}, but no structured tax fields were extracted."
+                )
+            overall_conf = 0.1
+    else:
+        overall_conf = round(sum(float(f.get("confidence", 0.9)) for f in fields) / len(fields), 2)
 
     return {
         "detected_doc_type": detected_type,

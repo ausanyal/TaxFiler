@@ -1,4 +1,4 @@
-"""Dynamic loader for tax_data/in/* with rich built-in fallback datasets."""
+"""Dynamic multi-country loader for tax_data/{au,in,us}/* with built-in fallback datasets."""
 
 from __future__ import annotations
 
@@ -6,8 +6,16 @@ import json
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+from backend.schemas import _normalize_country
+
 PROJECT_ROOT = Path(__file__).resolve().parents[2]
-TAX_DATA_IN_DIR = PROJECT_ROOT / "tax_data" / "in"
+TAX_DATA_DIR = PROJECT_ROOT / "tax_data"
+TAX_DATA_IN_DIR = TAX_DATA_DIR / "in"
+COUNTRY_DIRS: Dict[str, Path] = {
+    "AU": TAX_DATA_DIR / "au",
+    "IN": TAX_DATA_DIR / "in",
+    "US": TAX_DATA_DIR / "us",
+}
 
 _FILE_CACHE: Dict[str, Tuple[float, Any]] = {}
 
@@ -738,45 +746,158 @@ BUILTIN_TAX_KNOWLEDGE_BASE: List[Dict[str, Any]] = [
 ]
 
 
-def _normalize_persona(raw: Dict[str, Any], fallback_by_id: Dict[str, Dict[str, Any]]) -> Dict[str, Any]:
-    """Merge disk persona from researcher with canonical API keys so nothing is ever missing."""
+BUILTIN_AU_PORTAL_GUIDES: List[Dict[str, Any]] = [
+    {
+        "id": "au_mygov_prefill",
+        "title": "Download ATO Pre-Fill Report & STP Income Statement (myGov)",
+        "category": "fetch_documents",
+        "estimated_minutes": 3,
+        "what_it_is": "ATO Pre-fill consolidates STP Tax Ready salary, bank interest, franked dividends, and HELP balance.",
+        "why_needed": "Prevents ATO pre-fill variance adjustments and ensures 100% PAYG & franking credit recovery.",
+        "file_formats": ["JSON", "PDF"],
+        "password_hint": "No file password on downloaded myTax summary.",
+        "steps": [
+            {"step": 1, "action": "Sign in to myGov -> Australian Taxation Office", "portal_path": "https://my.gov.au -> ATO -> Employment -> Income statements", "tip": "Wait for 'Tax ready' STP status."},
+        ],
+    }
+]
+
+BUILTIN_US_PORTAL_GUIDES: List[Dict[str, Any]] = [
+    {
+        "id": "us_irs_transcript_download",
+        "title": "Download IRS Wage & Income Transcript via ID.me Online Account",
+        "category": "fetch_documents",
+        "estimated_minutes": 4,
+        "what_it_is": "IRS Wage & Income Transcript shows every W-2, 1099-NEC, 1099-INT, 1099-DIV, and 1099-B filed under your SSN.",
+        "why_needed": "Prevents IRS CP2000 Automated Underreporter mismatch notices.",
+        "file_formats": ["JSON", "PDF"],
+        "password_hint": "No file password; authenticated via ID.me.",
+        "steps": [
+            {"step": 1, "action": "Sign in to IRS Online Account via ID.me", "portal_path": "https://www.irs.gov/individuals/get-transcript", "tip": "Download both Wage & Income and Account Transcripts."},
+        ],
+    }
+]
+
+BUILTIN_AU_KB_ENTRIES: List[Dict[str, Any]] = [
+    {
+        "id": "au_stage3_resident_rates_builtin",
+        "section": "Income Tax Rates Act 1986 Sch 7 Part I (Stage 3)",
+        "title": "Australian Resident Stage 3 Tax Brackets & Medicare Levy",
+        "assessment_years": ["2024-25", "2025-26"],
+        "keywords": ["stage 3", "resident", "18200", "45000", "135000", "190000", "medicare levy", "2%", "mls", "ato"],
+        "eli5": "Australian tax residents get $0–$18,200 tax-free, 16% ($18,201–$45,000), 30% ($45,001–$135,000), 37% ($135,001–$190,000), and 45% ($190,001+), plus a 2% Medicare Levy (and 1.0%–1.5% MLS above $101,000 single without private hospital cover).",
+        "details": "Stage 3 tax cuts apply in FY 2024-25 and FY 2025-26. LITO provides up to $700 offset ($37,500–$66,667).",
+        "official_url": "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents",
+    },
+]
+
+BUILTIN_US_KB_ENTRIES: List[Dict[str, Any]] = [
+    {
+        "id": "us_qbi_199a_builtin",
+        "section": "IRC § 199A & Form 1040 (OBBBA)",
+        "title": "US QBI Section 199A 20% Deduction & Federal Form 1040 Rules",
+        "assessment_years": ["2025", "2026"],
+        "keywords": ["qbi", "199a", "20%", "form 1040", "schedule c", "s-corp", "irs", "401k", "salt"],
+        "eli5": "IRC § 199A lets eligible sole proprietors, partnerships, and S-Corp owners deduct up to 20% of Qualified Business Income (capped at 20% of taxable income before QBI minus net capital gain) on Form 1040.",
+        "details": "Full 20% deduction applies below $197,300 Single / $394,600 MFJ (TY 2025) and $201,750 Single / $403,500 MFJ (TY 2026).",
+        "official_url": "https://www.irs.gov/newsroom/qualified-business-income-deduction",
+    },
+]
+
+
+def _norm_persona_id(val: str) -> str:
+    return val.strip().lower().replace("_", "-")
+
+
+def _normalize_persona(
+    raw: Dict[str, Any],
+    fallback_by_id: Dict[str, Dict[str, Any]],
+    country_hint: str = "IN",
+) -> Dict[str, Any]:
+    """Merge disk persona with canonical API keys across AU, IN, and US."""
+    cc = _normalize_country(raw.get("country") or country_hint, default=country_hint)
+    country_dir = COUNTRY_DIRS.get(cc, TAX_DATA_IN_DIR)
+
     raw_id = str(raw.get("id") or raw.get("persona_id") or raw.get("name", "")).strip().lower()
     matched_key = None
-    if raw_id in fallback_by_id:
-        matched_key = raw_id
-    else:
-        name_lower = str(raw.get("name", "")).lower()
-        for k in ("priya", "riya", "aarav", "rohan"):
-            if raw_id.startswith(k) or name_lower.startswith(k):
-                matched_key = k
-                break
+    if cc == "IN":
+        if raw_id in fallback_by_id:
+            matched_key = raw_id
+        else:
+            name_lower = str(raw.get("name", "")).lower()
+            for k in ("priya", "riya", "aarav", "rohan"):
+                if raw_id.startswith(k) or name_lower.startswith(k):
+                    matched_key = k
+                    break
 
     base = dict(fallback_by_id[matched_key]) if matched_key and matched_key in fallback_by_id else {}
     merged = {**base, **raw}
     if matched_key:
         merged["id"] = matched_key
 
-    # Ensure required canonical keys exist
-    merged.setdefault("country", "IN")
-    merged.setdefault("assessment_year", base.get("assessment_year", "2026-27"))
-    merged.setdefault("recommended_itr", base.get("recommended_itr", "ITR-1"))
+    merged["country"] = cc
+    default_yr = "2025-26" if cc == "AU" else ("2025" if cc == "US" else "2026-27")
+    merged["assessment_year"] = str(
+        merged.get("assessment_year")
+        or merged.get("financial_year")
+        or merged.get("tax_year")
+        or base.get("assessment_year")
+        or default_yr
+    )
+    default_form = (
+        "Form 1040"
+        if cc == "US"
+        else ("Individual Tax Return (myTax)" if cc == "AU" else "ITR-1")
+    )
+    merged["recommended_itr"] = str(
+        merged.get("recommended_itr")
+        or merged.get("recommended_form")
+        or base.get("recommended_itr")
+        or default_form
+    )
     merged.setdefault("mode", base.get("mode", "filing"))
     merged.setdefault("badge", base.get("badge", merged.get("role", "Taxpayer Persona")))
     merged.setdefault("tagline", base.get("tagline", merged.get("description", "")))
     merged.setdefault("life_situations", base.get("life_situations", ["salary"]))
     if "tax_input" not in merged or not isinstance(merged["tax_input"], dict):
-        merged["tax_input"] = base.get("tax_input", {})
-    if merged["mode"] == "audit" and ("audit_input" not in merged or not isinstance(merged["audit_input"], dict)):
-        merged["audit_input"] = base.get("audit_input", {})
+        merged["tax_input"] = dict(base.get("tax_input") or {})
+    else:
+        merged["tax_input"] = dict(merged["tax_input"])
 
-    # Hydrate sample documents from tax_data/in/sample_documents if referenced by path
-    sample_docs = merged.get("sample_documents") or base.get("sample_documents", [])
+    ti = merged["tax_input"]
+    ti.setdefault("country", cc)
+    ti.setdefault("assessment_year", merged["assessment_year"])
+    if isinstance(ti.get("deductions"), dict):
+        ti_ded = dict(ti["deductions"])
+        ti_ded.setdefault("us_itemized_deductions", 0)
+        ti["deductions"] = ti_ded
+
+    if merged["mode"] == "audit":
+        if "audit_input" not in merged or not isinstance(merged["audit_input"], dict):
+            merged["audit_input"] = dict(base.get("audit_input") or {})
+        else:
+            merged["audit_input"] = dict(merged["audit_input"])
+        ai = merged["audit_input"]
+        if isinstance(ai.get("filed_itr"), dict):
+            fi = dict(ai["filed_itr"])
+            if isinstance(fi.get("claimed_deductions"), dict):
+                cd = dict(fi["claimed_deductions"])
+                if "sec_80d" in cd and "sec_80d_self" not in cd:
+                    cd["sec_80d_self"] = cd.pop("sec_80d")
+                    cd.setdefault("sec_80d_parents", 0)
+                fi["claimed_deductions"] = cd
+            ai["filed_itr"] = fi
+
+    # Hydrate sample documents from tax_data/{cc}/sample_documents if referenced by path
+    sample_docs = merged.get("sample_documents")
+    if sample_docs is None:
+        sample_docs = base.get("sample_documents", [])
     hydrated_docs: List[Dict[str, Any]] = []
     for idx, doc in enumerate(sample_docs):
         if isinstance(doc, str):
-            doc_path = TAX_DATA_IN_DIR / doc
+            doc_path = country_dir / doc
             if not doc_path.exists():
-                doc_path = TAX_DATA_IN_DIR / "sample_documents" / Path(doc).name
+                doc_path = country_dir / "sample_documents" / Path(doc).name
             entry: Dict[str, Any] = {
                 "id": f"{merged['id']}_doc_{idx+1}",
                 "filename": Path(doc).name,
@@ -799,9 +920,9 @@ def _normalize_persona(raw: Dict[str, Any], fallback_by_id: Dict[str, Dict[str, 
             if rel_path and "raw_content" not in dcopy and "raw_json" not in dcopy:
                 candidate = PROJECT_ROOT / str(rel_path)
                 if not candidate.exists():
-                    candidate = TAX_DATA_IN_DIR / str(rel_path)
+                    candidate = country_dir / str(rel_path)
                 if not candidate.exists():
-                    candidate = TAX_DATA_IN_DIR / "sample_documents" / Path(str(rel_path)).name
+                    candidate = country_dir / "sample_documents" / Path(str(rel_path)).name
                 if candidate.exists() and candidate.is_file():
                     text = candidate.read_text(encoding="utf-8", errors="replace")
                     if candidate.suffix.lower() == ".json":
@@ -812,16 +933,15 @@ def _normalize_persona(raw: Dict[str, Any], fallback_by_id: Dict[str, Dict[str, 
                     else:
                         dcopy["raw_content"] = text
             hydrated_docs.append(dcopy)
-    if not hydrated_docs and base.get("sample_documents"):
+    if not hydrated_docs and cc == "IN" and base.get("sample_documents"):
         hydrated_docs = list(base["sample_documents"])
     merged["sample_documents"] = hydrated_docs
     return merged
 
 
-def load_personas(include_raw_docs: bool = False) -> List[Dict[str, Any]]:
-    """Load demo personas from tax_data/in/demo_personas.json with canonical fallback."""
-    fallback_by_id = {p["id"]: p for p in BUILTIN_PERSONAS}
-    disk_data = _read_json_cached(TAX_DATA_IN_DIR / "demo_personas.json")
+def _load_country_personas(cc: str, fallback_by_id: Dict[str, Dict[str, Any]]) -> List[Dict[str, Any]]:
+    country_dir = COUNTRY_DIRS.get(cc, TAX_DATA_IN_DIR)
+    disk_data = _read_json_cached(country_dir / "demo_personas.json")
 
     raw_list: List[Dict[str, Any]] = []
     if isinstance(disk_data, list):
@@ -835,13 +955,30 @@ def load_personas(include_raw_docs: bool = False) -> List[Dict[str, Any]]:
             ]
 
     if raw_list:
-        personas = [_normalize_persona(item, fallback_by_id) for item in raw_list]
-        seen_ids = {p["id"] for p in personas}
-        for fb in BUILTIN_PERSONAS:
-            if fb["id"] not in seen_ids:
-                personas.append(_normalize_persona(fb, fallback_by_id))
+        personas = [_normalize_persona(item, fallback_by_id, country_hint=cc) for item in raw_list]
+        if cc == "IN":
+            seen_ids = {p["id"] for p in personas}
+            for fb in BUILTIN_PERSONAS:
+                if fb["id"] not in seen_ids:
+                    personas.append(_normalize_persona(fb, fallback_by_id, country_hint="IN"))
+        return personas
+
+    if cc == "IN":
+        return [_normalize_persona(fb, fallback_by_id, country_hint="IN") for fb in BUILTIN_PERSONAS]
+    return []
+
+
+def load_personas(include_raw_docs: bool = False, country: Optional[str] = None) -> List[Dict[str, Any]]:
+    """Load demo personas across AU, IN, and US (or filtered to a single validated country)."""
+    fallback_by_id = {p["id"]: p for p in BUILTIN_PERSONAS}
+    if country is not None and str(country).strip():
+        target_countries = [_normalize_country(country)]
     else:
-        personas = [_normalize_persona(fb, fallback_by_id) for fb in BUILTIN_PERSONAS]
+        target_countries = ["IN", "AU", "US"]
+
+    personas: List[Dict[str, Any]] = []
+    for cc in target_countries:
+        personas.extend(_load_country_personas(cc, fallback_by_id))
 
     if not include_raw_docs:
         trimmed: List[Dict[str, Any]] = []
@@ -861,21 +998,48 @@ def load_personas(include_raw_docs: bool = False) -> List[Dict[str, Any]]:
 
 
 def get_persona_by_id(persona_id: str) -> Optional[Dict[str, Any]]:
-    """Find a persona by short ID, slug, or name prefix (with full raw sample documents)."""
-    needle = persona_id.strip().lower().replace("_", "-")
+    """Find a persona by exact ID, slug, or name prefix (normalizing `_` and `-` identically)."""
+    needle = _norm_persona_id(persona_id)
+    if not needle:
+        return None
     personas = load_personas(include_raw_docs=True)
+    # 1. Exact normalized match
     for p in personas:
-        pid = str(p.get("id", "")).lower()
-        slug = str(p.get("slug", "")).lower()
-        name_slug = str(p.get("name", "")).lower().replace(" ", "-")
-        if needle in (pid, slug, name_slug) or needle.startswith(pid) or pid.startswith(needle):
+        pid = _norm_persona_id(str(p.get("id", "")))
+        slug = _norm_persona_id(str(p.get("slug", "")))
+        name_slug = _norm_persona_id(str(p.get("name", "")).replace(" ", "-"))
+        if needle in (pid, slug, name_slug):
+            return p
+    # 2. Prefix match
+    for p in personas:
+        pid = _norm_persona_id(str(p.get("id", "")))
+        if pid and (needle.startswith(pid) or pid.startswith(needle)):
             return p
     return None
 
 
-def load_portal_guides() -> Dict[str, Any]:
-    """Load eportal.incometax.gov.in guides from disk with canonical fallback."""
-    disk_data = _read_json_cached(TAX_DATA_IN_DIR / "portal_guides.json")
+def load_portal_guides(country: str = "IN") -> Dict[str, Any]:
+    """Load official portal guides from tax_data/{cc}/portal_guides.json with country-specific fallbacks."""
+    cc = _normalize_country(country, default="IN")
+    country_dir = COUNTRY_DIRS.get(cc, TAX_DATA_IN_DIR)
+    disk_data = _read_json_cached(country_dir / "portal_guides.json")
+
+    default_portal = (
+        "https://my.gov.au"
+        if cc == "AU"
+        else ("https://www.irs.gov/payments/your-online-account" if cc == "US" else "https://eportal.incometax.gov.in")
+    )
+    default_pw_hint = (
+        "No file password on ATO myTax exports."
+        if cc == "AU"
+        else ("Authenticated via ID.me; no PDF password." if cc == "US" else "Lowercase PAN + DDMMYYYY (if protected PDF)")
+    )
+    default_why = (
+        "Required for accurate ATO pre-fill reconciliation and lodgment."
+        if cc == "AU"
+        else ("Required for IRS Wage & Income Transcript reconciliation and e-filing." if cc == "US" else "Required for accurate tax filing & AIS reconciliation.")
+    )
+
     guides: List[Dict[str, Any]] = []
     if isinstance(disk_data, list):
         guides = [g for g in disk_data if isinstance(g, dict)]
@@ -886,53 +1050,77 @@ def load_portal_guides() -> Dict[str, Any]:
             guides = [g for g in disk_data["workflows"] if isinstance(g, dict)]
 
     if not guides:
-        guides = BUILTIN_PORTAL_GUIDES
+        guides = (
+            BUILTIN_AU_PORTAL_GUIDES
+            if cc == "AU"
+            else (BUILTIN_US_PORTAL_GUIDES if cc == "US" else BUILTIN_PORTAL_GUIDES)
+        )
     else:
-        # Normalize step items so frontend always receives expected keys
         normalized_guides: List[Dict[str, Any]] = []
         for idx, g in enumerate(guides):
             gcopy = dict(g)
-            gcopy.setdefault("id", f"guide_{idx+1}")
+            gcopy.setdefault("id", f"{cc.lower()}_guide_{idx+1}")
             gcopy.setdefault("title", gcopy.get("name", f"Portal Guide {idx+1}"))
             gcopy.setdefault("category", "fetch_documents")
             gcopy.setdefault("estimated_minutes", 3)
             gcopy.setdefault("what_it_is", gcopy.get("description", gcopy.get("summary", "")))
-            gcopy.setdefault("why_needed", gcopy.get("purpose", "Required for accurate tax filing & AIS reconciliation."))
+            gcopy.setdefault("why_needed", gcopy.get("purpose", default_why))
             gcopy.setdefault("file_formats", gcopy.get("formats", ["PDF", "JSON"]))
-            gcopy.setdefault("password_hint", gcopy.get("password_rule", "Lowercase PAN + DDMMYYYY (if protected PDF)"))
+            gcopy.setdefault("password_hint", gcopy.get("password_rule", default_pw_hint))
             raw_steps = gcopy.get("steps", [])
             norm_steps: List[Dict[str, Any]] = []
             for s_idx, s in enumerate(raw_steps):
                 if isinstance(s, str):
-                    norm_steps.append({"step": s_idx + 1, "action": s, "portal_path": "eportal.incometax.gov.in", "tip": ""})
+                    norm_steps.append({"step": s_idx + 1, "action": s, "portal_path": default_portal, "tip": ""})
                 elif isinstance(s, dict):
                     norm_steps.append({
                         "step": s.get("step", s_idx + 1),
                         "action": s.get("action") or s.get("title") or s.get("instruction", ""),
-                        "portal_path": s.get("portal_path") or s.get("navigation") or s.get("path", "eportal.incometax.gov.in"),
-                        "tip": s.get("tip") or s.get("note") or s.get("detail", ""),
+                        "portal_path": s.get("portal_path") or s.get("ui_location") or s.get("navigation") or s.get("path", default_portal),
+                        "tip": s.get("tip") or s.get("pro_tip") or s.get("note") or s.get("detail", ""),
                     })
             gcopy["steps"] = norm_steps
             normalized_guides.append(gcopy)
         guides = normalized_guides
 
-    extra_meta = {}
+    extra_meta: Dict[str, Any] = {}
     if isinstance(disk_data, dict):
-        for k in ("prerequisites", "password_cheat_sheet", "e_verification_methods"):
+        for k in ("portal_name", "portal_url", "business_portal_url", "ais_portal_url", "prerequisites", "password_cheat_sheet", "e_verification_methods"):
             if k in disk_data:
                 extra_meta[k] = disk_data[k]
 
-    return {
-        "portal_url": "https://eportal.incometax.gov.in",
-        "ais_portal_url": "https://ais.insight.gov.in",
+    res: Dict[str, Any] = {
+        "country": cc,
+        "portal_url": extra_meta.pop("portal_url", default_portal),
         **extra_meta,
         "guides": guides,
     }
+    if cc == "IN":
+        res.setdefault("ais_portal_url", "https://ais.insight.gov.in")
+    return res
 
 
-def load_tax_knowledge_base() -> Tuple[List[Dict[str, Any]], bool]:
-    """Load structured Indian tax knowledge base entries from disk + merge built-in entries."""
-    disk_data = _read_json_cached(TAX_DATA_IN_DIR / "tax_knowledge_base.json")
+def load_notice_profiles(country: str = "IN") -> List[Dict[str, Any]]:
+    """Load structured notice definitions from tax_data/{cc}/tax_knowledge_base.json['notices']."""
+    cc = _normalize_country(country, default="IN")
+    country_dir = COUNTRY_DIRS.get(cc, TAX_DATA_IN_DIR)
+    disk_data = _read_json_cached(country_dir / "tax_knowledge_base.json")
+    if isinstance(disk_data, dict) and isinstance(disk_data.get("notices"), list):
+        return [n for n in disk_data["notices"] if isinstance(n, dict)]
+    return []
+
+
+def load_tax_knowledge_base(country: str = "IN") -> Tuple[List[Dict[str, Any]], bool]:
+    """Load structured tax knowledge base entries from tax_data/{cc}/tax_knowledge_base.json + fallbacks."""
+    cc = _normalize_country(country, default="IN")
+    country_dir = COUNTRY_DIRS.get(cc, TAX_DATA_IN_DIR)
+    disk_data = _read_json_cached(country_dir / "tax_knowledge_base.json")
+    default_url = (
+        "https://www.ato.gov.au/"
+        if cc == "AU"
+        else ("https://www.irs.gov/" if cc == "US" else "https://www.incometax.gov.in/")
+    )
+
     entries: List[Dict[str, Any]] = []
     from_disk = False
 
@@ -944,6 +1132,7 @@ def load_tax_knowledge_base() -> Tuple[List[Dict[str, Any]], bool]:
         for key in ("sections", "entries", "topics", "rules", "knowledge_base"):
             if isinstance(disk_data.get(key), list):
                 entries.extend([x for x in disk_data[key] if isinstance(x, dict)])
+
         for form_item in disk_data.get("itr_forms") or []:
             if isinstance(form_item, dict):
                 entries.append({
@@ -953,28 +1142,64 @@ def load_tax_knowledge_base() -> Tuple[List[Dict[str, Any]], bool]:
                     "keywords": [str(form_item.get("form", "")).lower(), "which itr", "itr form", "eligibility"],
                     "eli5": str(form_item.get("who_can_file") or ""),
                     "details": "Disqualifiers:\n• " + "\n• ".join(str(d) for d in (form_item.get("disqualifiers") or [])),
-                    "official_url": form_item.get("official_url", "https://www.incometax.gov.in/"),
+                    "official_url": form_item.get("official_url", default_url),
                 })
+
+        for ent_item in disk_data.get("entity_types") or []:
+            if isinstance(ent_item, dict):
+                ent_id = str(ent_item.get("entity_type") or ent_item.get("label") or "entity")
+                entries.append({
+                    "id": f"entity_{cc.lower()}_{ent_id}",
+                    "section": str(ent_item.get("tax_form") or ent_item.get("label") or ent_id),
+                    "title": str(ent_item.get("label") or ent_id),
+                    "keywords": [ent_id.lower(), str(ent_item.get("tax_form") or "").lower(), "entity"],
+                    "eli5": str(ent_item.get("tax_rate_summary") or ""),
+                    "details": str(ent_item.get("tax_rate_summary") or ""),
+                    "official_url": ent_item.get("official_url", default_url),
+                })
+
+        for n_item in disk_data.get("notices") or []:
+            if isinstance(n_item, dict) and n_item.get("title"):
+                code = str(n_item.get("code") or n_item.get("section") or "")
+                what_list = n_item.get("what_to_do") or []
+                entries.append({
+                    "id": f"notice_{cc.lower()}_{code.lower()}",
+                    "section": str(n_item.get("section") or code or "Tax Notice"),
+                    "title": str(n_item.get("title")),
+                    "keywords": [code.lower(), str(n_item.get("section") or "").lower(), "notice"],
+                    "eli5": str(n_item.get("why_you_got_it") or ""),
+                    "details": str(n_item.get("why_you_got_it") or "") + ("\n• " + "\n• ".join(str(w) for w in what_list) if what_list else ""),
+                    "official_url": n_item.get("official_url", default_url),
+                })
+
         for faq_idx, faq_item in enumerate(disk_data.get("faqs") or []):
             if isinstance(faq_item, dict) and faq_item.get("question"):
                 entries.append({
-                    "id": f"faq_{faq_idx+1}",
-                    "section": ", ".join(str(s) for s in (faq_item.get("related_sections") or ["Income-tax Act"])),
+                    "id": f"faq_{cc.lower()}_{faq_idx+1}",
+                    "section": ", ".join(str(s) for s in (faq_item.get("related_sections") or [f"{cc} Tax Law"])),
                     "title": str(faq_item["question"]),
+                    "question": str(faq_item["question"]),
+                    "answer": str(faq_item.get("answer") or ""),
                     "keywords": [str(faq_item["question"]).lower()],
                     "eli5": str(faq_item.get("answer") or ""),
                     "details": str(faq_item.get("answer") or ""),
-                    "official_url": "https://www.incometax.gov.in/",
+                    "official_url": default_url,
                 })
+
         if not entries:
             for k, v in disk_data.items():
                 if isinstance(v, dict) and k != "cii_table":
                     entries.append({"id": k, "section": v.get("section", k), **v})
 
-    # Always merge built-in entries so core multi-AY topics are guaranteed searchable
+    # Merge country-appropriate built-in fallback entries
+    builtin_list = (
+        BUILTIN_AU_KB_ENTRIES
+        if cc == "AU"
+        else (BUILTIN_US_KB_ENTRIES if cc == "US" else BUILTIN_TAX_KNOWLEDGE_BASE)
+    )
     merged = list(entries)
     existing_ids = {str(e.get("id", "")) for e in merged}
-    for builtin in BUILTIN_TAX_KNOWLEDGE_BASE:
+    for builtin in builtin_list:
         if builtin["id"] not in existing_ids:
             merged.append(builtin)
 

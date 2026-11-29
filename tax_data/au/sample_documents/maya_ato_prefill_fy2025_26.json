@@ -1,0 +1,55 @@
+{
+  "country": "AU",
+  "document_type": "ato_prefill",
+  "financial_year": "2025-26",
+  "taxpayer": {
+    "name": "Maya Chen",
+    "tfn_masked": "XXX-XXX-842",
+    "residency_status": "resident",
+    "age": 29
+  },
+  "stp_income_statements": [
+    {
+      "employer_name": "Southern Cross Analytics Pty Ltd",
+      "abn": "48192038471",
+      "status": "Tax ready",
+      "gross_payments": 115000.00,
+      "tax_withheld": 28000.00,
+      "super_guarantee_12pct": 13800.00,
+      "reportable_fringe_benefits": 0.00,
+      "reportable_employer_super": 0.00
+    }
+  ],
+  "dividends": [
+    {
+      "company": "Commonwealth Bank of Australia (ASX: CBA)",
+      "unfranked_amount": 0.00,
+      "franked_amount": 3500.00,
+      "franking_credit": 1500.00,
+      "franking_percentage": 100
+    }
+  ],
+  "capital_gains_events": [
+    {
+      "asset": "Vanguard Australian Shares ETF (ASX: VAS)",
+      "acquired_date": "2022-04-12",
+      "disposed_date": "2025-11-18",
+      "held_12_months_plus": true,
+      "cost_base": 22000.00,
+      "capital_proceeds": 30000.00,
+      "gross_capital_gain": 8000.00,
+      "cgt_discount_50pct_applied": 4000.00
+    }
+  ],
+  "superannuation": {
+    "personal_deductible_contribution_noi_acknowledged": 5000.00
+  },
+  "private_health_insurance": {
+    "hospital_cover_held": false,
+    "days_covered": 0
+  },
+  "help_study_loan": {
+    "has_help_debt": true,
+    "opening_balance": 24500.00
+  }
+}

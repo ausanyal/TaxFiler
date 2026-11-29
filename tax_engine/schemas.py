@@ -1,6 +1,6 @@
 """Schemas and payload normalization for the multi-country TaxFiler tax engine.
 
-Designed for 100% deterministic tax computation across India (IN) and USA (US).
+Designed for 100% deterministic tax computation across Australia (AU), India (IN), and USA (US).
 Works seamlessly with both plain Python dicts and Pydantic v1/v2 BaseModel instances
 without requiring external packages when run in bare stdlib environments.
 """
@@ -8,6 +8,7 @@ without requiring external packages when run in bare stdlib environments.
 from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field, is_dataclass
+import math
 from typing import Any
 
 SUPPORTED_ASSESSMENT_YEARS: list[str] = [
@@ -26,7 +27,47 @@ AY_TO_FY: dict[str, str] = {
 
 FY_TO_AY: dict[str, str] = {v: k for k, v in AY_TO_FY.items()}
 
+SUPPORTED_ENTITY_TYPES: dict[str, list[str]] = {
+    "AU": ["individual", "sole_trader", "company", "partnership_trust"],
+    "IN": ["individual", "sole_proprietor_presumptive", "partnership_firm", "domestic_company"],
+    "US": ["individual", "sole_proprietor", "partnership", "s_corp", "c_corp"],
+}
+
+ENTITY_ALIASES: dict[str, str] = {
+    "pty_ltd": "company",
+    "corporate": "company",
+    "abn": "sole_trader",
+    "abn_business": "sole_trader",
+    "trust": "partnership_trust",
+    "discretionary_trust": "partnership_trust",
+    "unit_trust": "partnership_trust",
+    "sole_proprietor": "sole_proprietor",
+    "presumptive": "sole_proprietor_presumptive",
+    "firm_llp": "partnership_firm",
+    "llp": "partnership_firm",
+    "scorp": "s_corp",
+    "1120s": "s_corp",
+    "ccorp": "c_corp",
+    "1120": "c_corp",
+}
+
 SUPPORTED_COUNTRIES: list[dict[str, Any]] = [
+    {
+        "code": "AU",
+        "name": "Australia",
+        "currency": "AUD",
+        "currency_symbol": "A$",
+        "status": "active",
+        "supported_years": ["2024-25", "2025-26"],
+        "supported_forms": [
+            "Individual Tax Return",
+            "Business Schedule",
+            "Company Tax Return",
+            "Partnership / Trust Tax Return",
+        ],
+        "authority": "Australian Taxation Office (ATO)",
+        "portal_url": "https://www.ato.gov.au",
+    },
     {
         "code": "IN",
         "name": "India",
@@ -34,7 +75,7 @@ SUPPORTED_COUNTRIES: list[dict[str, Any]] = [
         "currency_symbol": "₹",
         "status": "active",
         "supported_years": SUPPORTED_ASSESSMENT_YEARS,
-        "supported_forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4"],
+        "supported_forms": ["ITR-1", "ITR-2", "ITR-3", "ITR-4", "ITR-5", "ITR-6"],
         "authority": "Income Tax Department, Government of India",
         "portal_url": "https://eportal.incometax.gov.in",
     },
@@ -43,17 +84,25 @@ SUPPORTED_COUNTRIES: list[dict[str, Any]] = [
         "name": "United States",
         "currency": "USD",
         "currency_symbol": "$",
-        "status": "preview",
+        "status": "active",
         "supported_years": ["2025", "2026"],
-        "supported_forms": ["Form 1040"],
+        "supported_forms": ["Form 1040", "Schedule C", "Form 1065", "Form 1120-S", "Form 1120"],
         "authority": "Internal Revenue Service (IRS)",
         "portal_url": "https://www.irs.gov",
     },
 ]
 
 
+_PRIMITIVE_TYPES: tuple[type, ...] = (int, float, str, bytes, bytearray, bool, list, tuple, set)
+
+
+def _is_mapping_or_model(val: Any) -> bool:
+    """Return True if val is a dict, dataclass, Pydantic model, or custom object (not primitive/None/type)."""
+    return val is not None and not isinstance(val, _PRIMITIVE_TYPES) and not isinstance(val, type)
+
+
 def to_plain_dict(obj: Any) -> dict[str, Any]:
-    """Convert a dict, dataclass, or Pydantic BaseModel (v1/v2) into a plain dict."""
+    """Convert a dict, dataclass, Pydantic BaseModel (v1/v2), or attribute object into a plain dict."""
     if obj is None:
         return {}
     if isinstance(obj, dict):
@@ -64,7 +113,16 @@ def to_plain_dict(obj: Any) -> dict[str, Any]:
         return dict(obj.model_dump())
     if hasattr(obj, "dict") and callable(obj.dict):
         return dict(obj.dict())
+    if not isinstance(obj, _PRIMITIVE_TYPES) and not isinstance(obj, type) and hasattr(obj, "__dict__"):
+        return {k: v for k, v in vars(obj).items() if not k.startswith("_")}
     raise TypeError(f"Expected dict, dataclass, or Pydantic model, got {type(obj).__name__}")
+
+
+def coerce_plain_dict(val: Any) -> dict[str, Any]:
+    """Safely convert a non-primitive mapping/model object into a plain dict; return {} for primitives/None."""
+    if not _is_mapping_or_model(val):
+        return {}
+    return to_plain_dict(val)
 
 
 def _num(val: Any, default: float = 0.0) -> float:
@@ -97,6 +155,47 @@ def _non_neg(val: Any, default: float = 0.0) -> float:
     return max(0.0, _num(val, default))
 
 
+def parse_optional_bool(val: Any) -> bool | None:
+    """Parse a tri-state optional boolean (None/bool/int/float/string -> True | False | None)."""
+    if val is None:
+        return None
+    if isinstance(val, bool):
+        return val
+    if isinstance(val, str):
+        s_val = val.strip().lower()
+        if s_val in ("true", "1", "yes"):
+            return True
+        if s_val in ("false", "0", "no"):
+            return False
+        return None
+    if isinstance(val, (int, float)):
+        if isinstance(val, float) and math.isnan(val):
+            return None
+        return bool(val)
+    return None
+
+
+def parse_bool_flag(val: Any, default: bool = False) -> bool:
+    """Parse a boolean flag using `parse_optional_bool`, falling back to `default` when None/empty."""
+    parsed = parse_optional_bool(val)
+    return default if parsed is None else parsed
+
+
+def pick_optional_bool(*vals: Any) -> bool | None:
+    """Return the first non-None parsed tri-state boolean across candidate values."""
+    for val in vals:
+        parsed = parse_optional_bool(val)
+        if parsed is not None:
+            return parsed
+    return None
+
+
+def pick_bool_flag(*vals: Any, default: bool = False) -> bool:
+    """Return the first non-None parsed boolean across candidate values, or `default`."""
+    parsed = pick_optional_bool(*vals)
+    return default if parsed is None else parsed
+
+
 def normalize_assessment_year(ay_or_fy: Any, default: str = "2026-27") -> str:
     """Normalize AY strings like 'AY 2026-27', '2026-27', or 'FY 2025-26' into '2026-27'."""
     if not ay_or_fy or not isinstance(ay_or_fy, str):
@@ -124,6 +223,94 @@ def normalize_assessment_year(ay_or_fy: Any, default: str = "2026-27") -> str:
     return default
 
 
+def normalize_au_financial_year(val: Any, default: str = "2025-26") -> str:
+    """Normalize Australian financial year strings into '2024-25' or '2025-26'."""
+    if val is None:
+        return default
+    raw = str(val).strip().upper()
+    if not raw:
+        return default
+    cleaned = (
+        raw.replace("FINANCIAL YEAR", "")
+        .replace("TAX YEAR", "")
+        .replace("FY", "")
+        .replace("TY", "")
+        .replace(" ", "")
+        .strip()
+    )
+    parts = cleaned.split("-")
+    if len(parts) == 2 and len(parts[0]) == 4 and len(parts[1]) == 4:
+        cleaned = f"{parts[0]}-{parts[1][2:]}"
+    if cleaned in ("2024-25", "2025-26"):
+        return cleaned
+    if cleaned in ("2025", "2024"):
+        return "2024-25"
+    if cleaned in ("2026", "2026-27"):
+        return "2025-26"
+    return default
+
+
+_STRICT_NON_NEGATIVE_GROSS_KEYS: tuple[str, ...] = (
+    "gross_salary",
+    "salary_wages",
+    "w2_wages",
+    "turnover",
+    "abn_turnover",
+    "trading_income",
+    "trading_revenue",
+    "gross_revenue",
+    "sec_44ada_gross_receipts",
+    "sec_44ad_digital_turnover",
+    "sec_44ad_cash_turnover",
+)
+
+
+def _check_non_negative_field(mapping: dict[str, Any], key: str, path: str) -> None:
+    if key not in mapping or mapping[key] is None or isinstance(mapping[key], bool):
+        return
+    raw_val = mapping[key]
+    if isinstance(raw_val, (dict, list)):
+        return
+    num_val = _num(raw_val, 0.0)
+    if num_val < 0.0:
+        raise ValueError(f"Invalid negative value for '{path}': {raw_val}. Gross income/turnover must be >= 0.")
+
+
+def validate_tax_payload(raw: dict[str, Any] | Any) -> None:
+    """Validate critical taxpayer boundaries (age in 0..120, non-negative gross income/turnover).
+
+    Preserves negative values on profit/loss & capital-loss fields (e.g. `regular_business_profit`,
+    `book_profit`, `stcg_111a`, `ltcg_112a`, `vda_crypto_gains`) for loss carryforward/setoff.
+    """
+    data = to_plain_dict(raw)
+
+    # Check age in taxpayer_profile, profile, or top-level
+    for container_name, container_raw in (
+        ("taxpayer_profile", data.get("taxpayer_profile")),
+        ("profile", data.get("profile")),
+        ("root", data),
+    ):
+        container = data if container_name == "root" else coerce_plain_dict(container_raw)
+        if container and "age" in container and container["age"] is not None:
+            age_raw = container["age"]
+            if not isinstance(age_raw, bool):
+                age_val = _num(age_raw, 30.0)
+                if age_val < 0.0 or age_val > 120.0:
+                    raise ValueError(
+                        f"Invalid taxpayer age ({age_raw}) in '{container_name}': age must be between 0 and 120."
+                    )
+
+    # Check strictly non-negative gross income/revenue fields on root and relevant sub-dicts
+    for key in _STRICT_NON_NEGATIVE_GROSS_KEYS:
+        _check_non_negative_field(data, key, key)
+
+    for sub_key in ("salary", "business_profession", "business", "income", "company_income"):
+        sub = coerce_plain_dict(data.get(sub_key))
+        if sub:
+            for key in _STRICT_NON_NEGATIVE_GROSS_KEYS:
+                _check_non_negative_field(sub, key, f"{sub_key}.{key}")
+
+
 @dataclass
 class TaxpayerProfileInput:
     name: str = ""
@@ -132,6 +319,8 @@ class TaxpayerProfileInput:
     residential_status: str = "ROR"  # ROR | RNOR | NRI
     employer_type: str = "private"  # private | central_govt | state_govt | psu
     preferred_regime: str = "auto"  # auto | new | old
+    entity_type: str = "individual"
+    tax_regime_section: str = ""
 
 
 @dataclass
@@ -171,8 +360,31 @@ class BusinessProfessionInput:
     sec_44ad_cash_turnover: float = 0.0
     sec_44ad_declared_profit: float | None = None
     regular_business_profit: float = 0.0
+    regular_business_profit_is_post_remuneration: bool | None = None
     has_intraday_or_fno: bool = False
     is_partner_in_firm: bool = False
+    entity_type: str = "individual"
+    corporate_regime: str = ""
+    sec_115baa_opted: bool = False
+    form_10ic_filed: bool = False
+    form_10id_filed: bool = False
+    turnover: float = 0.0
+    digital_receipts_pct: float = 0.0
+    cash_receipts_pct: float = 0.0
+    cash_payments_pct: float = 0.0
+    book_profit: float | None = None
+    partner_remuneration: float = 0.0
+    partner_interest: float = 0.0
+    partner_interest_rate_pct: float = 12.0
+    sec_44ae_heavy_vehicles: int = 0
+    sec_44ae_heavy_tonnage: float = 0.0
+    sec_44ae_other_vehicles: int = 0
+    sec_44ae_months: int = 12
+    msme_overdue_43bh: float = 0.0
+    tds_default_40aia: float = 0.0
+    cash_disallowed_40a3: float = 0.0
+    gst_supply_type: str = "services"
+    special_category_state: bool = False
 
 
 @dataclass
@@ -285,7 +497,8 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
         ay_raw = f"FY {raw['financial_year']}"
     ay = normalize_assessment_year(ay_raw, default="2026-27")
 
-    prof_raw = to_plain_dict(raw.get("taxpayer_profile") or raw.get("profile") or {})
+    prof_raw = coerce_plain_dict(raw.get("taxpayer_profile")) or coerce_plain_dict(raw.get("profile"))
+    bp_raw_peek = coerce_plain_dict(raw.get("business_profession")) or coerce_plain_dict(raw.get("business"))
     age_val = int(_num(prof_raw.get("age", raw.get("age", 30)), 30))
     age_cat = str(prof_raw.get("age_category", raw.get("age_category", ""))).lower()
     if "below" not in age_cat:
@@ -300,6 +513,19 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
     if res_status not in ("ROR", "RNOR", "NRI"):
         res_status = "NRI" if "NR" in res_status and "RNOR" not in res_status else "ROR"
 
+    raw_entity = str(
+        bp_raw_peek.get("entity_type")
+        or prof_raw.get("entity_type")
+        or raw.get("entity_type")
+        or "individual"
+    ).strip().lower()
+    raw_tax_sec = str(
+        prof_raw.get("tax_regime_section")
+        or raw.get("tax_regime_section")
+        or raw.get("corporate_regime")
+        or ""
+    ).strip().lower()
+
     profile = TaxpayerProfileInput(
         name=str(prof_raw.get("name", raw.get("name", "")) or ""),
         pan=str(prof_raw.get("pan", raw.get("pan", "")) or "").upper(),
@@ -311,13 +537,15 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
         preferred_regime=str(
             prof_raw.get("preferred_regime", raw.get("preferred_regime", "auto")) or "auto"
         ).lower(),
+        entity_type=raw_entity,
+        tax_regime_section=raw_tax_sec,
     )
 
-    sal_raw = (
-        to_plain_dict(raw.get("salary"))
-        if isinstance(raw.get("salary"), dict)
-        else {"gross_salary": _non_neg(raw.get("salary", 0.0))}
-    )
+    raw_sal = raw.get("salary")
+    if _is_mapping_or_model(raw_sal):
+        sal_raw = to_plain_dict(raw_sal)
+    else:
+        sal_raw = {"gross_salary": _non_neg(raw_sal)}
     basic_sal = _non_neg(
         sal_raw.get(
             "basic_salary",
@@ -338,7 +566,7 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
         gross_sal = component_sum
 
     city_str = str(sal_raw.get("city", raw.get("city", "")) or "").strip().lower()
-    is_metro = bool(sal_raw.get("is_metro", raw.get("is_metro", False))) or city_str in {
+    is_metro = pick_bool_flag(sal_raw.get("is_metro"), raw.get("is_metro"), default=False) or city_str in {
         "mumbai",
         "delhi",
         "new delhi",
@@ -372,7 +600,7 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
         profits_in_lieu=profits_lieu,
     )
 
-    hp_raw = to_plain_dict(raw.get("house_property") or {})
+    hp_raw = coerce_plain_dict(raw.get("house_property"))
     hp_type = str(hp_raw.get("type", hp_raw.get("property_type", "self_occupied")) or "").lower()
     rent_rec = _non_neg(
         hp_raw.get(
@@ -416,7 +644,7 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
         property_count=max(1, int(_num(hp_raw.get("property_count", 1), 1))),
     )
 
-    bp_raw = to_plain_dict(raw.get("business_profession") or raw.get("business") or {})
+    bp_raw = coerce_plain_dict(raw.get("business_profession")) or coerce_plain_dict(raw.get("business"))
     ada_gross = _non_neg(
         bp_raw.get(
             "sec_44ada_gross_receipts",
@@ -428,6 +656,36 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
         pct_val = max(50.0, _non_neg(bp_raw.get("sec_44ada_declared_profit_pct"), 50.0))
         decl_44ada = ada_gross * (pct_val / 100.0)
     decl_44ad = bp_raw.get("sec_44ad_declared_profit", raw.get("sec_44ad_declared_profit"))
+    reg_biz_profit_raw = bp_raw.get(
+        "regular_business_profit",
+        bp_raw.get(
+            "regular_business_net_profit",
+            bp_raw.get(
+                "taxable_profit",
+                raw.get("regular_business_profit", raw.get("regular_business_net_profit", raw.get("taxable_profit", 0.0))),
+            ),
+        ),
+    )
+    book_profit_raw = bp_raw.get("book_profit", raw.get("book_profit"))
+    sec_115baa_raw = pick_optional_bool(bp_raw.get("sec_115baa_opted"), raw.get("sec_115baa_opted"))
+    corp_regime_val = str(
+        bp_raw.get("corporate_regime")
+        or raw.get("corporate_regime")
+        or profile.tax_regime_section
+        or (raw.get("chosen_regime") if str(raw.get("chosen_regime") or "").lower() in ("115baa", "115bab", "normal") else "")
+        or ("115baa" if sec_115baa_raw is True else "")
+    ).strip().lower()
+    sec_115baa_opted = (sec_115baa_raw is True) or (corp_regime_val == "115baa")
+    dig_pct = _non_neg(bp_raw.get("digital_receipts_pct", raw.get("digital_receipts_pct", 0.0)))
+    cash_rec_pct = _non_neg(
+        bp_raw.get("cash_receipts_pct", raw.get("cash_receipts_pct", max(0.0, 100.0 - dig_pct)))
+    )
+    cash_pay_pct = _non_neg(bp_raw.get("cash_payments_pct", raw.get("cash_payments_pct", cash_rec_pct)))
+
+    is_post_rem = parse_optional_bool(bp_raw.get("regular_business_profit_is_post_remuneration"))
+    if is_post_rem is None:
+        is_post_rem = parse_optional_bool(raw.get("regular_business_profit_is_post_remuneration"))
+
     business_profession = BusinessProfessionInput(
         sec_44ada_gross_receipts=ada_gross,
         sec_44ada_declared_profit=_non_neg(decl_44ada) if decl_44ada is not None else None,
@@ -439,19 +697,46 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
             bp_raw.get("sec_44ad_cash_turnover", raw.get("sec_44ad_cash_turnover", 0.0))
         ),
         sec_44ad_declared_profit=_non_neg(decl_44ad) if decl_44ad is not None else None,
-        regular_business_profit=_num(
-            bp_raw.get("regular_business_profit", raw.get("regular_business_profit", 0.0))
+        regular_business_profit=_num(reg_biz_profit_raw, 0.0),
+        regular_business_profit_is_post_remuneration=is_post_rem,
+        has_intraday_or_fno=pick_bool_flag(
+            bp_raw.get("has_intraday_or_fno"), raw.get("has_intraday_or_fno"), default=False
         ),
-        has_intraday_or_fno=bool(
-            bp_raw.get("has_intraday_or_fno", raw.get("has_intraday_or_fno", False))
+        is_partner_in_firm=pick_bool_flag(
+            bp_raw.get("is_partner_in_firm"), raw.get("is_partner_in_firm"), default=False
         ),
-        is_partner_in_firm=bool(
-            bp_raw.get("is_partner_in_firm", raw.get("is_partner_in_firm", False))
+        entity_type=profile.entity_type,
+        corporate_regime=corp_regime_val,
+        sec_115baa_opted=sec_115baa_opted,
+        form_10ic_filed=pick_bool_flag(
+            bp_raw.get("form_10ic_filed"), raw.get("form_10ic_filed"), default=sec_115baa_opted
+        ),
+        form_10id_filed=pick_bool_flag(
+            bp_raw.get("form_10id_filed"), raw.get("form_10id_filed"), default=(corp_regime_val == "115bab")
+        ),
+        turnover=_non_neg(bp_raw.get("turnover", raw.get("turnover", 0.0))),
+        digital_receipts_pct=dig_pct,
+        cash_receipts_pct=cash_rec_pct,
+        cash_payments_pct=cash_pay_pct,
+        book_profit=_num(book_profit_raw) if book_profit_raw is not None else None,
+        partner_remuneration=_non_neg(bp_raw.get("partner_remuneration", raw.get("partner_remuneration", 0.0))),
+        partner_interest=_non_neg(bp_raw.get("partner_interest", raw.get("partner_interest", 0.0))),
+        partner_interest_rate_pct=_non_neg(bp_raw.get("partner_interest_rate_pct", raw.get("partner_interest_rate_pct", 12.0)), 12.0),
+        sec_44ae_heavy_vehicles=max(0, int(_num(bp_raw.get("sec_44ae_heavy_vehicles", raw.get("sec_44ae_heavy_vehicles", 0)), 0))),
+        sec_44ae_heavy_tonnage=_non_neg(bp_raw.get("sec_44ae_heavy_tonnage", raw.get("sec_44ae_heavy_tonnage", 0.0))),
+        sec_44ae_other_vehicles=max(0, int(_num(bp_raw.get("sec_44ae_other_vehicles", raw.get("sec_44ae_other_vehicles", 0)), 0))),
+        sec_44ae_months=max(1, min(12, int(_num(bp_raw.get("sec_44ae_months", raw.get("sec_44ae_months", 12)), 12)))),
+        msme_overdue_43bh=_non_neg(bp_raw.get("msme_overdue_43bh", raw.get("msme_overdue_43bh", 0.0))),
+        tds_default_40aia=_non_neg(bp_raw.get("tds_default_40aia", raw.get("tds_default_40aia", 0.0))),
+        cash_disallowed_40a3=_non_neg(bp_raw.get("cash_disallowed_40a3", raw.get("cash_disallowed_40a3", 0.0))),
+        gst_supply_type=str(bp_raw.get("gst_supply_type", raw.get("gst_supply_type", "services")) or "services").strip().lower(),
+        special_category_state=pick_bool_flag(
+            bp_raw.get("special_category_state"), raw.get("special_category_state"), default=False
         ),
     )
 
-    cg_raw = to_plain_dict(raw.get("capital_gains") or {})
-    re_raw = to_plain_dict(cg_raw.get("real_estate_ltcg") or raw.get("real_estate_ltcg") or {})
+    cg_raw = coerce_plain_dict(raw.get("capital_gains"))
+    re_raw = coerce_plain_dict(cg_raw.get("real_estate_ltcg")) or coerce_plain_dict(raw.get("real_estate_ltcg"))
     prop_sale = _non_neg(
         re_raw.get("sale_price", cg_raw.get("property_sale_consideration", 0.0))
     )
@@ -461,11 +746,10 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
     prop_fy = str(
         re_raw.get("purchase_fy", cg_raw.get("property_purchase_fy", "2015-16")) or "2015-16"
     )
-    prop_post_jul23 = bool(
-        re_raw.get(
-            "sold_on_or_after_23_jul_2024",
-            cg_raw.get("property_sale_post_jul23", True),
-        )
+    prop_post_jul23 = pick_bool_flag(
+        re_raw.get("sold_on_or_after_23_jul_2024"),
+        cg_raw.get("property_sale_post_jul23"),
+        default=True,
     )
     real_estate_ltcg = RealEstateLTCGInput(
         sale_price=prop_sale,
@@ -475,7 +759,9 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
         purchase_fy=prop_fy,
         improvement_fy=re_raw.get("improvement_fy"),
         sale_fy=re_raw.get("sale_fy"),
-        acquired_before_23_jul_2024=bool(re_raw.get("acquired_before_23_jul_2024", True)),
+        acquired_before_23_jul_2024=parse_bool_flag(
+            re_raw.get("acquired_before_23_jul_2024"), default=True
+        ),
         sold_on_or_after_23_jul_2024=prop_post_jul23,
     )
 
@@ -536,10 +822,12 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
         ltcl_setoff_or_bf=_non_neg(cg_raw.get("ltcl_setoff_or_bf", cg_raw.get("ltcl", 0.0))) + ltcl_extra,
     )
 
-    os_sources_dict = to_plain_dict(raw.get("other_sources")) if isinstance(raw.get("other_sources"), dict) else {}
-    os_income_dict = to_plain_dict(raw.get("other_income")) if isinstance(raw.get("other_income"), dict) else {}
+    os_sources_dict = coerce_plain_dict(raw.get("other_sources"))
+    raw_other_income = raw.get("other_income")
+    is_other_income_obj = _is_mapping_or_model(raw_other_income)
+    os_income_dict = to_plain_dict(raw_other_income) if is_other_income_obj else {}
     os_raw = {**os_income_dict, **os_sources_dict}
-    flat_other_inc = _non_neg(raw.get("other_income")) if not isinstance(raw.get("other_income"), dict) else 0.0
+    flat_other_inc = _non_neg(raw_other_income) if not is_other_income_obj else 0.0
     foreign_inc_os = _non_neg(os_income_dict.get("foreign_income_inr", os_sources_dict.get("foreign_income_inr", 0.0)))
     foreign_tax_os = _non_neg(os_income_dict.get("foreign_tax_paid_inr", os_sources_dict.get("foreign_tax_paid_inr", 0.0)))
 
@@ -575,7 +863,7 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
         ),
     )
 
-    ded_raw = to_plain_dict(raw.get("deductions") or {})
+    ded_raw = coerce_plain_dict(raw.get("deductions"))
     tta_raw = ded_raw.get("sec_80tta", raw.get("sec_80tta", ded_raw.get("80TTA")))
     ttb_raw = ded_raw.get("sec_80ttb", raw.get("sec_80ttb", ded_raw.get("80TTB")))
     combined_tta_ttb = ded_raw.get("sec_80tta_ttb")
@@ -603,17 +891,12 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
         sec_80d_parents=_non_neg(
             ded_raw.get("sec_80d_parents", raw.get("sec_80d_parents", ded_raw.get("80D_parents", 0.0)))
         ),
-        parents_senior=bool(
-            ded_raw.get(
-                "parents_senior",
-                raw.get(
-                    "parents_senior",
-                    ded_raw.get(
-                        "parents_senior_citizen",
-                        ded_raw.get("sec_80d_parents_senior", False),
-                    ),
-                ),
-            )
+        parents_senior=pick_bool_flag(
+            ded_raw.get("parents_senior"),
+            raw.get("parents_senior"),
+            ded_raw.get("parents_senior_citizen"),
+            ded_raw.get("sec_80d_parents_senior"),
+            default=False,
         ),
         preventive_health_checkup=_non_neg(ded_raw.get("preventive_health_checkup", 0.0)),
         sec_80e=_non_neg(ded_raw.get("sec_80e", raw.get("sec_80e", ded_raw.get("80E", 0.0)))),
@@ -641,7 +924,7 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
         ),
     )
 
-    tp_raw = to_plain_dict(raw.get("taxes_paid") or {})
+    tp_raw = coerce_plain_dict(raw.get("taxes_paid"))
     taxes_paid = TaxesPaidAndFilingInput(
         tds_salary=_non_neg(tp_raw.get("tds_salary", raw.get("tds_salary", tp_raw.get("tds", raw.get("tds", 0.0))))),
         tds_other=_non_neg(tp_raw.get("tds_other", raw.get("tds_other", 0.0))),
@@ -666,28 +949,27 @@ def normalize_india_tax_input(payload: dict[str, Any] | Any) -> IndiaTaxCalculat
         due_date=tp_raw.get("due_date", raw.get("due_date")),
     )
 
-    flags_raw = to_plain_dict(raw.get("flags") or {})
+    flags_raw = coerce_plain_dict(raw.get("flags"))
     raw_fi_flag = flags_raw.get("foreign_income", raw.get("foreign_income"))
-    fi_bool_hint = raw_fi_flag is True
+    fi_is_bool_str = isinstance(raw_fi_flag, str) and raw_fi_flag.strip().lower() in ("true", "false", "yes", "no")
+    fi_bool_hint = (raw_fi_flag is True) or (fi_is_bool_str and parse_optional_bool(raw_fi_flag) is True)
     resolved_foreign_inc = (
         foreign_inc_os
-        if isinstance(raw_fi_flag, bool) or raw_fi_flag is None
+        if isinstance(raw_fi_flag, bool) or fi_is_bool_str or raw_fi_flag is None
         else max(foreign_inc_os, _non_neg(raw_fi_flag))
     )
     flags = ForeignAndEligibilityFlags(
-        has_foreign_assets=bool(
-            flags_raw.get(
-                "has_foreign_assets",
-                raw.get(
-                    "has_foreign_assets",
-                    fi_bool_hint or resolved_foreign_inc > 0.0 or foreign_tax_os > 0.0,
-                ),
-            )
+        has_foreign_assets=pick_bool_flag(
+            flags_raw.get("has_foreign_assets"),
+            raw.get("has_foreign_assets"),
+            default=(fi_bool_hint or resolved_foreign_inc > 0.0 or foreign_tax_os > 0.0),
         ),
         foreign_income=resolved_foreign_inc,
-        is_director=bool(flags_raw.get("is_director", raw.get("is_director", False))),
-        holds_unlisted_equity=bool(
-            flags_raw.get("holds_unlisted_equity", raw.get("holds_unlisted_equity", False))
+        is_director=pick_bool_flag(
+            flags_raw.get("is_director"), raw.get("is_director"), default=False
+        ),
+        holds_unlisted_equity=pick_bool_flag(
+            flags_raw.get("holds_unlisted_equity"), raw.get("holds_unlisted_equity"), default=False
         ),
     )
 

@@ -1,0 +1,220 @@
+{
+  "country": "US",
+  "schema_version": "1.0.0",
+  "default_tax_year": "2025",
+  "last_updated": "2026-11-28",
+  "personas": [
+    {
+      "id": "us_individual_alex",
+      "slug": "alex-rivera-us",
+      "name": "Alex Rivera",
+      "badge": "Single W-2 + 1099-NEC + LTCG • Form 1040 + Sched C/SE/QBI",
+      "tagline": "$140k gross W-2 ($116.5k Box 1 after $23.5k 401(k)) + $30k 1099-NEC + $15k LTCG -> $28,868.94 total tax ($4,868.94 balance due after $24k withheld)!",
+      "story": "Alex (32, Austin TX) earns $140,000 gross W-2 pay ($116,500 Box 1 taxable wages after maxing $23,500 Box 12 Code D pre-tax 401(k); $24,000 federal withheld; $140,000 Box 3/5 SS & Medicare wages), plus $30,000 side consulting on 1099-NEC and $15,000 Long-Term Capital Gains. Schedule SE adds $4,238.87 SE tax (with $2,119.43 50% SE deduction) and § 199A grants $5,576.11 QBI deduction.",
+      "country": "US",
+      "tax_year": "2025",
+      "assessment_year": "2025",
+      "entity_type": "individual",
+      "recommended_form": "Form 1040 + Schedule C + Schedule SE + Form 8995",
+      "mode": "filing",
+      "life_situations": ["w2_salary", "freelance_1099nec", "ltcg_stocks", "401k_max", "qbi_199a"],
+      "tax_input": {
+        "country": "US",
+        "tax_year": 2025,
+        "filing_status": "single",
+        "entity_type": "individual",
+        "w2_wages": 140000,
+        "nec_1099_income": 30000,
+        "interest_dividends": 0,
+        "short_term_cg": 0,
+        "long_term_cg": 15000,
+        "k401_contribution": 23500,
+        "itemized_deductions": 10000,
+        "federal_withheld": 24000,
+        "taxpayer_profile": {
+          "name": "Alex Rivera",
+          "filing_status": "single",
+          "age": 32
+        },
+        "salary": { "gross_salary": 140000 },
+        "business_profession": { "sec_44ada_gross_receipts": 30000 },
+        "capital_gains": { "us_long_term_gains": 15000 },
+        "deductions": { "sec_80c": 23500, "us_itemized_deductions": 10000 },
+        "taxes_paid": { "tds_salary": 24000 }
+      },
+      "expected_highlights": {
+        "se_tax_usd": 4238.87,
+        "se_tax_rounded_usd": 4239,
+        "half_se_deduction_usd": 2119.43,
+        "agi_usd": 159380.57,
+        "standard_deduction_usd": 15750,
+        "taxable_income_pre_qbi_usd": 143630.57,
+        "qbi_deduction_usd": 5576.11,
+        "ordinary_taxable_income_usd": 123054.46,
+        "ordinary_income_tax_usd": 22380.07,
+        "ltcg_tax_usd": 2250.00,
+        "total_tax_usd": 28868.94,
+        "total_tax_rounded_usd": 28869,
+        "federal_withheld_usd": 24000,
+        "net_balance_due_usd": 4868.94,
+        "net_balance_due_rounded_usd": 4869,
+        "key_takeaways": [
+          "Maxing 2025 pre-tax 401(k) ($23,500) saved $5,640 in 24%-bracket ordinary federal tax.",
+          "1099-NEC ($30,000) triggers $4,238.87 SE tax, unlocks $2,119.43 above-the-line 50% SE deduction and $5,576.11 QBI § 199A deduction.",
+          "Consider Solo 401(k) employer contribution or HSA ($4,300) before April 15 to wipe out the $4,869 balance due!"
+        ]
+      },
+      "sample_documents": [
+        {
+          "id": "alex_w2",
+          "filename": "alex_w2_2025.txt",
+          "path": "tax_data/us/sample_documents/alex_w2_2025.txt",
+          "doc_type": "w2",
+          "title": "Form W-2 Wage & Tax Statement — Alex Rivera (2025)",
+          "description": "Shows $116,500 Box 1 taxable wages (after $23,500 Box 12 Code D pre-tax 401(k) from $140,000 gross pay), $140,000 Box 3/5 SS & Medicare wages, and $24,000 Box 2 federal tax withheld."
+        },
+        {
+          "id": "alex_1099nec",
+          "filename": "alex_1099nec_2025.txt",
+          "path": "tax_data/us/sample_documents/alex_1099nec_2025.txt",
+          "doc_type": "1099_nec",
+          "title": "Form 1099-NEC Nonemployee Compensation — Alex Rivera (2025)",
+          "description": "Shows $30,000 Box 1 consulting compensation subject to Schedule C / Schedule SE."
+        },
+        {
+          "id": "alex_transcript",
+          "filename": "alex_irs_transcript_2025.json",
+          "path": "tax_data/us/sample_documents/alex_irs_transcript_2025.json",
+          "doc_type": "irs_transcript",
+          "title": "IRS Wage & Income Transcript JSON — Alex Rivera (2025)",
+          "description": "IRS master transcript matching W-2 ($116,500 Box 1 / $140,000 Box 3-5 / $23,500 401(k)), 1099-NEC ($30k), and 1099-B ($15k LTCG)."
+        }
+      ]
+    },
+    {
+      "id": "us_scorp_summit",
+      "slug": "summit-advisory-scorp",
+      "name": "Summit Digital Advisory LLC (S-Corp)",
+      "badge": "S-Corp Form 1120-S + MFJ • K-1 + Reasonable W-2",
+      "tagline": "$450k rev -> $100k Officer W-2 + $210,350 K-1 ($42,070 QBI) -> $42,521.20 income tax + $15,300 FICA = $57,821.20!",
+      "story": "Summit Digital Advisory LLC (taxed as an S-Corp, owned 100% by married-filing-jointly founder Jordan & Taylor Lee) earned $450,000 revenue, incurred $110,000 operating expenses, $20,000 post-Jan-19-2025 100% Bonus Depreciation, $2,000 deductible 50% meals ($4,000 gross), $100,000 reasonable Officer W-2, and $7,650 employer FICA, passing $210,350 K-1 ordinary income ($0 corporate tax) onto their MFJ Form 1040.",
+      "country": "US",
+      "tax_year": "2025",
+      "assessment_year": "2025",
+      "entity_type": "s_corp",
+      "recommended_form": "Form 1120-S + Schedule K-1 + Form 1040 (MFJ)",
+      "mode": "filing",
+      "life_situations": ["scorp_1120s", "bonus_depreciation", "qbi_199a", "reasonable_compensation"],
+      "tax_input": {
+        "country": "US",
+        "tax_year": 2025,
+        "filing_status": "mfj",
+        "entity_type": "s_corp",
+        "scorp_revenue": 450000,
+        "scorp_operating_expenses": 110000,
+        "scorp_bonus_depreciation_post_jan19": 20000,
+        "scorp_meals_gross": 4000,
+        "scorp_officer_w2": 100000,
+        "scorp_employer_fica": 7650,
+        "w2_wages": 100000,
+        "k1_ordinary_income": 210350,
+        "federal_withheld": 38000,
+        "taxpayer_profile": {
+          "name": "Summit Digital Advisory LLC (Jordan & Taylor Lee)",
+          "filing_status": "mfj"
+        }
+      },
+      "expected_highlights": {
+        "scorp_entity_tax_usd": 0.00,
+        "k1_ordinary_income_usd": 210350.00,
+        "mfj_agi_usd": 310350.00,
+        "standard_deduction_usd": 31500.00,
+        "qbi_deduction_usd": 42070.00,
+        "final_taxable_income_usd": 236780.00,
+        "income_tax_usd": 42521.20,
+        "total_fica_employer_plus_employee_usd": 15300.00,
+        "combined_income_plus_fica_usd": 57821.20,
+        "key_takeaways": [
+          "S-Corp election keeps $210,350 K-1 profit free of 15.3% SE tax while paying $15,300 total FICA on a defensible $100,000 Officer W-2 (saving ~$16,800+ in SE tax vs pure Schedule C!).",
+          "Post-Jan-19-2025 equipment ($20,000) qualifies for 100% OBBBA Bonus Depreciation; $4,000 client meals deduct 50% ($2,000) u/s 274.",
+          "MFJ taxable income before QBI ($278,850) sits comfortably under the $394,600 threshold, locking in the full $42,070 (20%) QBI deduction!"
+        ]
+      },
+      "sample_documents": [
+        {
+          "id": "summit_1120s_csv",
+          "filename": "summit_1120s_2025.csv",
+          "path": "tax_data/us/sample_documents/summit_1120s_2025.csv",
+          "doc_type": "scorp_ledger",
+          "title": "Form 1120-S Trial Balance & K-1 Summary CSV — Summit Digital Advisory (2025)",
+          "description": "Reconciles $450k revenue, $20k OBBBA 100% bonus depreciation, 50% meals, $100k Officer W-2, $7,650 employer FICA, and $210,350 K-1."
+        }
+      ]
+    },
+    {
+      "id": "us_audit_cp2000_dana",
+      "slug": "dana-patel-cp2000-audit",
+      "name": "Dana Patel",
+      "badge": "IRS CP2000 Audit • Omitted 1099-NEC & Missed QBI",
+      "tagline": "IRS CP2000 proposes $4,887.06 extra tax (without expenses/SE ded/QBI; $4,694.34 w/ 50% SE ded) on $12.4k 1099-NEC + $1.85k 1099-INT — Audit rebuttal cuts extra tax to $3,516.58!",
+      "story": "Dana (36, Chicago) forgot to include a $12,400 freelance 1099-NEC and $1,850 bank 1099-INT on her TY 2025 Form 1040 ($95,000 W-2, Single, $12,349.00 filed tax). The initial IRS CP2000 notice assumed $0 Schedule C expenses and missed her 50% SE tax deduction and 20% QBI § 199A deduction ($4,887.06 proposed adjustment; $4,694.34 if 50% SE ded applied). TaxFiler's Audit claims $2,200 Schedule C expenses, $720.61 50% SE deduction, and $1,895.88 QBI deduction — cutting the extra tax to $3,516.58 (saving $1,370.48)!",
+      "country": "US",
+      "tax_year": "2025",
+      "assessment_year": "2025",
+      "entity_type": "individual",
+      "recommended_form": "CP2000 Response + Schedule C/SE + Form 8995",
+      "mode": "audit",
+      "life_situations": ["irs_cp2000", "w2_salary", "freelance_1099nec", "past_audit"],
+      "tax_input": {
+        "country": "US",
+        "tax_year": 2025,
+        "filing_status": "single",
+        "entity_type": "individual",
+        "w2_wages": 95000,
+        "nec_1099_income": 10200,
+        "interest_dividends": 1850,
+        "federal_withheld": 13500
+      },
+      "audit_input": {
+        "country": "US",
+        "tax_year": 2025,
+        "filing_status": "single",
+        "filed_return": {
+          "form": "Form 1040",
+          "reported_w2_wages": 95000,
+          "reported_nec_1099": 0,
+          "reported_interest_dividends": 0,
+          "standard_deduction": 15750,
+          "tax_paid_withheld": 13500
+        },
+        "irs_transcript_and_records": {
+          "w2_wages": 95000,
+          "nec_1099_gross": 12400,
+          "eligible_schedule_c_expenses": 2200,
+          "interest_1099_int": 1850,
+          "federal_withheld": 13500
+        }
+      },
+      "expected_highlights": {
+        "filed_tax_usd": 12349.00,
+        "omitted_1099_nec_gross_usd": 12400,
+        "eligible_schedule_c_expenses_usd": 2200,
+        "net_schedule_c_profit_usd": 10200,
+        "omitted_1099_int_usd": 1850,
+        "cp2000_initial_extra_tax_no_expenses_or_se_ded_usd": 4887.06,
+        "cp2000_initial_extra_tax_with_se_ded_only_usd": 4694.34,
+        "se_tax_on_net_profit_usd": 1441.21,
+        "half_se_deduction_usd": 720.61,
+        "qbi_deduction_usd": 1895.88,
+        "rebuttal_extra_tax_usd": 3516.58,
+        "rebuttal_total_tax_usd": 15865.58,
+        "tax_savings_vs_initial_cp2000_usd": 1370.48,
+        "key_takeaways": [
+          "Do NOT file Form 1040-X for a CP2000 notice — submit the CP2000 Response Form with Schedule C ($2,200 expenses), Schedule SE ($1,441.21 SE tax & $720.61 50% SE ded), and Form 8995 ($1,895.88 20% QBI).",
+          "Claiming $2,200 expenses + $720.61 50% SE deduction + $1,895.88 QBI cuts the extra tax from $4,887.06 (or $4,694.34 w/ 50% SE ded) down to $3,516.58 — saving $1,370.48!"
+        ]
+      },
+      "sample_documents": []
+    }
+  ]
+}

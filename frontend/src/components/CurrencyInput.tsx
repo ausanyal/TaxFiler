@@ -14,6 +14,7 @@ interface CurrencyInputProps {
   maxCap?: number;
   quickPresets?: { label: string; value: number }[];
   badge?: string;
+  allowNegative?: boolean;
 }
 
 export const CurrencyInput: React.FC<CurrencyInputProps> = ({
@@ -27,6 +28,7 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
   maxCap,
   quickPresets,
   badge,
+  allowNegative = false,
 }) => {
   const sym = currencySymbol(country);
   const pctUsed = maxCap && maxCap > 0 ? Math.min(100, Math.round((value / maxCap) * 100)) : null;
@@ -48,9 +50,13 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
           )}
           {eli5 && <Eli5Tooltip term={label} explanation={eli5} section={section} />}
         </div>
-        {value > 0 && (
-          <span className="font-mono text-xs font-medium text-emerald-700 dark:text-emerald-400 tabular-nums">
-            {formatMoney(value, country)} ({formatCompact(value, country)})
+        {value !== 0 && (
+          <span
+            className={`font-mono text-xs font-medium tabular-nums ${
+              value < 0 ? 'text-amber-700 dark:text-amber-400' : 'text-emerald-700 dark:text-emerald-400'
+            }`}
+          >
+            {value < 0 ? `-${formatMoney(Math.abs(value), country)}` : `${formatMoney(value, country)} (${formatCompact(value, country)})`}
           </span>
         )}
       </div>
@@ -61,18 +67,22 @@ export const CurrencyInput: React.FC<CurrencyInputProps> = ({
         </span>
         <input
           type="number"
-          min={0}
+          min={allowNegative ? undefined : 0}
           step={1000}
           value={value === 0 ? '' : value}
           placeholder="0"
           onChange={(e) => {
             const raw = e.target.value;
-            if (raw === '') {
+            if (raw === '' || raw === '-') {
               onChange(0);
               return;
             }
             const parsed = Number(raw);
-            onChange(Number.isFinite(parsed) && parsed >= 0 ? Math.round(parsed) : 0);
+            if (!Number.isFinite(parsed)) {
+              onChange(0);
+              return;
+            }
+            onChange(allowNegative ? Math.round(parsed) : parsed >= 0 ? Math.round(parsed) : 0);
           }}
           className="w-full rounded-xl border border-stone-200 dark:border-slate-700/80 bg-[#FAF9F6] dark:bg-slate-950/70 pl-9 pr-4 py-2.5 text-base font-mono font-semibold text-slate-900 dark:text-slate-100 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 tabular-nums"
         />

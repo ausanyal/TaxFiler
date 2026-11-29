@@ -24,7 +24,7 @@ async def calculate_endpoint(payload: TaxPayload) -> Dict[str, Any]:
     try:
         return run_calculate(payload.model_dump())
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/optimize")
@@ -33,7 +33,7 @@ async def optimize_endpoint(payload: TaxPayload) -> Dict[str, Any]:
     try:
         return run_optimize(payload.model_dump())
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/audit")
@@ -42,7 +42,7 @@ async def audit_endpoint(payload: AuditRequest) -> Dict[str, Any]:
     try:
         return run_audit(payload.model_dump())
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/itr/export-json")
@@ -51,7 +51,7 @@ async def export_itr_json_endpoint(payload: TaxPayload) -> Dict[str, Any]:
     try:
         return run_export_itr_json(payload.model_dump())
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
 
 
 @router.post("/residency/check")
@@ -60,4 +60,4 @@ async def residency_check_endpoint(payload: ResidencyCheckRequest) -> Dict[str, 
     try:
         return run_residency_check(payload.model_dump())
     except ValueError as exc:
-        raise HTTPException(status_code=400, detail=str(exc)) from exc
+        raise HTTPException(status_code=422, detail=str(exc)) from exc

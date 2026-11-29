@@ -1,0 +1,14 @@
+FORM 1099-NEC  NONEMPLOYEE COMPENSATION  2025  (OMB No. 1545-0116)
+================================================================================
+PAYER'S Name              : BAY AREA FINTECH LABS INC
+PAYER'S TIN               : 94-2817403
+RECIPIENT'S Name          : ALEX RIVERA
+RECIPIENT'S TIN (Masked)  : XXX-XX-4912
+--------------------------------------------------------------------------------
+Box 1  Nonemployee compensation            : $30,000.00
+Box 4  Federal income tax withheld         :      $0.00
+================================================================================
+Report on Form 1040 Schedule C, Schedule SE (15.3% SE tax on 92.35% net earnings = $27,705.00;
+fully within the $36,100.00 remaining OASDI room below the $176,100 cap after $140,000.00 W-2 Box 3 SS wages,
+yielding $4,238.87 SE tax and $2,119.43 50% SE deduction),
+and Form 8995 (20% QBI deduction under IRC s. 199A).

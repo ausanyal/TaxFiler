@@ -1,0 +1,27 @@
+GOVERNMENT OF INDIA - INCOME TAX DEPARTMENT
+CENTRALIZED PROCESSING CENTRE (CPC), BENGALURU - 560500
+INTIMATION UNDER SECTION 143(1) OF THE INCOME-TAX ACT, 1961
+================================================================================
+Document Identification Number (DIN) : CPC/2526/C1/8820419283
+PAN                                  : AAACN9421K
+Name of the Assessee                 : NEXA CLOUD TECH PRIVATE LIMITED
+Assessment Year                      : 2025-26
+Form Filed                           : ITR-6 (Section 115BAA - Form 10-IC Validated)
+e-Filing Acknowledgement Number      : 774920183746192
+================================================================================
+
+COMPARISON OF INCOME AND TAX COMPUTATION (AMOUNT IN INR)
+Particulars                                   As Provided by Taxpayer     As Computed u/s 143(1)
+------------------------------------------------------------------------------------------------
+1. Profits and Gains of Business (ITR-6)                 80,00,000                  80,00,000
+2. Gross Total Income                                    80,00,000                  80,00,000
+3. Tax Payable u/s 115BAA (22%)                          17,60,000                  17,60,000
+4. Surcharge (10% Mandatory u/s 115BAA)                   1,76,000                   1,76,000
+5. Health & Education Cess (4%)                             77,440                     77,440
+6. Gross Tax Liability (MAT u/s 115JB Exempt)            20,13,440                  20,13,440
+7. Total Taxes Paid (Advance Tax + TDS)                  20,13,440                  20,13,440
+------------------------------------------------------------------------------------------------
+NET AMOUNT PAYABLE BY TAXPAYER (DEMAND RAISED)                   0                          0
+================================================================================
+Status: Processed with No Demand and No Refund (Form 10-IC Verified).
+================================================================================

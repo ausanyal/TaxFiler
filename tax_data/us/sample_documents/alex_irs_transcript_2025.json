@@ -1,0 +1,41 @@
+{
+  "country": "US",
+  "document_type": "irs_wage_and_income_transcript",
+  "tax_year": 2025,
+  "taxpayer": {
+    "name": "Alex Rivera",
+    "tin_masked": "XXX-XX-4912",
+    "filing_status": "single"
+  },
+  "forms_reported": [
+    {
+      "form": "W-2",
+      "payer": "Lone Star Cloud Corp",
+      "ein": "74-3918204",
+      "gross_pay_before_401k": 140000.00,
+      "box_1_wages": 116500.00,
+      "box_2_federal_withheld": 24000.00,
+      "box_3_ss_wages": 140000.00,
+      "box_4_ss_tax": 8680.00,
+      "box_5_medicare_wages": 140000.00,
+      "box_6_medicare_tax": 2030.00,
+      "box_12_code_d_401k": 23500.00,
+      "note": "Box 1 ($116,500.00) reflects $140,000.00 gross pay minus $23,500.00 Box 12 Code D pre-tax 401(k); Box 3/5 SS & Medicare wages remain $140,000.00, leaving $36,100.00 OASDI room below the $176,100 cap."
+    },
+    {
+      "form": "1099-NEC",
+      "payer": "Bay Area Fintech Labs Inc",
+      "ein": "94-2817403",
+      "box_1_nonemployee_comp": 30000.00,
+      "box_4_federal_withheld": 0.00
+    },
+    {
+      "form": "1099-B",
+      "payer": "Fidelity Brokerage Services LLC",
+      "proceeds": 42000.00,
+      "cost_basis": 27000.00,
+      "net_long_term_capital_gain": 15000.00,
+      "covered_security": true
+    }
+  ]
+}

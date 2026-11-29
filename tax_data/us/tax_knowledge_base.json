@@ -1,0 +1,531 @@
+{
+  "country": "US",
+  "schema_version": "1.0.0",
+  "version": "2026.11",
+  "last_verified": "2026-11-28",
+  "currency": "USD",
+  "currency_symbol": "$",
+  "governing_acts": {
+    "irc": {
+      "act_name": "Internal Revenue Code (Title 26 U.S.C.)",
+      "official_url": "https://www.irs.gov/privacy-disclosure/tax-code-regulations-and-official-guidance"
+    },
+    "obbba_2025": {
+      "act_name": "One Big Beautiful Bill Act (OBBBA, P.L. 119-21, enacted July 2025) — SALT Cap, Enhanced Senior Deduction, QBI Permanent Extension, 100% Bonus Depreciation & Sec 179",
+      "official_url": "https://www.irs.gov/newsroom"
+    },
+    "rev_proc_2024_40": {
+      "act_name": "IRS Rev. Proc. 2024-40 (Tax Year 2025 Inflation Adjustments, as updated by OBBBA)",
+      "official_url": "https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2025"
+    },
+    "rev_proc_2025_32": {
+      "act_name": "IRS Rev. Proc. 2025-32 (Tax Year 2026 Inflation Adjustments)",
+      "official_url": "https://www.irs.gov/newsroom/irs-releases-tax-inflation-adjustments-for-tax-year-2026"
+    },
+    "ssa_2025_2026": {
+      "act_name": "Social Security Administration Wage Base (2025: $176,100; 2026: $184,500)",
+      "official_url": "https://www.ssa.gov/oact/cola/cbb.html"
+    }
+  },
+  "tax_years": {
+    "2025": {
+      "period": "1 January 2025 – 31 December 2025",
+      "filing_deadline_individual": "2026-04-15",
+      "filing_deadline_scorp_partnership": "2026-03-16",
+      "standard_deduction": {
+        "single": 15750,
+        "mfj": 31500,
+        "mfs": 15750,
+        "hoh": 23625,
+        "additional_65_or_blind_unmarried": 2000,
+        "additional_65_or_blind_married": 1600,
+        "obbba_senior_bonus": { "amount": 6000, "magi_phaseout_single": 75000, "magi_phaseout_mfj": 150000, "phaseout_rate": 0.06, "mfs_eligible": false }
+      },
+      "ordinary_brackets": {
+        "single": [
+          { "min": 0, "max": 11925, "rate": 0.10 },
+          { "min": 11925, "max": 48475, "rate": 0.12 },
+          { "min": 48475, "max": 103350, "rate": 0.22 },
+          { "min": 103350, "max": 197300, "rate": 0.24 },
+          { "min": 197300, "max": 250525, "rate": 0.32 },
+          { "min": 250525, "max": 626350, "rate": 0.35 },
+          { "min": 626350, "max": null, "rate": 0.37 }
+        ],
+        "mfj": [
+          { "min": 0, "max": 23850, "rate": 0.10 },
+          { "min": 23850, "max": 96950, "rate": 0.12 },
+          { "min": 96950, "max": 206700, "rate": 0.22 },
+          { "min": 206700, "max": 394600, "rate": 0.24 },
+          { "min": 394600, "max": 501050, "rate": 0.32 },
+          { "min": 501050, "max": 751600, "rate": 0.35 },
+          { "min": 751600, "max": null, "rate": 0.37 }
+        ],
+        "mfs": [
+          { "min": 0, "max": 11925, "rate": 0.10 },
+          { "min": 11925, "max": 48475, "rate": 0.12 },
+          { "min": 48475, "max": 103350, "rate": 0.22 },
+          { "min": 103350, "max": 197300, "rate": 0.24 },
+          { "min": 197300, "max": 250525, "rate": 0.32 },
+          { "min": 250525, "max": 375800, "rate": 0.35 },
+          { "min": 375800, "max": null, "rate": 0.37 }
+        ],
+        "hoh": [
+          { "min": 0, "max": 17000, "rate": 0.10 },
+          { "min": 17000, "max": 64850, "rate": 0.12 },
+          { "min": 64850, "max": 103350, "rate": 0.22 },
+          { "min": 103350, "max": 197300, "rate": 0.24 },
+          { "min": 197300, "max": 250500, "rate": 0.32 },
+          { "min": 250500, "max": 626350, "rate": 0.35 },
+          { "min": 626350, "max": null, "rate": 0.37 }
+        ]
+      },
+      "ltcg_thresholds": {
+        "single": { "zero_pct_max": 48350, "fifteen_pct_max": 533400 },
+        "mfj": { "zero_pct_max": 96700, "fifteen_pct_max": 600050 },
+        "mfs": { "zero_pct_max": 48350, "fifteen_pct_max": 300000 },
+        "hoh": { "zero_pct_max": 64750, "fifteen_pct_max": 566700 }
+      },
+      "capital_gains_and_niit": {
+        "ltcg_rates": [0.0, 0.15, 0.20],
+        "ltcg_thresholds": {
+          "single": { "zero_pct_max": 48350, "fifteen_pct_max": 533400 },
+          "mfj": { "zero_pct_max": 96700, "fifteen_pct_max": 600050 },
+          "mfs": { "zero_pct_max": 48350, "fifteen_pct_max": 300000 },
+          "hoh": { "zero_pct_max": 64750, "fifteen_pct_max": 566700 }
+        },
+        "capital_loss_limit": 3000,
+        "capital_loss_limit_mfs": 1500,
+        "niit_rate": 0.038,
+        "niit_thresholds": { "single": 200000, "hoh": 200000, "mfj": 250000, "mfs": 125000 }
+      },
+      "schedule_a": {
+        "salt_cap": 40000,
+        "salt_cap_mfs": 20000,
+        "salt_phaseout_magi": 500000,
+        "salt_phaseout_magi_mfs": 250000,
+        "salt_phaseout_rate": 0.30,
+        "salt_floor": 10000,
+        "salt_floor_mfs": 5000,
+        "mortgage_debt_limit": 750000,
+        "medical_agi_floor": 0.075,
+        "cash_charity_agi_cap": 0.60,
+        "itemizer_charity_agi_floor": 0.0
+      },
+      "fica_and_se": {
+        "se_net_earnings_factor": 0.9235,
+        "oasdi_rate": 0.124,
+        "oasdi_wage_base": 176100,
+        "medicare_rate": 0.029,
+        "additional_medicare_rate": 0.009,
+        "additional_medicare_thresholds": { "single": 200000, "hoh": 200000, "mfj": 250000, "mfs": 125000 },
+        "niit_rate": 0.038,
+        "niit_thresholds": { "single": 200000, "hoh": 200000, "mfj": 250000, "mfs": 125000 }
+      },
+      "qbi_199a": {
+        "rate": 0.20,
+        "thresholds": { "single": 197300, "hoh": 197300, "mfs": 197300, "mfj": 394600 },
+        "phaseout_range": { "single": 50000, "hoh": 50000, "mfs": 50000, "mfj": 100000 }
+      },
+      "credits_and_retirement": {
+        "ctc_per_child": 2200,
+        "actc_refundable_max": 1700,
+        "ctc_phaseout_start": { "single": 200000, "hoh": 200000, "mfs": 200000, "mfj": 400000 },
+        "aotc_max": 2500,
+        "eitc_max": { "0": 649, "1": 4328, "2": 7152, "3_plus": 8046 },
+        "eitc_investment_income_limit": 11950,
+        "k401_limit": 23500,
+        "k401_catchup_50_plus": 7500,
+        "k401_super_catchup_60_to_63": 11250,
+        "ira_limit": 7000,
+        "ira_catchup_50_plus": 1000,
+        "hsa_self": 4300,
+        "hsa_family": 8550,
+        "savers_credit": {
+          "max_eligible_contribution_per_person": 2000,
+          "max_eligible_contribution_mfj": 4000,
+          "max_credit_per_person": 1000,
+          "max_credit_mfj": 2000,
+          "rates": [0.50, 0.20, 0.10, 0.0],
+          "tiers": {
+            "mfj": { "rate_50_max_agi": 47500, "rate_20_max_agi": 51000, "rate_10_max_agi": 79000 },
+            "hoh": { "rate_50_max_agi": 35625, "rate_20_max_agi": 38250, "rate_10_max_agi": 59250 },
+            "single": { "rate_50_max_agi": 23750, "rate_20_max_agi": 25500, "rate_10_max_agi": 39500 },
+            "mfs": { "rate_50_max_agi": 23750, "rate_20_max_agi": 25500, "rate_10_max_agi": 39500 }
+          },
+          "eligibility_notes": "IRC § 25B (Rev. Proc. 2024-40): Age 18+, not a full-time student, not claimed as a dependent; non-refundable credit claimed on Form 8880."
+        }
+      },
+      "business": {
+        "c_corp_flat_rate": 0.21,
+        "sec_179_limit": 2500000,
+        "sec_179_phaseout": 4000000,
+        "bonus_depreciation_pre_jan20_2025": 0.40,
+        "bonus_depreciation_post_jan19_2025": 1.00,
+        "meals_deductible_pct": 0.50,
+        "simplified_home_office_per_sqft": 5,
+        "simplified_home_office_max_sqft": 300
+      }
+    },
+    "2026": {
+      "period": "1 January 2026 – 31 December 2026",
+      "filing_deadline_individual": "2027-04-15",
+      "filing_deadline_scorp_partnership": "2027-03-15",
+      "standard_deduction": {
+        "single": 16100,
+        "mfj": 32200,
+        "mfs": 16100,
+        "hoh": 24150,
+        "additional_65_or_blind_unmarried": 2050,
+        "additional_65_or_blind_married": 1650,
+        "obbba_senior_bonus": { "amount": 6000, "magi_phaseout_single": 75000, "magi_phaseout_mfj": 150000, "phaseout_rate": 0.06, "mfs_eligible": false }
+      },
+      "ordinary_brackets": {
+        "single": [
+          { "min": 0, "max": 12400, "rate": 0.10 },
+          { "min": 12400, "max": 50400, "rate": 0.12 },
+          { "min": 50400, "max": 105700, "rate": 0.22 },
+          { "min": 105700, "max": 201775, "rate": 0.24 },
+          { "min": 201775, "max": 256225, "rate": 0.32 },
+          { "min": 256225, "max": 640600, "rate": 0.35 },
+          { "min": 640600, "max": null, "rate": 0.37 }
+        ],
+        "mfj": [
+          { "min": 0, "max": 24800, "rate": 0.10 },
+          { "min": 24800, "max": 100800, "rate": 0.12 },
+          { "min": 100800, "max": 211400, "rate": 0.22 },
+          { "min": 211400, "max": 403550, "rate": 0.24 },
+          { "min": 403550, "max": 512450, "rate": 0.32 },
+          { "min": 512450, "max": 768700, "rate": 0.35 },
+          { "min": 768700, "max": null, "rate": 0.37 }
+        ],
+        "mfs": [
+          { "min": 0, "max": 12400, "rate": 0.10 },
+          { "min": 12400, "max": 50400, "rate": 0.12 },
+          { "min": 50400, "max": 105700, "rate": 0.22 },
+          { "min": 105700, "max": 201775, "rate": 0.24 },
+          { "min": 201775, "max": 256225, "rate": 0.32 },
+          { "min": 256225, "max": 384350, "rate": 0.35 },
+          { "min": 384350, "max": null, "rate": 0.37 }
+        ],
+        "hoh": [
+          { "min": 0, "max": 17700, "rate": 0.10 },
+          { "min": 17700, "max": 67450, "rate": 0.12 },
+          { "min": 67450, "max": 105700, "rate": 0.22 },
+          { "min": 105700, "max": 201750, "rate": 0.24 },
+          { "min": 201750, "max": 256200, "rate": 0.32 },
+          { "min": 256200, "max": 640600, "rate": 0.35 },
+          { "min": 640600, "max": null, "rate": 0.37 }
+        ]
+      },
+      "ltcg_thresholds": {
+        "single": { "zero_pct_max": 49450, "fifteen_pct_max": 545500 },
+        "mfj": { "zero_pct_max": 98900, "fifteen_pct_max": 613700 },
+        "mfs": { "zero_pct_max": 49450, "fifteen_pct_max": 306850 },
+        "hoh": { "zero_pct_max": 66200, "fifteen_pct_max": 579600 }
+      },
+      "capital_gains_and_niit": {
+        "ltcg_rates": [0.0, 0.15, 0.20],
+        "ltcg_thresholds": {
+          "single": { "zero_pct_max": 49450, "fifteen_pct_max": 545500 },
+          "mfj": { "zero_pct_max": 98900, "fifteen_pct_max": 613700 },
+          "mfs": { "zero_pct_max": 49450, "fifteen_pct_max": 306850 },
+          "hoh": { "zero_pct_max": 66200, "fifteen_pct_max": 579600 }
+        },
+        "capital_loss_limit": 3000,
+        "capital_loss_limit_mfs": 1500,
+        "niit_rate": 0.038,
+        "niit_thresholds": { "single": 200000, "hoh": 200000, "mfj": 250000, "mfs": 125000 }
+      },
+      "schedule_a": {
+        "salt_cap": 40400,
+        "salt_cap_mfs": 20200,
+        "salt_phaseout_magi": 505000,
+        "salt_phaseout_magi_mfs": 252500,
+        "salt_phaseout_rate": 0.30,
+        "salt_floor": 10000,
+        "salt_floor_mfs": 5000,
+        "mortgage_debt_limit": 750000,
+        "medical_agi_floor": 0.075,
+        "cash_charity_agi_cap": 0.60,
+        "itemizer_charity_agi_floor": 0.005
+      },
+      "fica_and_se": {
+        "se_net_earnings_factor": 0.9235,
+        "oasdi_rate": 0.124,
+        "oasdi_wage_base": 184500,
+        "medicare_rate": 0.029,
+        "additional_medicare_rate": 0.009,
+        "additional_medicare_thresholds": { "single": 200000, "hoh": 200000, "mfj": 250000, "mfs": 125000 },
+        "niit_rate": 0.038,
+        "niit_thresholds": { "single": 200000, "hoh": 200000, "mfj": 250000, "mfs": 125000 }
+      },
+      "qbi_199a": {
+        "rate": 0.20,
+        "thresholds": { "single": 201750, "hoh": 201750, "mfs": 201775, "mfj": 403500 },
+        "phaseout_range": { "single": 75000, "hoh": 75000, "mfs": 75000, "mfj": 150000 },
+        "min_active_qbi_deduction": 400,
+        "note": "IRS Rev. Proc. 2025-32 Sec. 4.26 sets TY 2026 MFS threshold at $201,775 (exact statutory split of $403,550 rounding) while Single/HOH is $201,750 and MFJ is $403,500."
+      },
+      "credits_and_retirement": {
+        "ctc_per_child": 2200,
+        "actc_refundable_max": 1700,
+        "ctc_phaseout_start": { "single": 200000, "hoh": 200000, "mfs": 200000, "mfj": 400000 },
+        "aotc_max": 2500,
+        "eitc_max": { "0": 664, "1": 4427, "2": 7316, "3_plus": 8231 },
+        "eitc_investment_income_limit": 12200,
+        "k401_limit": 24500,
+        "k401_catchup_50_plus": 8000,
+        "k401_super_catchup_60_to_63": 11250,
+        "ira_limit": 7500,
+        "ira_catchup_50_plus": 1100,
+        "hsa_self": 4400,
+        "hsa_family": 8750,
+        "savers_credit": {
+          "max_eligible_contribution_per_person": 2000,
+          "max_eligible_contribution_mfj": 4000,
+          "max_credit_per_person": 1000,
+          "max_credit_mfj": 2000,
+          "rates": [0.50, 0.20, 0.10, 0.0],
+          "tiers": {
+            "mfj": { "rate_50_max_agi": 48500, "rate_20_max_agi": 52500, "rate_10_max_agi": 80500 },
+            "hoh": { "rate_50_max_agi": 36375, "rate_20_max_agi": 39375, "rate_10_max_agi": 60375 },
+            "single": { "rate_50_max_agi": 24250, "rate_20_max_agi": 26250, "rate_10_max_agi": 40250 },
+            "mfs": { "rate_50_max_agi": 24250, "rate_20_max_agi": 26250, "rate_10_max_agi": 40250 }
+          },
+          "eligibility_notes": "IRC § 25B (Rev. Proc. 2025-32): Age 18+, not a full-time student, not claimed as a dependent; non-refundable credit claimed on Form 8880."
+        }
+      },
+      "business": {
+        "c_corp_flat_rate": 0.21,
+        "sec_179_limit": 2560000,
+        "sec_179_phaseout": 4090000,
+        "bonus_depreciation": 1.00,
+        "meals_deductible_pct": 0.50,
+        "simplified_home_office_per_sqft": 5,
+        "simplified_home_office_max_sqft": 300
+      }
+    }
+  },
+  "entity_types": [
+    {
+      "entity_type": "individual",
+      "label": "Individual (W-2, Investments, Schedule A/D, Credits)",
+      "tax_form": "Form 1040",
+      "tax_rate_summary": "10%–37% ordinary brackets across Single/MFJ/MFS/HOH; 0%/15%/20% LTCG/Qualified Dividends + 3.8% NIIT.",
+      "official_url": "https://www.irs.gov/forms-pubs/about-form-1040"
+    },
+    {
+      "entity_type": "sole_proprietor",
+      "label": "Sole Proprietor / Single-Member LLC (Schedule C + Schedule SE)",
+      "tax_form": "Form 1040 Schedule C & Schedule SE",
+      "tax_rate_summary": "Net Schedule C profit subject to 15.3% SE tax (on 92.35%, OASDI up to $176.1k/$184.5k) + 50% SE deduction + up to 20% QBI § 199A deduction.",
+      "official_url": "https://www.irs.gov/businesses/small-businesses-self-employed/sole-proprietorships"
+    },
+    {
+      "entity_type": "partnership",
+      "label": "Partnership / Multi-Member LLC",
+      "tax_form": "Form 1065 + Schedule K-1",
+      "tax_rate_summary": "Pass-through return due March 15; § 707(c) guaranteed payments are deductible by partnership, taxable + SE-taxable to partner, and EXCLUDED from QBI § 199A.",
+      "official_url": "https://www.irs.gov/businesses/partnerships"
+    },
+    {
+      "entity_type": "s_corp",
+      "label": "S-Corporation",
+      "tax_form": "Form 1120-S + Schedule K-1 + W-2",
+      "tax_rate_summary": "Pass-through due March 15; officer-shareholders must take reasonable W-2 compensation (subject to 15.3% FICA), while remaining K-1 ordinary profit is SE-tax-exempt and QBI § 199A eligible.",
+      "official_url": "https://www.irs.gov/businesses/small-businesses-self-employed/s-corporations"
+    },
+    {
+      "entity_type": "c_corp",
+      "label": "C-Corporation",
+      "tax_form": "Form 1120",
+      "tax_rate_summary": "Flat 21% federal corporate income tax (IRC § 11); dividends to shareholders face double taxation (0%/15%/20% + 3.8% NIIT).",
+      "official_url": "https://www.irs.gov/businesses/small-businesses-self-employed/corporations"
+    }
+  ],
+  "sections": [
+    {
+      "id": "us_ordinary_brackets_and_std_ded",
+      "section": "IRC §§ 1, 63 (Rev. Proc. 2024-40, Rev. Proc. 2025-32 & OBBBA)",
+      "title": "US Federal Tax Brackets (Single, MFJ, MFS, HOH) & Standard Deduction (2025 & 2026)",
+      "category": "Tax Rates & Deductions",
+      "keywords": ["brackets", "standard deduction", "15750", "16100", "31500", "32200", "senior deduction", "6000", "obbba", "single", "mfj", "mfs", "hoh"],
+      "applicable_tys": ["2025", "2026"],
+      "plain_english_summary": "OBBBA permanently extended the 10%–37% bracket structure and raised Standard Deductions for TY 2025 ($15,750 Single/MFS, $31,500 MFJ, $23,625 HOH) and TY 2026 ($16,100 / $32,200 / $24,150). Taxpayers 65+ or blind get the regular additional deduction ($2,000/$1,600 in 2025; $2,050/$1,650 in 2026) PLUS OBBBA's $6,000 Enhanced Senior Deduction (phasing out at 6% above $75k/$150k MAGI; MFS excluded).",
+      "eli5": "Most filers pick whichever is larger between the Standard Deduction and Schedule A Itemized Deductions—and seniors 65+ get an extra $6,000 OBBBA bonus deduction on top!",
+      "formula_or_rule": "2025 Std Ded: $15,750 S/MFS, $31,500 MFJ, $23,625 HOH. 2026 Std Ded: $16,100 S/MFS, $32,200 MFJ, $24,150 HOH.",
+      "official_urls": ["https://www.irs.gov/credits-deductions/individuals/standard-deduction"]
+    },
+    {
+      "id": "us_obbba_senior_bonus_deduction",
+      "section": "IRC § 63 & OBBBA P.L. 119-21 (Enhanced Senior Deduction)",
+      "title": "OBBBA $6,000 Enhanced Senior Bonus Deduction & MAGI Phase-Out Rules",
+      "category": "Tax Rates & Deductions",
+      "keywords": ["obbba", "senior bonus", "senior deduction", "6000", "phase out", "phaseout", "75000", "150000", "6%", "age 65", "mfs"],
+      "applicable_tys": ["2025", "2026"],
+      "plain_english_summary": "Under the One Big Beautiful Bill Act (OBBBA, TY 2025–2028), taxpayers age 65 or older qualify for an extra $6,000 Senior Bonus Deduction ($12,000 on MFJ if both spouses are 65+) ON TOP of the regular Standard Deduction and regular age-65+ additional deduction. It phases out at 6% ($60 per $1,000) of MAGI exceeding $75,000 (Single / HOH) or $150,000 (MFJ), reaching $0 at $175,000 Single / $250,000 MFJ. Married Filing Separately (MFS) is ineligible.",
+      "eli5": "Seniors age 65+ get a $6,000 OBBBA bonus deduction ($12,000 if both MFJ spouses are 65+), reduced by 6 cents for every dollar of MAGI above $75,000 Single ($150,000 MFJ) — hitting $0 at $175,000 Single ($250,000 MFJ).",
+      "formula_or_rule": "OBBBA_Senior_Bonus = max(0, $6,000 * Eligible_65plus_Count - 0.06 * max(0, MAGI - Threshold)), where Threshold = $75,000 (Single/HOH) or $150,000 (MFJ); MFS = $0.",
+      "official_urls": ["https://www.irs.gov/newsroom"]
+    },
+    {
+      "id": "us_schedule_a_salt_cap",
+      "section": "IRC §§ 163, 164, 170, 213 & OBBBA SALT Reform",
+      "title": "Schedule A Itemized Deductions: $40k/$40.4k OBBBA SALT Cap, Mortgage, Medical & Charity",
+      "category": "Itemized Deductions",
+      "keywords": ["schedule a", "salt cap", "40000", "40400", "mortgage", "750000", "medical", "7.5%", "charity", "0.5% floor"],
+      "applicable_tys": ["2025", "2026"],
+      "plain_english_summary": "Under OBBBA, the SALT deduction cap jumped from $10,000 to $40,000 ($20,000 MFS) for TY 2025 and $40,400 ($20,200 MFS) for TY 2026—phasing down by 30% of MAGI above $500,000 ($505,000 in 2026), never below a $10,000 ($5,000 MFS) floor. Mortgage interest is capped on $750k acquisition debt; medical expenses deduct above 7.5% AGI; cash charity deducts up to 60% AGI (with a new 0.5% AGI floor for itemizers starting TY 2026).",
+      "eli5": "Live in a high-tax state like California or New York? The new $40,000+ SALT cap makes itemizing worth checking again!",
+      "formula_or_rule": "SALT_Cap = max(10000, Base_Cap - 0.30 * max(0, MAGI - Threshold)). Mortgage: $750k debt cap. Medical > 7.5% AGI. Charity: <= 60% AGI (minus 0.5% AGI floor in 2026).",
+      "official_urls": ["https://www.irs.gov/forms-pubs/about-schedule-a-form-1040"]
+    },
+    {
+      "id": "us_fica_se_tax_and_niit",
+      "section": "IRC §§ 1401–1402, 164(f), 3101 & 1411",
+      "title": "Self-Employment (SE) Tax, FICA Wage Base, 0.9% Add'l Medicare & 3.8% NIIT",
+      "category": "Payroll & Self-Employment",
+      "keywords": ["se tax", "15.3%", "92.35%", "176100", "184500", "50% se deduction", "additional medicare", "0.9%", "niit", "3.8%"],
+      "applicable_tys": ["2025", "2026"],
+      "plain_english_summary": "Self-employed freelancers (1099-NEC / Schedule C) pay SE tax on 92.35% of net profit: 12.4% Social Security (OASDI) up to $176,100 (2025) or $184,500 (2026) + 2.9% Medicare (uncapped), and deduct 50% of SE tax above-the-line to arrive at AGI. Above $200k ($250k MFJ / $125k MFS), Form 8959 adds 0.9% Additional Medicare Tax on wages/SE income, and Form 8960 adds 3.8% NIIT on lesser of net investment income or MAGI excess.",
+      "eli5": "Getting 1099-NEC income? You pay both halves of Social Security & Medicare (15.3% on 92.35% of profit), then deduct half of that SE tax from your income!",
+      "formula_or_rule": "SE_Base = 0.9235 * Net_SE_Profit. OASDI = 0.124 * min(SE_Base, max(0, Wage_Base - W2_Wages)). Medicare = 0.029 * SE_Base. Above-the-line ded = 0.50 * SE_Tax.",
+      "official_urls": ["https://www.irs.gov/businesses/small-businesses-self-employed/self-employment-tax-social-security-and-medicare-taxes"]
+    },
+    {
+      "id": "us_qbi_199a",
+      "section": "IRC § 199A (OBBBA Permanent Extension)",
+      "title": "Qualified Business Income (QBI) 20% Deduction — Thresholds & Phaseouts",
+      "category": "Business Deductions",
+      "keywords": ["qbi", "199a", "20%", "197300", "394600", "201750", "403500", "sstb", "pass-through", "400 minimum"],
+      "applicable_tys": ["2025", "2026"],
+      "plain_english_summary": "Owners of Schedule C businesses, Partnerships (excl. § 707(c) guaranteed payments), and S-Corps (K-1 profit, excl. W-2 wages) can deduct up to 20% of QBI (capped at 20% of taxable income before QBI minus net capital gain). Full deduction applies below $197,300 ($394,600 MFJ) in TY 2025 and $201,750 Single/HOH ($201,775 MFS / $403,500 MFJ) in TY 2026, with OBBBA expanding the TY 2026 phaseout range to $75k/$150k and adding a $400 minimum active QBI deduction.",
+      "eli5": "Every $1,000 of eligible business profit only gets taxed on $800 thanks to the 20% QBI deduction!",
+      "formula_or_rule": "Below threshold: QBI_Ded = min(0.20 * QBI, 0.20 * max(0, TI_pre_QBI - Net_CG)). Above threshold: W-2 wage / UBIA limits & SSTB phaseout apply.",
+      "official_urls": ["https://www.irs.gov/newsroom/qualified-business-income-deduction"]
+    },
+    {
+      "id": "us_ltcg_niit_loss_limit",
+      "section": "IRC §§ 1(h), 1211(b), 1212 & 1411",
+      "title": "Long-Term Capital Gains (0%/15%/20%), $3,000 Capital Loss Limit & 3.8% NIIT",
+      "category": "Capital Gains & Investments",
+      "keywords": ["ltcg", "0%", "15%", "20%", "capital loss", "3000", "1500", "niit", "wash sale"],
+      "applicable_tys": ["2025", "2026"],
+      "plain_english_summary": "Assets held > 1 year qualify for preferential 0%, 15%, or 20% LTCG rates stacked on top of ordinary taxable income. Net capital losses offset capital gains dollar-for-dollar, plus up to $3,000 ($1,500 MFS) against ordinary income per year, with unlimited carryforward.",
+      "eli5": "Hold stocks for more than 12 months to pay 0% or 15% tax instead of ordinary income rates—and tax-loss harvest up to $3,000 against your salary!",
+      "formula_or_rule": "2025 0%/15%/20% cutoffs: Single $48,350/$533,400; MFJ $96,700/$600,050; MFS $48,350/$300,000; HOH $64,750/$566,700. 2026: Single $49,450/$545,500; MFJ $98,900/$613,700; MFS $49,450/$306,850; HOH $66,200/$579,600.",
+      "official_urls": ["https://www.irs.gov/taxtopics/tc409"]
+    },
+    {
+      "id": "us_credits_and_retirement",
+      "section": "IRC §§ 24, 25A, 25B, 32, 219, 223 & 402(g)",
+      "title": "Tax Credits (CTC $2,200, AOTC $2,500, EITC, Saver's § 25B) & Retirement/HSA Limits",
+      "category": "Credits & Retirement",
+      "keywords": ["ctc", "2200", "actc", "1700", "aotc", "2500", "eitc", "savers credit", "25b", "8880", "401k", "23500", "24500", "ira", "hsa", "60-63"],
+      "applicable_tys": ["2025", "2026"],
+      "plain_english_summary": "Child Tax Credit is $2,200 per child <17 (ACTC refundable up to $1,700; phases out at $200k/$400k MFJ). AOTC provides up to $2,500 college credit. EITC reaches $8,046 (2025) / $8,231 (2026) for 3+ children (investment income <= $11,950 / $12,200). Saver's Credit (IRC § 25B, Form 8880) gives low- and moderate-income savers (age 18+, non-student, non-dependent) a 50%, 20%, or 10% non-refundable credit on up to $2,000 ($4,000 MFJ) retirement/ABLE contributions (max credit $1,000 / $2,000 MFJ): TY 2025 AGI phaseouts are $47,500/$51,000/$79,000 MFJ, $35,625/$38,250/$59,250 HOH, $23,750/$25,500/$39,500 Single/MFS; TY 2026 AGI phaseouts are $48,500/$52,500/$80,500 MFJ, $36,375/$39,375/$60,375 HOH, $24,250/$26,250/$40,250 Single/MFS. 401(k) elective deferral cap is $23,500 (2025) / $24,500 (2026) + $7,500/$8,000 50+ catch-up (or $11,250 super catch-up ages 60–63); IRA $7,000/$7,500; HSA $4,300/$8,550 (2025) and $4,400/$8,750 (2026).",
+      "eli5": "Pre-tax 401(k) and HSA contributions shrink taxable income immediately—taxpayers aged 60–63 get an extra $11,250 401(k) super catch-up, and moderate-income savers get up to $1,000 ($2,000 MFJ) back via the Saver's Credit!",
+      "formula_or_rule": "Max 401(k): $23,500 (2025) / $24,500 (2026). Ages 60-63 catch-up: $11,250. IRA: $7,000/$7,500. HSA: $4,300/$4,400 self, $8,550/$8,750 family. Saver's Credit (§ 25B): 50%/20%/10% * min(Eligible_Contrib, $2,000 [$4,000 MFJ]).",
+      "limits_by_ty": {
+        "2025": "Saver's Credit (Rev. Proc. 2024-40) 50%/20%/10% AGI caps — MFJ: <=$47,500 / $51,000 / $79,000; HOH: <=$35,625 / $38,250 / $59,250; Single/MFS: <=$23,750 / $25,500 / $39,500 (0% above). 401(k) $23,500; IRA $7,000; HSA $4,300/$8,550.",
+        "2026": "Saver's Credit (Rev. Proc. 2025-32) 50%/20%/10% AGI caps — MFJ: <=$48,500 / $52,500 / $80,500; HOH: <=$36,375 / $39,375 / $60,375; Single/MFS: <=$24,250 / $26,250 / $40,250 (0% above). 401(k) $24,500; IRA $7,500; HSA $4,400/$8,750."
+      },
+      "official_urls": [
+        "https://www.irs.gov/credits-deductions/individuals/child-tax-credit",
+        "https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-savings-contributions-credit-savers-credit",
+        "https://www.irs.gov/retirement-plans/plan-participant-employee/retirement-topics-401k-and-profit-sharing-plan-contribution-limits"
+      ]
+    },
+    {
+      "id": "us_business_entities_179_bonus_safe_harbor",
+      "section": "IRC §§ 11, 168(k), 179, 183, 274, 280A, 707(c), 1366 & 6654",
+      "title": "US Business Entities (Sched C, 1065, 1120-S, 1120), Sec 179, 100% Bonus Dep, Meals & Safe Harbor",
+      "category": "Business & Corporate",
+      "keywords": ["s-corp", "1120-s", "1065", "1120", "c-corp", "21%", "707(c)", "guaranteed payments", "179", "bonus depreciation", "100%", "meals", "home office", "safe harbor", "2210", "dif", "hobby loss"],
+      "applicable_tys": ["2025", "2026"],
+      "plain_english_summary": "S-Corps (1120-S) save 15.3% SE tax on K-1 profit above a reasonable W-2 salary; Partnerships (1065) treat § 707(c) guaranteed payments as non-QBI SE-taxable income; C-Corps (1120) pay flat 21%. Sec 179 expensing limit is $2.5M (2025) / $2.56M (2026); OBBBA restored 100% Bonus Depreciation for qualified property acquired & placed in service after Jan 19, 2025 (40% Jan 1–19, 2025). Business meals are 50% deductible (§ 274); simplified home office is $5/sqft up to 300 sqft ($1,500). Estimated tax Safe Harbor (Form 2210): 90% of current tax OR 100% of prior year (110% if prior AGI > $150k). Watch IRS DIF audit triggers: § 183 3-of-5 hobby loss, $0 S-Corp W-2, and 100% business vehicle claims.",
+      "eli5": "Equipment bought after Jan 19, 2025 gets 100% instant bonus depreciation under OBBBA—and if profitable as a freelancer, an S-Corp saves 15.3% FICA on distributions above your reasonable W-2!",
+      "formula_or_rule": "C-Corp: 21% flat. S-Corp: W-2 (15.3% FICA) + K-1 (0% SE tax, 20% QBI). Post-Jan-19-2025 Bonus Dep: 100%. Meals: 50%. Home Office: $5/sqft * <=300 = $1,500.",
+      "official_urls": [
+        "https://www.irs.gov/businesses/small-businesses-self-employed/s-corporations",
+        "https://www.irs.gov/publications/p946"
+      ]
+    }
+  ],
+  "notices": [
+    {
+      "code": "IRS_CP2000",
+      "section": "IRC § 6213 / Automated Underreporter (AUR)",
+      "title": "IRS Notice CP2000 — Proposed Underreporter Tax Adjustment",
+      "severity_default": "Medium-High",
+      "response_deadline": "30 days from notice date (60 days if outside US)",
+      "why_you_got_it": "Information reported to the IRS by payers (Forms W-2, 1099-NEC, 1099-B, 1099-INT/DIV) does not match income or withholding reported on Form 1040.",
+      "what_to_do": [
+        "Do NOT file Form 1040-X unless the notice instructs otherwise—complete and return the CP2000 Response Form.",
+        "If income was omitted (e.g., 1099-NEC), agree or respond with offsetting Schedule C expenses, 50% SE deduction, and 20% QBI recalculation so you don't overpay!",
+        "If 1099-B omitted cost basis, submit Form 8949 / Schedule D showing true purchase cost."
+      ],
+      "portal_path": "irs.gov/account -> Notices and Letters -> Document Upload Tool (irs.gov/reply)",
+      "official_url": "https://www.irs.gov/individuals/understanding-your-cp2000-notice"
+    },
+    {
+      "code": "IRS_CP14",
+      "section": "IRC § 6303",
+      "title": "IRS Notice CP14 — Balance Due Notice & Demand for Payment",
+      "severity_default": "Medium",
+      "response_deadline": "21 days from notice date (10 business days if >= $100k)",
+      "why_you_got_it": "Unpaid tax balance on your processed Form 1040, or estimated tax payments didn't post to the primary SSN.",
+      "what_to_do": [
+        "Check your IRS Online Account Transcript to confirm whether an estimated payment posted under your spouse's SSN (MFJ).",
+        "Pay online via IRS Direct Pay (individuals) or set up an Online Payment Agreement to stop compounding failure-to-pay penalties."
+      ],
+      "portal_path": "irs.gov/payments -> Direct Pay / Online Payment Agreement",
+      "official_url": "https://www.irs.gov/individuals/understanding-your-cp14-notice"
+    },
+    {
+      "code": "IRS_CP504",
+      "section": "IRC § 6331(d)",
+      "title": "IRS Notice CP504 — Urgent Intent to Levy (State Tax Refund / Assets)",
+      "severity_default": "High",
+      "response_deadline": "30 days from notice date before levy action",
+      "why_you_got_it": "Prior CP14 / CP501 / CP503 balance-due notices remained unpaid.",
+      "what_to_do": [
+        "Pay immediately via IRS Direct Pay / EFTPS (business) or apply for an Installment Agreement / Currently Not Collectible status.",
+        "If disputing liability or requesting Collection Due Process hearing rights, respond immediately before levy execution."
+      ],
+      "portal_path": "irs.gov/payments / Taxpayer Advocate Service",
+      "official_url": "https://www.irs.gov/individuals/understanding-your-cp504-notice"
+    },
+    {
+      "code": "IRS_LETTER_525",
+      "section": "IRC § 7602 (Correspondence Examination)",
+      "title": "IRS Letter 525 — General 30-Day Examination / Audit Report",
+      "severity_default": "High",
+      "response_deadline": "30 days from letter date (extendable once upon timely request)",
+      "why_you_got_it": "IRS Examination selected specific Schedule C expenses, home office, vehicle mileage, S-Corp reasonable compensation, or charitable deductions for substantiation.",
+      "what_to_do": [
+        "Submit organized contemporaneous receipts, mileage logs, and bank reconciliations via IRS Document Upload Tool.",
+        "If you disagree with proposed adjustments, file a formal written protest to IRS Independent Office of Appeals within 30 days."
+      ],
+      "portal_path": "irs.gov/reply (IRS Document Upload Tool)",
+      "official_url": "https://www.irs.gov/individuals/understanding-your-letter-525"
+    }
+  ],
+  "faqs": [
+    {
+      "question": "Should individuals use EFTPS or IRS Direct Pay to pay federal taxes?",
+      "answer": "Individuals should use IRS Direct Pay (zero enrollment, instant bank transfer) or their IRS Online Account. EFTPS is now primarily for business tax deposits (Form 941 payroll, 1120 corporate estimated tax), as IRS restricted new individual EFTPS enrollments.",
+      "related_sections": ["us_business_entities_179_bonus_safe_harbor"]
+    },
+    {
+      "question": "How does OBBBA's $40,000 / $40,400 SALT cap phaseout work?",
+      "answer": "For TY 2025 ($40,000 cap; $20,000 MFS) and TY 2026 ($40,400 cap; $20,200 MFS), if MAGI exceeds $500,000 ($505,000 in 2026; half for MFS), the cap reduces by 30% of the MAGI excess, down to a permanent floor of $10,000 ($5,000 MFS).",
+      "related_sections": ["us_schedule_a_salt_cap"]
+    },
+    {
+      "question": "How does an S-Corp (Form 1120-S) save Self-Employment tax compared to Schedule C?",
+      "answer": "A Schedule C freelancer pays 15.3% SE tax on 92.35% of ALL net profit (up to OASDI cap + 2.9% Medicare). An S-Corp owner takes a reasonable W-2 salary (paying 15.3% FICA on the W-2 only) and takes remaining net profit as K-1 distributions exempt from FICA/SE tax while still eligible for the 20% QBI § 199A deduction.",
+      "related_sections": ["us_business_entities_179_bonus_safe_harbor", "us_qbi_199a"]
+    }
+  ]
+}
