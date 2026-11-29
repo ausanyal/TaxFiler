@@ -60,13 +60,29 @@ async def serve_spa_or_static(full_path: str) -> Any:
             try:
                 candidate.relative_to(dist_root)
                 if candidate.is_file():
+                    if candidate.name == "index.html":
+                        return FileResponse(
+                            candidate,
+                            headers={
+                                "Cache-Control": "no-cache, no-store, must-revalidate",
+                                "Pragma": "no-cache",
+                                "Expires": "0",
+                            },
+                        )
                     return FileResponse(candidate)
             except ValueError:
                 raise HTTPException(status_code=404, detail="Not found.")
 
         index_html = dist_root / "index.html"
         if index_html.is_file():
-            return FileResponse(index_html)
+            return FileResponse(
+                index_html,
+                headers={
+                    "Cache-Control": "no-cache, no-store, must-revalidate",
+                    "Pragma": "no-cache",
+                    "Expires": "0",
+                },
+            )
 
     return JSONResponse(
         status_code=200,

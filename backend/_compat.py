@@ -183,9 +183,16 @@ except ImportError:
             self.headers = headers or {}
 
     class FileResponse:  # type: ignore[no-redef]
-        def __init__(self, path: Any, status_code: int = 200, media_type: Optional[str] = None) -> None:
+        def __init__(
+            self,
+            path: Any,
+            status_code: int = 200,
+            media_type: Optional[str] = None,
+            headers: Optional[Dict[str, str]] = None,
+        ) -> None:
             self.path = Path(path)
             self.status_code = status_code
+            self.headers = headers or {}
             ext = self.path.suffix.lower()
             explicit = {
                 ".html": "text/html; charset=utf-8",
@@ -356,7 +363,7 @@ except ImportError:
                         data = result.path.read_bytes()
                         return (
                             result.status_code,
-                            {**cors_headers, "Content-Type": result.media_type},
+                            {**cors_headers, "Content-Type": result.media_type, **result.headers},
                             data,
                         )
                     if isinstance(result, JSONResponse):
