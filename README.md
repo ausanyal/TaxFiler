@@ -1,192 +1,138 @@
-# TaxFiler — Intelligent Multi-Country Tax Filing, Past Return Auditor & Tax Optimizer
+# TaxFiler — Multi-Country Tax Filing, Past Return Auditor & Optimizer (India · Australia · USA)
 
-**TaxFiler** is a deterministic, beginner-friendly tax preparation, past-return auditing, and proactive tax optimization platform built **India-first** (`ITR-1`, `ITR-2`, `ITR-3`, `ITR-4` across `AY 2024-25` to `TY 2026-27 / AY 2027-28`) with an extensible **multi-country adapter architecture** including an interactive **USA (`Form 1040`)** preview.
+**Live Web App:** [https://taxfiler-901348949522.asia-south1.run.app](https://taxfiler-901348949522.asia-south1.run.app)  
+**GitHub Repository:** [https://github.com/ausanyal/TaxFiler](https://github.com/ausanyal/TaxFiler)
 
-Every rupee and dollar calculation is executed by a **100% deterministic statutory tax engine** (`tax_engine/`)—never approximated by an LLM—paired with deterministic PDF/JSON/CSV document parsers, optional **Gemini 2.5 Flash** multimodal extraction, and a **live internet-grounded Tax Law Copilot**.
-
-- **GitHub Repository:** [`https://github.com/ausanyal/TaxFiler`](https://github.com/ausanyal/TaxFiler)
-- **Cloud Run Service:** `taxfiler` (`project: taxfiler-516011`, `region: asia-south1`)
-
----
-
-## Key Capabilities
-
-### 1. Guided Tax Filing Wizard (Noob-First + Expert Quick-Edit)
-- **Life-Situation Interview:** Plain-English onboarding covering Salary, HRA, Home Loans, Stocks/Mutual Funds, Crypto/VDAs, Freelance/Consulting (`44ADA`/`44AD`), Foreign RSUs, and Senior Citizen Parents.
-- **Assessment Year Coverage:**
-  - **AY 2026-27 (FY 2025-26, Default):** Full Finance Act 2025 slabs (`0–4–8–12–16–20–24L`), `₹75,000` New Regime standard deduction, **`₹60,000` Section 87A rebate** (zero slab tax up to `₹12,00,000` taxable / `₹12,75,000` salaried gross), and **exact Marginal Relief** above `₹12,00,000`.
-  - **AY 2025-26 (FY 2024-25):** Pre- vs. Post-**July 23, 2024** Capital Gains transition (`111A` STCG `15% -> 20%`, `112A` LTCG `10% -> 12.5%` with `₹1.25L` exemption, and resident real-estate indexation grandfathering `12.5% without CII` vs `20% with CII`).
-  - **AY 2024-25 (FY 2023-24)** & **TY 2026-27 / AY 2027-28 (Income-tax Act, 2025 transition).**
-- **Special Rate Isolation & Statutory Edge Cases:** Enforces statutory exclusion of `Sec 111A` / `112A` equity gains from `Sec 87A` rebate, flat `30%` VDA/Crypto tax (`Sec 115BBH`) with strict loss ring-fencing, surcharge marginal relief (`₹50L` / `₹1Cr` / `₹2Cr` / `₹5Cr` with `25%` cap in New Regime and `15%` cap on `111A`/`112A`/dividends), and `Sec 234A/B/C/F` interest & fees.
-- **Old vs. New Regime Showdown & Portal Export:** Side-by-side rupee waterfall, automatic `ITR-1` / `ITR-2` / `ITR-3` / `ITR-4` form selection with disqualifier checks, **1-click Portal-Ready ITR JSON export**, and a 5-step Aadhaar OTP e-Verification checklist.
-
-### 2. Past Tax Return Auditor ("Did I File Correctly?")
-- Reconciles **Filed ITR JSON/PDF**, **Form 16**, **AIS/TIS**, and **Form 26AS** to compute a **Filing Health Score (0–100)**.
-- Catches unreported savings/FD interest or dividends in AIS, unclaimed TDS credits in 26AS, suboptimal regime selection, and missed New Regime deductions (`Sec 80CCD(2)` 14% employer NPS) or Senior Citizen parent health insurance (`Sec 80D`).
-- Prescribes the exact statutory remediation path: **Revised Return (`Sec 139(5)`)**, **Rectification (`Sec 154`)**, or **Updated Return (`Sec 139(8A)` ITR-U)** with deadline and additional-tax math.
-
-### 3. Proactive Tax Optimizer & Simulators
-- **What-If Deduction Sliders:** Real-time `₹` tax savings across `80C`, `80D`, `80CCD(1B)`, and `80CCD(2)` Employer NPS, plus Old-Regime break-even deduction thresholds.
-- **Capital Gains & Tax-Loss Harvesting:** Computes remaining `₹1,25,000` tax-free `Sec 112A` LTCG headroom and STCL/LTCL set-off opportunities.
-- **NRI / RNOR Residential Status (`Sec 6`):** Evaluates 182-day, 60/365-day, `₹15L` 120-day Indian citizen/PIO, and deemed residency rules alongside **Schedule FA** and **Form 67 (DTAA)** guidance.
-
-### 4. Smart Document Scanner, Portal Concierge & Notice Decoder
-- **Deterministic + AI Multimodal Parsing (`POST /api/documents/parse`):** Parses Form 16, AIS/TIS, Form 26AS, official Portal ITR JSON, `143(1)` Intimation Orders, and Broker CG CSV/PDF statements 100% offline using `pypdf` and native JSON/CSV parsers, with optional `gemini-2.5-flash` enhancement when `GEMINI_API_KEY` is configured.
-- **Portal Document Concierge:** Beginner click-by-click instructions for downloading every required file from `eportal.incometax.gov.in`.
-- **Income Tax Notice Decoder:** Translates `Sec 143(1)`, `139(9)`, `148`, `133(6)`, and `245` notices into plain English with urgency deadlines and step-by-step portal actions.
-
-### 5. Live Internet-Grounded Tax Law Copilot
-- Combines the curated statutory corpus (`tax_data/in/tax_knowledge_base.json`) with live web retrieval and Google Search grounding to answer tax questions with exact Section, Rule, Assessment Year tags, and official CBDT/`incometax.gov.in` links.
+**What TaxFiler does in plain English:**  
+Filing taxes or checking whether your past return was accurate shouldn't require decoding dense tax statutes or trusting black-box LLM math. **TaxFiler** runs a **100% deterministic statutory tax engine** across **India (`IN`), Australia (`AU`), and the United States (`US`)**—covering both **Individuals** and **Businesses**—paired with automated document scanning (including native AES-256 decryption of Indian CBDT `AIS.json`), forensic past-return auditing, interactive tax-saving simulators, and a live statutory Tax Law Copilot.
 
 ---
 
-## Architecture & Multi-Country Design
+## Quick Start: Pick Your Country in One Click
 
-```mermaid
-flowchart LR
-    UI["React 19 + TypeScript + Tailwind SPA<br/>(frontend/)"]
-    API["FastAPI Application & Routers<br/>(backend/)"]
-    SCAN["Deterministic PDF/JSON/CSV Scanner<br/>+ Optional Gemini 2.5 Flash"]
-    COPILOT["Tax Knowledge Base<br/>+ Live Web / Grounded Search"]
-    ENGINE["Country-Agnostic Dispatcher<br/>(tax_engine/)"]
-    IN_MOD["India Adapter (tax_engine/countries/in/)<br/>ITR-1..4, Audit, Optimizer, ITR JSON"]
-    US_MOD["USA Adapter (tax_engine/countries/us/)<br/>Form 1040 Single/MFJ Preview & SPT"]
-    DATA["Curated Statutory Corpus & Personas<br/>(tax_data/in/)"]
+Open [TaxFiler](https://taxfiler-901348949522.asia-south1.run.app) and click your jurisdiction in the top navigation bar:
+- **`IN · India`** — `AY 2024-25` through `AY 2027-28` (`ITR-1` to `ITR-6`, Old vs. New Regime, Sec 87A + Marginal Relief, AIS/26AS Audit, Presumptive `44AD`/`44ADA`, Partnership/LLP, Domestic Companies `115BAA`/`115BAB`).
+- **`AU · Australia`** — `FY 2024-25` & `FY 2025-26` (ATO Stage 3 cuts, LITO, Medicare Levy & Surcharge, marginal HELP/HECS, 50% CGT discount, franking credits, Super caps & carry-forward, Sole Trader `SBITO`/`IAWO`, `25%` Base Rate Entity Pty Ltd & Division 7A).
+- **`US · USA`** — `TY 2025` & `TY 2026` including OBBBA (Form `1040` Standard vs. Itemized `$40k` SALT cap, `401(k)`/HSA/IRA, Schedule C/SE & `20%` QBI § 199A, Partnership `1065`, S-Corp `1120-S`, C-Corp `1120` & IRS `CP2000` Transcript Audit).
 
-    UI <-->|"/api/*"| API
-    API --> SCAN
-    API --> COPILOT
-    API --> ENGINE
-    ENGINE --> IN_MOD
-    ENGINE --> US_MOD
-    IN_MOD --> DATA
-    COPILOT --> DATA
-```
+Want to try the app immediately without typing your own numbers? Click any **1-Click Demo Persona** pill under the navigation bar to explore a realistic pre-loaded scenario for your country.
 
-### Repository Structure
+---
+
+## Country-by-Country New User Guide
+
+### 1. India (`IN · India`) — Salaried, Investors, Freelancers & Companies
+
+![TaxFiler India — Guided Filing Wizard, Old vs. New Regime Showdown & Demo Personas](docs/screenshots/01-india-wizard.png)
+
+1. **Select `IN · India` & Assessment Year** (`AY 2026-27` / `FY 2025-26` default, with full support for `AY 2024-25`, `AY 2025-26` pre/post-July 23 2024 CG split, and `AY 2027-28`).
+2. **Choose Your Entity & Life Situations (Step 1):** Pick `Individual / Salaried (ITR-1/ITR-2)`, `Sole Prop / 44ADA / 44AD (ITR-3/ITR-4)`, `Partnership / LLP (ITR-5)`, or `Domestic Company (ITR-6 · 115BAA/115BAB)`. You can select **both Rent (HRA / 80GG) and Home Loan (Sec 24(b) + 80C)** simultaneously, plus Education (`80E`), EV (`80EEB`), and Renovation loans.
+3. **Upload Your Documents (Step 2 — Zero Manual Typing):**
+   - Drop your **Form 16 (Part A & B)**, **AIS (`AIS.json` or `AIS.pdf`)**, **Form 26AS (TRACES PDF or `.txt`)**, **Past Filed ITR JSON**, or **Broker Tax P&L CSV**.
+   - **Native Encrypted `AIS.json` Support:** Files downloaded as *`Annual Information Statement (AIS) - JSON (for AIS Utility)`* from `ais.insight.gov.in` are AES-256 encrypted by CBDT (so they look like gibberish in Notepad). Just enter your standard **`lowercase PAN + DDMMYYYY`** password once in TaxFiler's unlock bar — TaxFiler decrypts `AIS.json`, `AIS.pdf`, `143(1)`, and `Form 26AS` (`DDMMYYYY`) automatically!
+4. **Compare Old vs. New Regime & Export Portal JSON (Step 5):** Watch the **Live IN Tax Meter** update in real time with exact ₹ slabs, Sec 87A ₹60,000 rebate + Marginal Relief, surcharge caps, and **1-click Portal-Ready ITR JSON export**.
+
+---
+
+### 2. Australia (`AU · Australia`) — myTax Individuals, Sole Traders & Pty Ltd Companies
+
+![TaxFiler Australia — ATO Stage 3 Guided Filing Wizard, Entity Switcher & Live AU Tax Meter](docs/screenshots/02-australia-wizard.png)
+
+1. **Select `AU · Australia` & Financial Year** (`FY 2025-26` Stage 3 · Marginal HELP · `12%` SG, or `FY 2024-25`).
+2. **Try a 1-Click AU Persona or Pick Your Entity (Step 1):**
+   - **`Individual / Employee (myTax · Stage 3)`** — e.g. *Maya — Individual + Audit*: computes Stage 3 resident brackets, LITO, `2%` Medicare Levy & Medicare Levy Surcharge (MLS), marginal HELP/HECS repayment, `50%` CGT discount, franking credit gross-up, WFH fixed rate (`70c/hr`), car cents-per-km, and concessional Super caps + carry-forward.
+   - **`Sole Trader (ABN · SBITO 16% + IAWO)`** — e.g. *Liam — Sole Trader*: tracks ABN business revenue/expenses, GST/BAS obligations, `16%` Small Business Income Tax Offset (up to `A$1,000`), and `A$20,000` Instant Asset Write-Off.
+   - **`Pty Ltd Company (25% BRE / 30% NAT 0656)`** — e.g. *Acme — Pty Ltd*: evaluates Base Rate Entity (`25%` vs `30%`) eligibility, franking account credits, and Division 7A loan compliance.
+   - **`Partnership / Trust`** — flow-through net income distribution schedules.
+3. **Upload ATO Pre-Fill / PAYG / BAS / NoA (Step 2):** Drop your ATO myGov Pre-Fill JSON, PAYG summary, BAS CSV, or Notice of Assessment to auto-fill and cross-check every dollar.
+
+---
+
+### 3. United States (`US · USA`) — Form 1040, Schedule C, Partnerships, S-Corp & C-Corp
+
+![TaxFiler USA — Form 1040 / Schedule C / 1120-S OBBBA Wizard & Live Standard vs. Itemized Meter](docs/screenshots/03-usa-wizard.png)
+
+1. **Select `US · USA` & Tax Year** (`TY 2025` or `TY 2026` with OBBBA `$40,000` SALT cap, `100%` bonus depreciation, and updated SSA OASDI wage bases).
+2. **Try a 1-Click US Persona or Pick Your Entity (Step 1):**
+   - **`Individual (W-2 / 1099 · Form 1040)`** & **`Sole Proprietor (Schedule C + SE + QBI)`** — e.g. *Alex — Form 1040 + Sch C*: compares **Standard vs. Itemized (Schedule A)** live, computes Self-Employment tax + 50% SE deduction, `20%` § 199A QBI deduction, `401(k)` / HSA / IRA shields, Net Investment Income Tax (`3.8%` NIIT), Child Tax Credit, and EITC.
+   - **`S-Corp (Form 1120-S · Officer W-2 + K-1)`** — e.g. *Summit — S-Corp 1120-S*: models reasonable officer salary vs. K-1 pass-through distributions and payroll tax savings.
+   - **`Partnership / LLC (Form 1065 + K-1)`** & **`C-Corp (Form 1120)`**: models 21% flat corporate tax, IRC § 274(n) 50% meals disallowance, and K-1 allocations.
+3. **Upload W-2, 1099-NEC, 1120-S CSV, or IRS Wage & Income Transcript (Step 2):** Auto-extract income, federal withholding, and run a `CP2000` underreporter check.
+
+---
+
+### 4. Forensic Past Tax Return Auditor ("Did I File Correctly?")
+
+![TaxFiler Forensic Past Return Auditor — 4-Slot Uploader with Inline How-to-Get Helpers & Health Score](docs/screenshots/04-past-auditor.png)
+
+Switch to **`Audit Past Taxes`** to cross-examine any previously filed return against official government records (**AIS / Form 26AS / Form 16** in India, **ATO Pre-Fill / NoA** in Australia, or **IRS Wage & Income Transcript / CP2000** in the US):
+- **Inline `? How to get` Helper on Every Card:** Don't know where to find Form 26AS, AIS, Past ITR JSON, or an ex-employer's Form 16? Click **`? How to get`** on any upload slot for exact click-by-click portal instructions, password rules, FY-vs-AY matchers, and a **1-click copyable HR Form 16 request email**.
+- **0–100 Filing Health Score & Reconciliation Matrix:** Surfaces exact rupee/dollar discrepancies (e.g., omitted FD interest, unclaimed TDS, wrong regime, or missed `80CCD(2)` / Super / QBI deductions) with statutory citations and the exact remediation path (`Sec 139(5)` Revised Return, `Sec 154` Rectification, `ITR-U`, ATO Amendment, or IRS `Form 1040-X`).
+
+---
+
+### 5. Tax Optimizer & What-If Simulators + Notice Decoder + Live Tax Law Copilot
+
+![TaxFiler Tax Optimizer & Simulators — Interactive What-If Sliders & Ranked Action Cards](docs/screenshots/05-optimizer-studio.png)
+
+- **Tax Optimizer & Simulators:** Drag real-time **What-If sliders** (`80C`, `80D`, `80CCD(1B)`, `80CCD(2)` Employer NPS in India; Personal Super, WFH, DGR, IAWO, Private Hospital Cover MLS shield in Australia; `401(k)`, HSA, IRA, Itemized deductions in the US) to quantify exact annual tax savings, capital gains harvesting headroom, and residency (`Sec 6` ROR/RNOR/NRI, ATO Residency, IRS Substantial Presence Test).
+- **Notice Decoder:** Paste or upload any government notice (`Sec 143(1)`, `139(9)`, `133(6)`, `148`, `245`, ATO Notice of Assessment / Review, IRS `CP2000` / `CP14`) for a plain-English translation, urgency deadline, and response checklist.
+- **Live Tax Law Copilot:** Ask any tax question grounded in our curated statutory corpus (`tax_data/{au,in,us}/tax_knowledge_base.json`) with exact Section/Rule citations and optional live web grounding.
+
+---
+
+## Architecture & Repository Structure
 
 ```text
 TaxFiler/
-├── tax_engine/                 # Pure-Python deterministic multi-country tax engine
-│   ├── __init__.py             # Public entrypoints (calculate, audit, optimize, export_itr_json)
-│   ├── schemas.py              # Normalized input/output schemas & AY constants
+├── tax_engine/                 # 100% deterministic multi-country Python tax engine
+│   ├── __init__.py             # Country dispatcher (calculate, audit, optimize, export_itr_json)
+│   ├── schemas.py              # Multi-country individual & business input/output schemas
 │   └── countries/
-│       ├── in/                 # Complete Indian Income Tax engine (AY 2024-25 .. AY 2027-28)
-│       └── us/                 # Extensible US Federal Form 1040 adapter preview
+│       ├── au/                 # Australia ATO engine (FY 2024-25 & FY 2025-26)
+│       ├── in/                 # India Income Tax engine (AY 2024-25 .. AY 2027-28)
+│       └── us/                 # US IRS Federal engine (TY 2025 & TY 2026 incl. OBBBA)
 ├── tax_data/
-│   └── in/                     # Portal guides, statutory knowledge base, CII table & 4 demo personas
-├── backend/                    # FastAPI server, document scanner, notice decoder & SPA static host
-│   ├── main.py                 # App entrypoint serving /api/* and compiled frontend/dist
-│   ├── routers/                # Modular REST API routers
-│   ├── services/               # Deterministic parsers & live tax-law copilot services
-│   └── requirements.txt        # Production Python dependencies
-├── frontend/                   # React 19 + TypeScript + Vite + Tailwind CSS SPA
-├── tests/                      # Unit, API, and end-to-end integration test suites
-├── docs/                       # Statutory research & multi-year Indian tax rules matrix
+│   ├── au/                     # ATO statutory KB, portal guides, personas & sample docs
+│   ├── in/                     # CBDT statutory KB, portal guides, personas & sample docs
+│   └── us/                     # IRS statutory KB, portal guides, personas & sample docs
+├── backend/                    # FastAPI server, AES-256 AIS/PDF scanner, notice decoder & SPA host
+├── frontend/                   # React 19 + TypeScript 5.6 + Vite + Tailwind CSS SPA
+├── tests/                      # 189/189 unit, backend, worked-example & TS/schema tests
+├── docs/screenshots/           # Live 1440x900 walkthrough screenshots for AU, IN & US
 ├── Dockerfile                  # Multi-stage build (Node 20 Alpine -> Python 3.12 Slim on :8080)
-├── cloudbuild.yaml             # Google Cloud Build -> Artifact Registry -> Cloud Run pipeline
-├── .github/workflows/          # GitHub Actions CI verification & Cloud Run auto-deploy
-├── Makefile                    # Developer convenience commands
-└── pyproject.toml              # Package metadata & pytest pythonpath configuration
+└── cloudbuild.yaml             # Google Cloud Build -> Artifact Registry -> Cloud Run pipeline
 ```
 
 ---
 
-## Local Development Setup
+## Local Development & Testing
 
-### Prerequisites
-- **Python** `3.10+` (`3.12` recommended)
-- **Node.js** `20+` and `npm`
-
-### 1. Install Dependencies
 ```bash
-# Python backend & tax engine dependencies
+# 1. Install Python dependencies
 python3 -m pip install -r backend/requirements.txt
 
-# Frontend SPA dependencies
-cd frontend && npm install && cd ..
-```
+# 2. Run all 189 verification tests (Tax Engine + Backend + Worked Examples + TS/Schema)
+python3 tests/test_tax_engine.py
+python3 -m unittest tests/test_backend.py tests/test_e2e_integration.py
+python3 -m unittest tests/test_e2e_worked_examples.py tests/test_schema_and_ts_alignment.py
 
-### 2. Run in Development Mode (Hot Reload)
-Start the FastAPI backend on `http://127.0.0.1:8000` and the Vite dev server on `http://127.0.0.1:5173` (which proxies `/api` to `:8000`):
-
-```bash
-# Terminal 1 — FastAPI Backend
-PYTHONPATH=. uvicorn backend.main:app --reload --port 8000
-
-# Terminal 2 — React + Vite Frontend
-cd frontend && npm run dev
-```
-
-*(Optional)* Set `GEMINI_API_KEY` in your shell to enable multimodal Gemini 2.5 Flash document extraction and Google Search-grounded copilot answers. All calculations, PDF/JSON/CSV scanners, notice decoding, and statutory Q&A work 100% deterministically without an API key:
-```bash
-export GEMINI_API_KEY="your-api-key"
-```
-
-### 3. Run Integrated Single-Port Production Build Locally (`:8080`)
-```bash
-make start
-# Or manually:
-cd frontend && npm run build && cd ..
+# 3. Start locally on http://127.0.0.1:8080
 PYTHONPATH=. PORT=8080 uvicorn backend.main:app --host 0.0.0.0 --port 8080
 ```
-Open `http://127.0.0.1:8080` in your browser.
 
----
-
-## Running Tests
-
-`pyproject.toml` configures `pythonpath = ["."]` so `tax_engine` and `backend` import cleanly from the repository root:
-
-```bash
-pytest
-```
-
-Run individual test suites:
-```bash
-pytest tests/test_tax_engine.py
-pytest tests/test_backend.py
-pytest tests/test_e2e_integration.py
-```
-
----
-
-## Docker Build & Run
-
-TaxFiler ships with a production multi-stage `Dockerfile`:
-1. **Stage 1 (`node:20-alpine`):** Installs frontend dependencies and compiles `frontend/dist`.
-2. **Stage 2 (`python:3.12-slim`):** Installs `backend/requirements.txt`, copies `tax_engine/`, `tax_data/`, `backend/`, and `frontend/dist`, runs as a non-root user, and serves the unified API + SPA on `${PORT:-8080}`.
-
-```bash
-docker build -t taxfiler:local .
-docker run --rm -p 8080:8080 -e PORT=8080 taxfiler:local
-```
+*(Optional)* Set `export GEMINI_API_KEY="your-api-key"` to enable Gemini 2.5 Flash multimodal vision OCR and Google Search-grounded copilot responses. Every statutory calculation, AES-256 `AIS.json` / PDF parser, auditor, and optimizer works **100% deterministically offline** without an API key.
 
 ---
 
 ## Google Cloud Run Auto-Deploy
 
-TaxFiler is configured for continuous deployment to **Google Cloud Run**:
-- **GCP Project:** `taxfiler-516011`
-- **Region:** `asia-south1` (Mumbai)
-- **Service:** `taxfiler`
-- **Container Port:** `8080`
-
-### Option A: Native Google Cloud Build GitHub Trigger (Recommended)
-Pushes to `main` on [`ausanyal/TaxFiler`](https://github.com/ausanyal/TaxFiler) trigger Cloud Build using either the root `Dockerfile` or `cloudbuild.yaml`:
-1. Builds and tags the multi-stage container in Artifact Registry (`asia-south1-docker.pkg.dev/taxfiler-516011/cloud-run-source-deploy/taxfiler`).
-2. Deploys a new revision to `taxfiler` in `asia-south1` using `--update-env-vars` so runtime secrets/env vars configured in Cloud Run (such as `GEMINI_API_KEY`) are preserved across deployments.
-
-### Option B: Manual CLI Deploy via Cloud Build
-```bash
-gcloud builds submit --project=taxfiler-516011 --config=cloudbuild.yaml
-```
-
-### Option C: GitHub Actions CI/CD (`.github/workflows/deploy-cloudrun.yml`)
-Every push and pull request runs `pytest`, `npm run build`, and `docker build` verification automatically. On pushes to `main`, if `GCP_WORKLOAD_IDENTITY_PROVIDER` + `GCP_SERVICE_ACCOUNT` (or `GCP_SA_KEY`) repository secrets are configured, GitHub Actions submits the build and deploys directly to Cloud Run.
+- **GCP Project:** `taxfiler-516011` · **Region:** `asia-south1` · **Service:** `taxfiler`
+- **Live URL:** [https://taxfiler-901348949522.asia-south1.run.app](https://taxfiler-901348949522.asia-south1.run.app)
+- Every push to `main` automatically runs `Dockerfile` Stage 1 (`tsc --noEmit && vite build`) + Stage 2 (`python:3.12-slim`) via Google Cloud Build and rolls out a fresh Cloud Run revision.
 
 ---
 
 ## Disclaimer
 
-TaxFiler is a tax computation, educational, and self-audit preparation tool. Always verify your final ITR JSON preview and Form 26AS / AIS figures on the official Income Tax e-Filing portal (`https://eportal.incometax.gov.in`) or consult a Chartered Accountant / CPA for complex cross-border or scrutiny matters.
+TaxFiler is an educational, deterministic tax computation, and self-audit preparation tool. Always verify your final return figures on your official government portal (`eportal.incometax.gov.in`, `my.gov.au` / ATO, or `irs.gov`) or consult a licensed Chartered Accountant, Registered Tax Agent, or CPA for complex cross-border or scrutiny matters.
