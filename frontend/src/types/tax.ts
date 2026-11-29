@@ -1,5 +1,5 @@
 export type CountryCode = 'AU' | 'IN' | 'US';
-export type AssessmentYear = '2026-27' | '2025-26' | '2024-25' | '2027-28' | '2025' | '2026';
+export type AssessmentYear = '2026-27' | '2025-26' | '2024-25' | '2027-28' | '2024' | '2025' | '2026';
 
 export type EntityType =
   | 'individual'
@@ -380,6 +380,7 @@ export interface CalculateResponse {
     | 'itemized'
     | 'resident_stage3'
     | 'foreign_resident'
+    | 'temporary_resident'
     | 'whm'
     | 'base_rate_entity'
     | 'standard_company'
@@ -795,6 +796,7 @@ export interface DemoPersona {
   financial_year?: string;
   tax_year?: string;
   entity_type?: EntityType;
+  filing_status?: string;
   recommended_itr: string;
   recommended_form?: string;
   mode: 'filing' | 'audit';

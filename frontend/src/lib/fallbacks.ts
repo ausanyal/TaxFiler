@@ -367,7 +367,7 @@ export function normalizeTaxPayload(
   fallbackEntityType?: EntityType
 ): TaxPayload {
   const base = createDefaultTaxPayload(country, ay);
-  const ti: TaxPayload = rawInput ?? {};
+  const ti: Partial<TaxPayload> = rawInput ?? {};
   const rawRec = asRec(ti);
   const inc = asRec(ti.income);
   const biz = asRec(ti.business);
